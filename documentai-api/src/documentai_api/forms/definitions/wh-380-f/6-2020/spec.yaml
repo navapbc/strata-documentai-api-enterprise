@@ -15,24 +15,30 @@ sections:
     fields:
       employee_first_name:
         label: "First"
+        description: "Employee first name"
         acroform: "Employee name First"
       employee_middle_name:
         label: "Middle"
+        description: "Employee middle name"
         acroform: "Employee name Middle"
       employee_last_name:
         label: "Last"
+        description: "Employee last name"
         value_placement: above
         acroform: "Employee name Last"
       employer_name:
         label: "Employer name"
+        description: "Employer name"
         acroform: "Employer name"
       date_certification_requested:
         label: "Date"
+        description: "Date certification was requested"
         format: date
         value_placement: after
         acroform: "Date"
       certification_return_by:
         label: "(3) The medical certification must be returned by"
+        description: "Date by which the medical certification must be returned"
         format: date
         value_placement: after
         acroform: "The medical certification must be returned by"
@@ -42,9 +48,11 @@ sections:
     fields:
       family_member_name:
         label: "(1) Name of the family member for whom you will provide care"
+        description: "Name of the family member for whom care will be provided"
         acroform: "Name of the family member for whom you will provide care"
       family_member_relationship:
         label: "(2) Select the relationship of the family member to you"
+        description: "Relationship of the family member to the employee"
         type: radio
         options_placement: below
         options:
@@ -60,51 +68,60 @@ sections:
           "/Child, age 18 or older and incapable of self-care because of a mental or physical disability": "child_18_plus"
       care_basic_medical:
         label: "Assistance with basic medical, hygienic, nutritional, or safety needs"
+        description: "Whether care includes assistance with basic medical, hygienic, nutritional, or safety needs"
         page: 2
         type: checkbox
         acroform: "Assistance with basic medical hygienic nutritional or safety needs"
         acroform_values: { "true": "/On" }
       care_transportation:
         label: "Transportation"
+        description: "Whether care includes transportation"
         page: 2
         type: checkbox
         acroform: "Transportation"
         acroform_values: { "true": "/On" }
       care_physical:
         label: "Physical Care"
+        description: "Whether care includes physical care"
         page: 2
         type: checkbox
         acroform: "Physical Care"
         acroform_values: { "true": "/On" }
       care_psychological:
         label: "Psychological Comfort"
+        description: "Whether care includes psychological comfort"
         page: 2
         type: checkbox
         acroform: "Psychological Comfort"
         acroform_values: { "true": "/On" }
       care_other_checkbox:
         label: "Other"
+        description: "Whether care includes other unlisted needs"
         page: 2
         type: checkbox
         acroform: "other checkbox"
         acroform_values: { "true": "/On" }
       care_other_description:
         label: "Other:"
+        description: "Other care description"
         value_placement: after
         page: 2
         acroform: "Other"
       leave_amount_estimate:
         label: "(4) Give your best estimate of the amount of leave needed to provide the care described"
+        description: "Estimated amount of leave needed to provide care"
         page: 2
         acroform: "Give your best estimate of the amount of leave needed to provide the care described:"
       reduced_schedule_from_date:
         label: "From"
+        description: "Reduced schedule start date"
         page: 2
         format: date
         value_placement: after
         acroform: "From"
       reduced_schedule_to_date:
         label: "(mm/dd/yyyy) to"
+        description: "Reduced schedule end date"
         page: 2
         format: date
         value_placement: after
@@ -112,12 +129,14 @@ sections:
       reduced_schedule_hours_per_day:
         # each value is printed before its caption: "5 (hours per day) 4 (days per week)"
         label: "(hours per day)"
+        description: "Reduced schedule hours per day"
         value_placement: before
         page: 2
         # the PDF names its two boxes the other way round: "able to work" is the first (hours)
         acroform: "able to work"
       reduced_schedule_days_per_week:
         label: "(days per week)"
+        description: "Reduced schedule days per week"
         value_placement: before
         page: 2
         acroform: "able to work (hours per day)"
@@ -126,45 +145,56 @@ sections:
     page: 2
     fields:
       provider_name:
-        label: "Health Care Provider\u2019s name: (Print)"
+        label: "Health Care Provider's name: (Print)"
+        description: "Health care provider's name"
         acroform: "Health Care Providers name Print"
       provider_business_address:
-        label: "Health Care Provider\u2019s business address"
+        label: "Health Care Provider's business address"
+        description: "Health care provider's business address"
         acroform: "Health Care Providers business address"
       practice_or_specialty:
         label: "Type of practice / Medical specialty"
+        description: "Type of practice / medical specialty"
         acroform: "Type of practice  Medical specialty"
       telephone:
         label: "Telephone"
+        description: "Health care provider's telephone"
         format: phone
         acroform: "Telephone"
       fax:
         label: "Fax"
+        description: "Health care provider's fax"
         format: phone
         acroform: "Fax"
       email:
         label: "E-mail"
+        description: "Health care provider's email"
         acroform: "Email"
 
   part_a_medical_information:
     page: 2
     fields:
       patient_name:
-        label: "(1) Patient\u2019s Name"
+        label: "(1) Patient's Name"
+        description: "Patient's name"
         acroform: "1 Patients Name"
       condition_start_date:
         label: "State the approximate date the condition started or will start"
+        description: "Approximate date the condition started or will start"
         format: date
         value_placement: after
         acroform: "2 State the approximate date the condition started or will start"
       condition_duration:
         label: "Provide your best estimate of how long the condition lasted or will last"
+        description: "Estimated duration of the condition"
         acroform: "3 Provide your best estimate of how long the condition lasted or will last"
       care_type:
         label: "(4) For FMLA to apply, care of the patient must be medically necessary. Briefly describe the type of care needed by the patient"
+        description: "Type of care needed by the patient"
         acroform: "(4For FMLA to apply, care of the patient must be medically necessary. Briefly describe the type of care needed by the patient (e., assistance with basic medical, hygienic, nutritional, safety, transportation needs, physical care, or psychological comfort)., assistance with basic medical, hygienic, nutritional, safety, transportation needs, physical care, or psychological comfort)"
       inpatient_care:
         label: "Inpatient Care"
+        description: "Whether inpatient care was required"
         page: 3
         type: checkbox
         acroform: "Inpatient Care"
@@ -172,6 +202,7 @@ sections:
         acroform_values: { "/On": "true" }
       inpatient_care_tense:
         label: "Inpatient Care: The patient (has been / is expected to be) admitted"
+        description: "Whether the patient has been or is expected to be admitted for inpatient care"
         page: 3
         type: radio
         options: [{ value: "has_been", label: "has been" }, { value: "is_expected_to_be", label: "is expected to be" }]
@@ -179,17 +210,20 @@ sections:
         acroform_values: { "/has been": "has_been", "/is expected to be": "is_expected_to_be" }
       inpatient_care_dates:
         label: "hospice, or residential medical care facility on the following date(s):"
+        description: "Inpatient care dates"
         value_placement: after
         page: 3
         acroform: "admitted for an overnight stay in a hospital, hospice, or residential medical care facility on the following date(s):"
       incapacity_plus_treatment:
         label: "Incapacity plus Treatment"
+        description: "Whether incapacity plus treatment applies"
         page: 3
         type: checkbox
         acroform: "Incapacity plus Treatment eg outpatient surgery strep throat"
         acroform_values: { "true": "/On" }
       incapacity_tense:
         label: "Due to the condition, the patient (has been / is expected to be) incapacitated"
+        description: "Whether the patient has been or is expected to be incapacitated"
         page: 3
         type: radio
         options: [{ value: "has_been", label: "has been" }, { value: "is_expected_to_be", label: "is expected to be" }]
@@ -197,18 +231,21 @@ sections:
         acroform_values: { "/has been": "has_been", "/is expected to be": "is_expected_to_be" }
       incapacity_from_date:
         label: "consecutive, full calendar days from"
+        description: "Incapacity start date"
         page: 3
         format: date
         value_placement: after
         acroform: "consecutive full calendar days from"
       incapacity_to_date:
         label: "(mm/dd/yyyy) to"
+        description: "Incapacity end date"
         page: 3
         format: date
         value_placement: after
         acroform: "mmddyyyy to_2"
       seen_tense:
         label: "The patient (was / will be) seen on the following date(s)"
+        description: "Whether the patient was or will be seen on the listed dates"
         page: 3
         type: radio
         options: [{ value: "was", label: "was" }, { value: "will_be", label: "will be" }]
@@ -216,6 +253,7 @@ sections:
         acroform_values: { "/was": "was", "/will be": "will_be" }
       seen_dates_line_1:
         label: "will be seen on the following date(s)"
+        description: "Dates the patient was/will be seen (line 1)"
         page: 3
         value_placement: after
         acroform: "enter dates"
@@ -225,6 +263,7 @@ sections:
         # which uses text_fragment_above to locate the anchor row. text_fragment_below stops the
         # LINE search before the next label row so the wrong value is not picked up.
         label: "will be seen on the following date(s)"
+        description: "Dates the patient was/will be seen (line 2)"
         page: 3
         value_placement: below
         text_fragment_above: "will be) seen on the following date(s):"
@@ -232,6 +271,7 @@ sections:
         acroform: "enter dates02"
       continuing_treatment:
         label: "The condition (has / has not) also resulted in a course of continuing treatment"
+        description: "Whether the condition resulted in a course of continuing treatment"
         page: 3
         type: radio
         options: [{ value: "has", label: "has" }, { value: "has_not", label: "has not" }]
@@ -239,42 +279,49 @@ sections:
         acroform_values: { "/has": "has", "/has not": "has_not" }
       pregnancy:
         label: "Pregnancy: The condition is pregnancy"
+        description: "Whether the condition is pregnancy"
         page: 3
         type: checkbox
         acroform: "Pregnancy The condition is pregnancy"
         acroform_values: { "true": "/On" }
       expected_delivery_date:
         label: "List the expected delivery date"
+        description: "Expected delivery date"
         page: 3
         format: date
         value_placement: after
         acroform: "List the expected delivery date"
       chronic_condition:
         label: "Chronic Conditions: (e.g. asthma, migraine headaches) Due to the condition, it is medically necessary for the patient to have treatment visits at least twice per year"
+        description: "Whether the condition is a chronic condition requiring at least two treatment visits per year"
         page: 3
         type: checkbox
         acroform: "Chronic Conditions: (e.g. asthma, migraine headaches) Due to the condition, it is medically necessary for the patient to have treatment visits at least twice per year"
         acroform_values: { "true": "/On" }
       permanent_or_long_term_condition:
-        label: "Permanent or Long Term Conditions: (e.g. Alzheimer\u2019s, terminal stages of cancer) Due to the condition, incapacity is permanent or long term and requires the continuing supervision of a health care provider"
+        label: "Permanent or Long Term Conditions: (e.g. Alzheimer's, terminal stages of cancer) Due to the condition, incapacity is permanent or long term and requires the continuing supervision of a health care provider"
+        description: "Whether the condition is permanent or long term requiring continuing supervision"
         page: 3
         type: checkbox
         acroform: "Permanent or Long Term Conditions: (e.g. Alzheimer\u2019s, terminal stages of cancer) Due to the condition, incapacity is permanent or long term and requires the continuing supervision of a health care provider (even if active treatment is not being provided)"
         acroform_values: { "true": "/On" }
       multiple_treatments:
         label: "Conditions requiring Multiple Treatments: (e.g. chemotherapy treatments, restorative surgery) Due to the condition, it is medically necessary for the patient to receive multiple treatments"
+        description: "Whether the condition requires multiple treatments"
         page: 3
         type: checkbox
         acroform: "Conditions requiring Multiple Treatments: (e.g. chemotherapy treatments, restorative surgery) Due to the condition, it is medically necessary for the patient to receive multiple treatments"
         acroform_values: { "true": "/On" }
       none_of_the_above:
         label: "None of the above"
+        description: "None of the listed condition types apply"
         page: 3
         type: checkbox
         acroform: "None of the above: If none of the above condition(s) were checked, (i.e., inpatient care, pregnancy) no additional information is needed. Go to page 4 to sign and date the form"
         acroform_values: { "true": "/On" }
       other_medical_facts:
         label: "(6) If needed, briefly describe other appropriate medical facts related to the condition(s) for which the employee seeks FMLA leave"
+        description: "Other relevant medical facts related to the condition"
         page: 3
         acroform: "If needed, briefly describe other appropriate medical facts related to the condition(s) for which the employee seeks FMLA leave. (e., use of nebulizer, dialysis)., use of nebulizer, dialysis)"
 
@@ -283,12 +330,14 @@ sections:
     fields:
       planned_treatment_tense:
         label: "(7) Due to the condition, the patient"
+        description: "Whether the patient had or will have planned medical treatments"
         type: radio
         options: [{ value: "had", label: "had" }, { value: "will_have", label: "will have" }]
         acroform: "Due to the condition, the patient"
         acroform_values: { "/had": "had", "/will have": "will_have" }
       planned_treatment_dates_line_1:
         label: "prenatal appointments) on the following date(s)"
+        description: "Planned medical treatment dates (line 1)"
         value_placement: after
         acroform: "planned medical treatment(s) (scheduled medical visits) (e.g. psychotherapy, prenatal appointments) on the following date(s)1"
       planned_treatment_dates_line_2:
@@ -296,34 +345,41 @@ sections:
         # anchor_on_line. text_fragment_above anchors the row; text_fragment_below stops the
         # LINE search before the next section.
         label: "prenatal appointments) on the following date(s)"
+        description: "Planned medical treatment dates (line 2)"
         value_placement: below
         text_fragment_above: "psychotherapy, prenatal appointments) on the following date(s):"
         text_fragment_below: "(8) Due to the condition"
         acroform: "planned medical treatment(s) (scheduled medical visits) (e.g. psychotherapy, prenatal appointments) on the following date(s)2 2"
       referral_tense:
         label: "(8) Due to the condition, the patient"
+        description: "Whether the patient was or will be referred for other treatment"
         type: radio
         options: [{ value: "was", label: "was" }, { value: "will_be", label: "will be" }]
         acroform: "8Due to the condition, the patient"
         acroform_values: { "/was": "was", "/will be": "will_be" }
       referral_nature:
         label: "State the nature of such treatments: (e.g. cardiologist, physical therapy)"
+        description: "Nature of the referred treatments"
         acroform: "State the nature of such treatments eg cardiologist physical therapy"
       referral_start_date:
         label: "Provide your best estimate of the beginning date"
+        description: "Referral start date"
         format: date
         value_placement: after
         acroform: "Provide your best estimate of the beginning date"
       referral_end_date:
         label: "and end date"
+        description: "Referral end date"
         format: date
         value_placement: after
         acroform: "and end date"
       referral_duration:
         label: "Provide your best estimate of the duration of the treatment(s), including any period(s) of recovery (e.g. 3 days/week)"
+        description: "Estimated duration of the referred treatments including recovery"
         acroform: "Provide your best estimate of the duration of the treatment(s), including any period(s) of recovery (e. 3 days/week). 3 days/week)"
       continuous_incapacity_tense:
         label: "(9) Due to the condition, the patient"
+        description: "Whether the patient was or will be continuously incapacitated"
         page: 4
         type: radio
         options: [{ value: "was", label: "was" }, { value: "will_be", label: "will be" }]
@@ -331,18 +387,21 @@ sections:
         acroform_values: { "/was": "was", "/will be": "will_be" }
       continuous_incapacity_start_date:
         label: "Provide your best estimate of the beginning date"
+        description: "Continuous incapacity start date"
         page: 4
         format: date
         value_placement: after
         acroform: "Provide your best estimate of the beginning date_2"
       continuous_incapacity_end_date:
         label: "and end date"
+        description: "Continuous incapacity end date"
         page: 4
         format: date
         value_placement: after
         acroform: "and end date_2"
       intermittent_absence_tense:
         label: "(10) Due to the condition, it"
+        description: "Whether intermittent absence was, is, or will be medically necessary"
         page: 4
         type: radio
         options: [{ value: "was", label: "was" }, { value: "is", label: "is" }, { value: "will_be", label: "will be" }]
@@ -350,12 +409,14 @@ sections:
         acroform_values: { "/was": "was", "/is": "is", "/will be": "will_be" }
       episodes_frequency:
         label: "Over the next 6 months, episodes of incapacity are estimated to occur"
+        description: "Estimated frequency of incapacity episodes over the next 6 months"
         page: 4
         value_placement: after
         text_fragment_after: "times per"
         acroform: "Over the next 6 months episodes of incapacity are estimated to occur"
       episodes_frequency_unit:
         label: "(day / week / month) and are likely to last approximately"
+        description: "Episodes frequency unit"
         page: 4
         type: radio
         options: [{ value: "day", label: "day" }, { value: "week", label: "week" }, { value: "month", label: "month" }]
@@ -363,12 +424,14 @@ sections:
         acroform_values: { "/day": "day", "/week": "week", "/month": "month" }
       episode_duration:
         label: "are likely to last approximately"
+        description: "Episode duration"
         page: 4
         value_placement: after
         text_fragment_after: "(hours / days) per episode"
         acroform: "are likely to last approximately"
       episode_duration_unit:
         label: "(hours / days) per episode"
+        description: "Episode duration unit"
         page: 4
         type: radio
         options: [{ value: "hours", label: "hours" }, { value: "days", label: "days" }]
@@ -376,10 +439,12 @@ sections:
         acroform_values: { "/hours": "hours", "/days": "days" }
       provider_signature:
         label: "Signature of Health Care Provider"
+        description: "Health care provider's signature"
         page: 4
         acroform: "Signature of Health Care Provider"
       signature_date:
         label: "Date:"
+        description: "Signature date"
         page: 4
         format: date
         value_placement: after

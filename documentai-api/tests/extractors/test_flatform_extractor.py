@@ -36,9 +36,9 @@ def _named_rows_form() -> tuple[FormDefinition, RevisionDefinition]:
         "      costs:\n"
         '        each: {rent: "Rent", tel: "Telephone"}\n'
         "        fields:\n"
-        '          paid: {label: "Paid", type: checkbox, page: 1}\n'
-        '          amount: {label: "Amount", page: 1, format: money}\n'
-        '          who: {label: "Who Pays?", page: 1}\n',
+        '          paid: {label: "Paid", description: "Description for Paid", type: checkbox, page: 1}\n'
+        '          amount: {label: "Amount", description: "Description for Amount", page: 1, format: money}\n'
+        '          who: {label: "Who Pays?", description: "Description for Who Pays?", page: 1}\n',
     )
     return apply_revision(FormDefinition(form_id="x"), rev), rev
 
@@ -108,10 +108,10 @@ def test_nested_repeat_rows_are_read_from_one_table_per_parent_in_side_by_side_b
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      pol:\n        repeat: 2\n        fields:\n"
-        '          holder: {label: "Holder", page: 1}\n'
+        '          holder: {label: "Holder", description: "Description for Holder", page: 1}\n'
         "          kid:\n            repeat: 4\n            fields:\n"
-        '              name: {label: "Member", page: 1}\n'
-        '              rel: {label: "Relationship", page: 1}\n',
+        '              name: {label: "Member", description: "Description for Member", page: 1}\n'
+        '              rel: {label: "Relationship", description: "Description for Relationship", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     header = ["Member", "Relationship", "Member", "Relationship"]
@@ -150,7 +150,7 @@ def test_a_wrapped_label_anchors_through_the_word_run_when_no_line_matches():
 
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Name of person requesting an accommodation:", value_placement: after, page: 1}\n',
+        '      who: {label: "Name of person requesting an accommodation:", description: "Description for Name of person requesting an accommodation:", value_placement: after, page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
 
@@ -224,7 +224,7 @@ def test_text_fragment_after_ends_a_text_value_at_the_printed_text_after_it():
 
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Name:", value_placement: after, text_fragment_after: "Phone:", page: 1}\n',
+        '      who: {label: "Name:", description: "Description for Name:", value_placement: after, text_fragment_after: "Phone:", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     doc = TextractResponseParser(
@@ -256,9 +256,9 @@ def test_before_value_placement_reads_the_value_printed_before_its_caption():
 
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      hours: {label: "(hours per day)", value_placement: before, page: 1}\n'
-        '      days: {label: "(days per week)", value_placement: before, page: 1}\n'
-        '      start: {label: "Start", value_placement: before, format: date, page: 1}\n',
+        '      hours: {label: "(hours per day)", description: "Description for (hours per day)", value_placement: before, page: 1}\n'
+        '      days: {label: "(days per week)", description: "Description for (days per week)", value_placement: before, page: 1}\n'
+        '      start: {label: "Start", description: "Description for Start", value_placement: before, format: date, page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     doc = TextractResponseParser(
@@ -292,7 +292,7 @@ def test_before_value_placement_reads_the_value_printed_before_its_caption():
 def test_before_is_an_accepted_value_placement():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Hours", value_placement: before, page: 1}\n',
+        '      who: {label: "Hours", description: "Description for Hours", value_placement: before, page: 1}\n',
     )
     assert rev.value_placements["sec.who"] == "before"
 
@@ -301,7 +301,7 @@ def test_text_fragment_after_requires_an_after_value_placement():
     with pytest.raises(ValueError, match="text_fragment_after needs value_placement: after"):
         _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", text_fragment_after: "Phone:", page: 1}\n',
+            '      who: {label: "Name:", description: "Description for Name:", text_fragment_after: "Phone:", page: 1}\n',
         )
 
 
@@ -313,6 +313,7 @@ def test_text_fragment_above_anchors_a_below_field_on_the_matching_line():
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      dates:\n"
         '        label: "seen on the following date(s)"\n'
+        '        description: "Description for seen on the following date(s)"\n'
         "        value_placement: below\n"
         '        text_fragment_above: "seen on the following date(s)"\n'
         "        page: 1\n",
@@ -339,7 +340,7 @@ def test_text_fragment_above_requires_a_below_value_placement():
     with pytest.raises(ValueError, match="text_fragment_above needs value_placement: below"):
         _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", text_fragment_above: "Name:", page: 1}\n',
+            '      who: {label: "Name:", description: "Description for Name:", text_fragment_above: "Name:", page: 1}\n',
         )
 
 
@@ -353,6 +354,7 @@ def test_text_fragment_below_stops_line_search_before_the_stop_line():
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      dates:\n"
         '        label: "seen on the following date(s)"\n'
+        '        description: "Description for seen on the following date(s)"\n'
         "        value_placement: below\n"
         '        text_fragment_above: "seen on the following date(s)"\n'
         '        text_fragment_below: "Next section"\n'
@@ -382,5 +384,5 @@ def test_text_fragment_below_requires_a_below_value_placement():
     with pytest.raises(ValueError, match="text_fragment_below needs value_placement: below"):
         _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", text_fragment_below: "Next:", page: 1}\n',
+            '      who: {label: "Name:", description: "Description for Name:", text_fragment_below: "Next:", page: 1}\n',
         )

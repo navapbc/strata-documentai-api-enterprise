@@ -74,3 +74,18 @@ def test_no_duplicate_field_paths(generated):
         if not slug.startswith("_")
     ]
     assert len(all_paths) == len(set(all_paths)), "duplicate field paths in generated spec"
+
+
+def test_generated_spec_loads_with_every_field_described(tmp_path):
+    """The generator's output must pass the loader, which requires a description on every field."""
+    from documentai_api.mappings.forms.spec_loader import load_revision
+
+    result = runner.invoke(app, [str(_FORM_DIR / "blank.pdf"), "--dry-run"])
+    assert result.exit_code == 0, result.output
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(result.output[result.output.index("meta:") :])
+
+    _, revision = load_revision(spec)
+
+    assert revision.fields
+    assert all(f.description for f in revision.fields)

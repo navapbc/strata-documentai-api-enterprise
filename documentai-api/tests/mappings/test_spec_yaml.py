@@ -23,20 +23,21 @@ sections:
   applicant:
     page: 1
     fields:
-      home_telephone: "Home Telephone"
+      home_telephone: {label: "Home Telephone", description: "Description for Home Telephone"}
       language:
         type: checkbox_group
-        fields: {english: "English", spanish: "Spanish"}
+        fields: {english: {label: "English", description: "Description for English"}, spanish: {label: "Spanish", description: "Description for Spanish"}}
       pregnant:
         type: checkbox_yes_no
         label: "Pregnant?"
-        _if_yes: {who: "If yes, who?", due_date: "Due Date"}
+        description: "Description for Pregnant?"
+        _if_yes: {who: {label: "If yes, who?", description: "Description for If yes, who?"}, due_date: {label: "Due Date", description: "Description for Due Date"}}
       people:
         repeat: 2
         pages: [1, 2]
         fields:
-          name: "Name"
-          flag: {type: checkbox_yes_no, label: "Flag?", yes: {label: "YES"}, no: {label: "NO"}}
+          name: {label: "Name", description: "Description for Name"}
+          flag: {type: checkbox_yes_no, label: "Flag?", yes: {label: "YES", description: "Description for YES"}, no: {label: "NO", description: "Description for NO"}}
 """,
     )
     by_path = {m.path: m for m in rev.fields}
@@ -73,18 +74,18 @@ sections:
       providers:
         repeat: 2
         fields:
-          name: "Name"
+          name: {label: "Name", description: "Description for Name"}
           court:
             fields:
-              paying: {type: checkbox_yes_no, label: "Paying?"}
+              paying: {type: checkbox_yes_no, label: "Paying?", description: "Description for Paying?"}
           recipients:
             repeat: 2
-            fields: {who: {label: "Who", acroform: "who_{n}_{m}"}}
+            fields: {who: {label: "Who", description: "Description for Who", acroform: "who_{n}_{m}"}}
   costs:
     fields:
       expense:
         each: [rent, water]
-        fields: {amount: "Amount"}
+        fields: {amount: {label: "Amount", description: "Description for Amount"}}
 """,
     )
     paths = {m.path for m in rev.fields}
@@ -102,7 +103,7 @@ def test_yes_and_no_stay_strings_not_booleans(tmp_path):
 sections:
   s:
     fields:
-      q: {type: checkbox_yes_no, yes: {label: "YES"}, no: {label: "NO"}}
+      q: {type: checkbox_yes_no, yes: {label: "YES", description: "Description for YES"}, no: {label: "NO", description: "Description for NO"}}
 """,
     )
     assert [m.label for m in rev.fields] == ["YES", "NO"]
@@ -111,12 +112,14 @@ sections:
 @pytest.mark.parametrize(
     ("field", "message"),
     [
-        ("a: Apt. #", "double-quoted"),
-        ("a: YES", "double-quoted"),
-        ("a: 'single'", "double-quoted"),
-        ('a: " padded "', "leading/trailing"),
-        ("a:", "non-empty"),
-        ("a: 5", "non-empty"),
+        ("a: {label: Apt.}", "double-quoted"),
+        ("a: {label: YES}", "double-quoted"),
+        ("a: {label: 'single'}", "double-quoted"),
+        ('a: {label: " padded "}', "leading/trailing"),
+        ("a: {label: }", "non-empty"),
+        ("a: {label: 5}", "non-empty"),
+        ('a: "Name"', "inline table"),
+        ("a: 5", "inline table"),
         ("a: {type: text}", "no label"),
     ],
 )
@@ -128,20 +131,35 @@ def test_label_standard_is_enforced_with_a_line_number(tmp_path, field, message)
 
 def test_duplicate_keys_are_rejected(tmp_path):
     with pytest.raises(ValueError, match="duplicate key 'a'"):
-        _load(tmp_path, 'sections:\n  s:\n    fields:\n      a: "A"\n      a: "B"\n')
+        _load(
+            tmp_path,
+            'sections:\n  s:\n    fields:\n      a: {label: "A", description: "Description for A"}\n      a: {label: "B", description: "Description for B"}\n',
+        )
 
 
 @pytest.mark.parametrize(
     ("body", "match"),
     [
-        ('sections:\n  s:\n    bogus: 1\n    fields: {a: "A"}\n', "unknown key 'bogus'"),
-        ('sections:\n  s:\n    pages: [1]\n    fields: {a: "A"}\n', "pages needs repeat"),
         (
-            'sections:\n  s:\n    fields:\n      g:\n        fields:\n          t:\n            repeat: 2\n            fields: {a: "A"}\n',
+            'sections:\n  s:\n    bogus: 1\n    fields: {a: {label: "A", description: "Description for A"}}\n',
+            "unknown key 'bogus'",
+        ),
+        (
+            'sections:\n  s:\n    pages: [1]\n    fields: {a: {label: "A", description: "Description for A"}}\n',
+            "pages needs repeat",
+        ),
+        (
+            'sections:\n  s:\n    fields:\n      g:\n        fields:\n          t:\n            repeat: 2\n            fields: {a: {label: "A", description: "Description for A"}}\n',
             "repeat needs",
         ),
-        ('sections:\n  s:\n    fields: {a: "A"}\nextra: 1\n', "unknown top-level key"),
-        ('sections:\n  s:\n    type: radio\n    fields: {a: "A"}\n', "type must be one of"),
+        (
+            'sections:\n  s:\n    fields: {a: {label: "A", description: "Description for A"}}\nextra: 1\n',
+            "unknown top-level key",
+        ),
+        (
+            'sections:\n  s:\n    type: radio\n    fields: {a: {label: "A", description: "Description for A"}}\n',
+            "type must be one of",
+        ),
     ],
 )
 def test_structure_errors(tmp_path, body, match):
@@ -152,7 +170,10 @@ def test_structure_errors(tmp_path, body, match):
 def test_registry_loads_yaml(tmp_path):
     folder = tmp_path / "demo" / "1"
     folder.mkdir(parents=True)
-    (folder / "spec.yaml").write_text(HEAD + 'sections:\n  s:\n    fields: {from_yaml: "Y"}\n')
+    (folder / "spec.yaml").write_text(
+        HEAD
+        + 'sections:\n  s:\n    fields: {from_yaml: {label: "Y", description: "Description for Y"}}\n'
+    )
     registry = _load_registry(tmp_path)
     assert [m.path for m in registry["demo"].revisions[0].fields] == ["s.from_yaml"]
 
@@ -170,7 +191,7 @@ sections:
           rent: "Rent"
           water: "Water"
         fields:
-          amount: { label: "Amount", format: money }
+          amount: { label: "Amount", description: "Description for Amount", format: money }
 """,
     )
     assert {m.path: m.row_label for m in rev.fields} == {
@@ -181,6 +202,6 @@ sections:
 
 
 def test_each_mapping_labels_must_be_double_quoted(tmp_path):
-    body = 'sections:\n  costs:\n    page: 5\n    fields:\n      e:\n        each:\n          rent: Rent\n        fields:\n          amount: "Amount"\n'
+    body = 'sections:\n  costs:\n    page: 5\n    fields:\n      e:\n        each:\n          rent: Rent\n        fields:\n          amount: {label: "Amount", description: "Description for Amount"}\n'
     with pytest.raises(ValueError, match="double-quoted"):
         _load(tmp_path, body)

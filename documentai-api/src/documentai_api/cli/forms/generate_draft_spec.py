@@ -12,7 +12,9 @@ Source, chosen by the PDF:
     radio group, with acroform / acroform_values (and options for radios). No Textract needed.
   - Otherwise the Textract snapshot (textract.json.gz or textract.json, next to the PDF).
 
-Every entry has page, label, and type; acroform and acroform_values are included for fillable PDFs.
+Every entry has page, label, description, and type; acroform and acroform_values are included for
+fillable PDFs. The description starts as a copy of the label: rewrite it as the plain-language
+meaning of the field, since the loader requires one and the API returns it.
 
 Field rules (Textract snapshot):
   - KEY_VALUE key with empty/text value            -> text field
@@ -555,7 +557,10 @@ def _write_yaml(
                 lines.append("        fields:")
                 for e in group_entries:
                     slug = e.path.split(".")[-1].removesuffix("_checkbox")
-                    lines.append(f"          {slug}: {_yaml_str(e.label)}")
+                    lines.append(
+                        f"          {slug}: {{label: {_yaml_str(e.label)}, "
+                        f"description: {_yaml_str(e.label)}}}"
+                    )
             else:
                 for e in group_entries:
                     slug = e.path.split(".")[-1]
@@ -565,10 +570,14 @@ def _write_yaml(
                         and not e.acroform_values
                         and not e.options
                     ):
-                        lines.append(f"      {slug}: {_yaml_str(e.label)}")
+                        lines.append(
+                            f"      {slug}: {{label: {_yaml_str(e.label)}, "
+                            f"description: {_yaml_str(e.label)}}}"
+                        )
                     else:
                         lines.append(f"      {slug}:")
                         lines.append(f"        label: {_yaml_str(e.label)}")
+                        lines.append(f"        description: {_yaml_str(e.label)}")
                         if e.type != "text":
                             lines.append(f"        type: {e.type}")
                         if e.options:

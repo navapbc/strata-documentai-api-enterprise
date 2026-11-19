@@ -146,10 +146,12 @@ class _Walker:
         self.table_counts: dict[str, int] = {}
 
     def field_entry(self, name: str, value: Any, where: str, line: int) -> Any:
-        """A field's shorthand (label string) or inline table, with labels checked."""
+        """A field's inline table, with labels checked."""
         reader = self.reader
         if not isinstance(value, Node):
-            return reader.label(value, line, f"{where}.{name}")
+            raise reader.fail(
+                line, f"{where}.{name}: a field is an inline table with a label and a description"
+            )
 
         entry: dict[str, Any] = {}
         for key, item in value.items():

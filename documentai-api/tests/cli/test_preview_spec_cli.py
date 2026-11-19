@@ -14,17 +14,19 @@ sections:
   sec:
     page: 1
     fields:
-      name: "Name"
+      name: {label: "Name", description: "Description for Name"}
       bills:
         type: checkbox_yes_no
         label: "Unpaid bills?"
+        description: "Description for Unpaid bills?"
       people:
         repeat: 2
         fields:
-          who: "Who"
+          who: {label: "Who", description: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
+            description: "Description for Flag?"
 """
 
 
@@ -83,19 +85,20 @@ sections:
   sec:
     page: 1
     fields:
-      name: "Name"
+      name: {label: "Name", description: "Description for Name"}
       people:
         repeat: 3
         pages: [1, 2, 2]
         fields:
-          who: "Who"
+          who: {label: "Who", description: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
+            description: "Description for Flag?"
   other:
     page: 2
     fields:
-      note: "Note"
+      note: {label: "Note", description: "Description for Note"}
 """
 
 
@@ -130,8 +133,8 @@ def test_keys_are_sorted_and_pages_sort_in_page_order(tmp_path):
     spec = tmp_path / "paged.yaml"
     spec.write_text(
         PAGED
-        + '  zebra:\n    page: 10\n    fields:\n      z: "Z"\n'
-        + '  alpha:\n    page: 10\n    fields:\n      a: "A"\n'
+        + '  zebra:\n    page: 10\n    fields:\n      z: {label: "Z", description: "Description for Z"}\n'
+        + '  alpha:\n    page: 10\n    fields:\n      a: {label: "A", description: "Description for A"}\n'
     )
     body = json.loads(runner.invoke(app, [str(spec)]).output)
     assert list(body["pages"]) == ["01", "02", "10"]

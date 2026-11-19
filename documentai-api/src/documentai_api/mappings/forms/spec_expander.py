@@ -137,12 +137,8 @@ def _expand_yes_no_children(
     """Expand a checkbox_yes_no field and its follow-up children into (key, entry) pairs."""
     expanded = _yes_no_pair(spec_name, key, group, merged)
     for child, child_value in children.items():
-        if isinstance(child_value, str):
-            child_value = {"label": child_value}
-        elif not isinstance(child_value, dict):
-            raise ValueError(
-                f"{spec_name}: {key}: {name}.{child} must be a label or an inline table"
-            )
+        if not isinstance(child_value, dict):
+            raise ValueError(f"{spec_name}: {key}: {name}.{child} must be an inline table")
         child_entry = {k: v for k, v in defaults.items() if k != "type"}
         expanded.append((f"{group}.{child}", {**child_entry, **child_value}))
     return expanded
@@ -165,12 +161,8 @@ def _expand_fields(spec_name: str, data: dict[str, Any]) -> dict[str, Any]:
         for entry in value_ if isinstance(value_, list) else [value_]:
             defaults, fields = _extract_field_defaults(spec_name, key, entry)
             for name, value in fields.items():
-                if isinstance(value, str):
-                    value = {"label": value}
-                elif not isinstance(value, dict):
-                    raise ValueError(
-                        f"{spec_name}: {key}: {name} must be a label or an inline table"
-                    )
+                if not isinstance(value, dict):
+                    raise ValueError(f"{spec_name}: {key}: {name} must be an inline table")
                 if value.get("type") == CHECKBOX_GROUP_TYPE:
                     raise ValueError(
                         f"{spec_name}: {key}: {name}: a single field can't be a "

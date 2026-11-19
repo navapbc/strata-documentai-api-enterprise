@@ -47,8 +47,8 @@ def test_repeat_header_expands_rows():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      people:\n        repeat: 3\n        pages: [1, 2, 2]\n        fields:\n"
-        '          name: {label: "Name", acroform: "name_{n}"}\n'
-        '          age: "Age"\n',
+        '          name: {label: "Name", description: "Description for Name", acroform: "name_{n}"}\n'
+        '          age: {label: "Age", description: "Description for Age"}\n',
     )
     assert {m.path for m in rev.fields} == {
         f"sec.people.{i}.{f}" for f in ("name", "age") for i in range(3)
@@ -61,9 +61,9 @@ def test_nested_repeat_expands_parent_and_child_rows():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      prov:\n        repeat: 2\n        fields:\n"
-        '          name: {label: "N", acroform: "name_{n}"}\n'
+        '          name: {label: "N", description: "Description for N", acroform: "name_{n}"}\n'
         "          care:\n            repeat: 2\n            pages: [1, 2]\n            fields:\n"
-        '              who: {label: "W", acroform: "who_{n}_{m}"}\n',
+        '              who: {label: "W", description: "Description for W", acroform: "who_{n}_{m}"}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.prov.0.name",
@@ -85,15 +85,15 @@ def test_nested_repeat_expands_parent_and_child_rows():
             "sections:\n  sec:\n    page: 1\n    fields:\n"
             "      prov:\n        fields:\n"
             "          care:\n            repeat: 2\n            fields:\n"
-            '              w: "W"\n',
+            '              w: {label: "W", description: "Description for W"}\n',
             "needs",
         ),
         (
             "sections:\n  sec:\n    page: 1\n    fields:\n"
             "      p:\n        repeat: 2\n        fields:\n"
-            '          a: {label: "A", acroform: "a_{n}"}\n'
+            '          a: {label: "A", description: "Description for A", acroform: "a_{n}"}\n'
             "          c:\n            repeat: 2\n            fields:\n"
-            '              w: {label: "W", acroform: "w_{n}"}\n',
+            '              w: {label: "W", description: "Description for W", acroform: "w_{n}"}\n',
             r"\{m\}",
         ),
     ],
@@ -107,9 +107,9 @@ def test_each_header_expands_named_groups():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         '      exp:\n        each: ["rent", "water"]\n        fields:\n'
-        '          amount: {label: "Amount", acroform: "{name}_amt"}\n'
-        '          paid: {label: "Paid", type: checkbox}\n'
-        '      other: "Other"\n',
+        '          amount: {label: "Amount", description: "Description for Amount", acroform: "{name}_amt"}\n'
+        '          paid: {label: "Paid", description: "Description for Paid", type: checkbox}\n'
+        '      other: {label: "Other", description: "Description for Other"}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.rent.amount",
@@ -129,15 +129,15 @@ def test_each_header_expands_named_groups():
     ("yaml_body", "match"),
     [
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each:\n        fields:\n          a: "A"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each:\n        fields:\n          a: {label: "A", description: "Description for A"}\n',
             "names",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a", "a"]\n        fields:\n          x: "X"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a", "a"]\n        fields:\n          x: {label: "X", description: "Description for X"}\n',
             "unique",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["1a"]\n        fields:\n          x: "X"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["1a"]\n        fields:\n          x: {label: "X", description: "Description for X"}\n',
             "identifiers",
         ),
         (
@@ -145,15 +145,15 @@ def test_each_header_expands_named_groups():
             "needs a fields",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    each: ["a"]\n    fields:\n      x: "X"\n',
+            'sections:\n  sec:\n    page: 1\n    each: ["a"]\n    fields:\n      x: {label: "X", description: "Description for X"}\n',
             "each sits directly in a section",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a", "b"]\n        fields:\n          x: {label: "X", acroform: "x"}\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a", "b"]\n        fields:\n          x: {label: "X", description: "Description for X", acroform: "x"}\n',
             r"\{name\}",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a"]\n        fields:\n          x: "X"\n      a:\n        fields:\n          x: "Y"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      e:\n        each: ["a"]\n        fields:\n          x: {label: "X", description: "Description for X"}\n      a:\n        fields:\n          x: {label: "Y", description: "Description for Y"}\n',
             "already exists",
         ),
     ],
@@ -168,9 +168,9 @@ def test_groups_nested_in_groups_inside_a_repeat_row():
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      t:\n        repeat: 2\n        fields:\n"
         "          info:\n            fields:\n"
-        '              who: "Who"\n'
+        '              who: {label: "Who", description: "Description for Who"}\n'
         "              pay:\n                fields:\n"
-        '                  how: {label: "How?", type: checkbox_yes_no}\n',
+        '                  how: {label: "How?", description: "Description for How?", type: checkbox_yes_no}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.t.0.info.who",
@@ -188,7 +188,7 @@ def test_unparseable_path_is_warned_about_at_load(caplog):
     with caplog.at_level(logging.WARNING):
         rev = _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      a:\n        fields:\n          b:\n            fields:\n              c: "Y"\n',
+            '      a:\n        fields:\n          b:\n            fields:\n              c: {label: "Y", description: "Description for Y"}\n',
         )
     assert "sec.a.b.c" in {m.path for m in rev.fields}
     assert any("sec.a.b.c" in r.getMessage() for r in caplog.records)
@@ -198,13 +198,13 @@ def test_group_inside_repeat_row_is_copied_to_every_row():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      pol:\n        repeat: 2\n        fields:\n"
-        '          name: "N"\n'
+        '          name: {label: "N", description: "Description for N"}\n'
         "          addr:\n            fields:\n"
-        '              city: {label: "City", acroform: "city_{n}"}\n'
+        '              city: {label: "City", description: "Description for City", acroform: "city_{n}"}\n'
         "          mem:\n            repeat: 2\n            fields:\n"
-        '              who: {label: "W", acroform: "who_{n}_{m}"}\n'
+        '              who: {label: "W", description: "Description for W", acroform: "who_{n}_{m}"}\n'
         "              flag:\n                fields:\n"
-        '                  yes: {label: "Y", acroform: "y_{n}_{m}"}\n',
+        '                  yes: {label: "Y", description: "Description for Y", acroform: "y_{n}_{m}"}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.pol.0.name",
@@ -229,8 +229,8 @@ def test_fields_shorthand_expands_to_entries():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      addr:\n        page: 3\n        fields:\n"
-        '          city: "City"\n'
-        '          zip: {label: "Zip", validated: true, acroform: "zip"}\n',
+        '          city: {label: "City", description: "Description for City"}\n'
+        '          zip: {label: "Zip", description: "Description for Zip", validated: true, acroform: "zip"}\n',
     )
     by_path = {m.path: m for m in rev.fields}
     assert set(by_path) == {"sec.addr.city", "sec.addr.zip"}
@@ -239,16 +239,18 @@ def test_fields_shorthand_expands_to_entries():
 
 
 def test_fields_shorthand_at_section_level():
-    rev = _load_spec('sections:\n  sec:\n    page: 2\n    fields:\n      name: "Name"\n')
+    rev = _load_spec(
+        'sections:\n  sec:\n    page: 2\n    fields:\n      name: {label: "Name", description: "Description for Name"}\n'
+    )
     assert [m.path for m in rev.fields] == ["sec.name"]
 
 
 def test_fields_shorthand_allows_tagged_tables_per_prefix():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      a: "A"\n'
-        '      other: {label: "O"}\n'
-        '      b: "B"\n',
+        '      a: {label: "A", description: "Description for A"}\n'
+        '      other: {label: "O", description: "Description for O"}\n'
+        '      b: {label: "B", description: "Description for B"}\n',
     )
     assert [m.path for m in rev.fields] == ["sec.a", "sec.other", "sec.b"]
 
@@ -256,9 +258,9 @@ def test_fields_shorthand_allows_tagged_tables_per_prefix():
 def test_fields_checkbox_yes_no_type_expands_to_the_pair():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      name: "Name"\n'
-        '      bills: {label: "Unpaid bills?", type: checkbox_yes_no, validated: true, yes: {acroform: "bills_yes"}}\n'
-        '      after: "After"\n',
+        '      name: {label: "Name", description: "Description for Name"}\n'
+        '      bills: {label: "Unpaid bills?", description: "Description for Unpaid bills?", type: checkbox_yes_no, validated: true, yes: {acroform: "bills_yes"}}\n'
+        '      after: {label: "After", description: "Description for After"}\n',
     )
     assert [m.path for m in rev.fields] == [
         "sec.name",
@@ -272,7 +274,7 @@ def test_fields_checkbox_yes_no_type_expands_to_the_pair():
 
 def test_fields_default_type_checkbox_yes_no_applies_to_every_field():
     rev = _load_spec(
-        'sections:\n  sec:\n    page: 1\n    type: checkbox_yes_no\n    fields:\n      a: "A?"\n      b: "B?"\n',
+        'sections:\n  sec:\n    page: 1\n    type: checkbox_yes_no\n    fields:\n      a: {label: "A?", description: "Description for A?"}\n      b: {label: "B?", description: "Description for B?"}\n',
     )
     assert [m.path for m in rev.fields] == [
         "sec.a.yes_checkbox",
@@ -286,8 +288,8 @@ def test_fields_checkbox_yes_no_inside_a_repeat_row():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      t:\n        repeat: 2\n        fields:\n"
-        '          name: "N"\n'
-        '          flag: {label: "Flag?", type: checkbox_yes_no}\n',
+        '          name: {label: "N", description: "Description for N"}\n'
+        '          flag: {label: "Flag?", description: "Description for Flag?", type: checkbox_yes_no}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.t.0.name",
@@ -304,7 +306,8 @@ def test_fields_checkbox_group_type_makes_every_field_a_checkbox():
         rev = _load_spec(
             f"sections:\n  sec:\n    page: 1\n    fields:\n"
             f"      benefits:\n        type: {spelling}\n        fields:\n"
-            f'          ssi: "SSI"\n          snap: "SNAP"\n',
+            '          ssi: {label: "SSI", description: "Description for SSI"}\n'
+            '          snap: {label: "SNAP", description: "Description for SNAP"}\n',
         )
         assert [(m.path, m.type) for m in rev.fields] == [
             ("sec.benefits.ssi", "checkbox"),
@@ -315,15 +318,15 @@ def test_fields_checkbox_group_type_makes_every_field_a_checkbox():
 def test_fields_checkbox_group_on_a_single_field_rejected():
     with pytest.raises(ValueError, match="single field"):
         _load_spec(
-            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", type: checkbox_group}\n'
+            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", description: "Description for X", type: checkbox_group}\n'
         )
 
 
 def test_yes_no_follow_ups_become_fields_of_the_pair_group():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 2\n    fields:\n"
-        '      pregnant: {label: "Pregnant?", type: checkbox_yes_no,\n'
-        '        _if_yes: {who: "If yes, who?", due: {label: "Due Date", format: date}}}\n',
+        '      pregnant: {label: "Pregnant?", description: "Description for Pregnant?", type: checkbox_yes_no,\n'
+        '        _if_yes: {who: {label: "If yes, who?", description: "Description for If yes, who?"}, due: {label: "Due Date", description: "Description for Due Date", format: date}}}\n',
     )
     by_path = {m.path: m for m in rev.fields}
     assert list(by_path) == [
@@ -340,8 +343,8 @@ def test_yes_no_follow_ups_become_fields_of_the_pair_group():
 def test_if_no_follow_up_shares_the_pair_group():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      q: {label: "Q?", type: checkbox_yes_no,\n'
-        '        _if_yes: {who: "Who?"}, _if_no: {why: "Why not?"}}\n',
+        '      q: {label: "Q?", description: "Description for Q?", type: checkbox_yes_no,\n'
+        '        _if_yes: {who: {label: "Who?", description: "Description for Who?"}}, _if_no: {why: {label: "Why not?", description: "Description for Why not?"}}}\n',
     )
     assert [m.path for m in rev.fields][2:] == ["sec.q.who", "sec.q.why"]
 
@@ -349,22 +352,22 @@ def test_if_no_follow_up_shares_the_pair_group():
 def test_follow_up_on_a_non_yes_no_field_rejected():
     with pytest.raises(ValueError, match="_if_yes only goes on"):
         _load_spec(
-            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", _if_yes: {a: "A"}}\n'
+            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", description: "Description for X", _if_yes: {a: {label: "A", description: "Description for A"}}}\n'
         )
 
 
 def test_fields_checkbox_yes_no_bad_override_rejected():
     with pytest.raises(ValueError, match="inline tables"):
         _load_spec(
-            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", type: checkbox_yes_no, yes: "no"}\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      x: {label: "X", description: "Description for X", type: checkbox_yes_no, yes: "no"}\n',
         )
 
 
 def test_fields_shorthand_feeds_each_and_repeat():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      t:\n        repeat: 2\n        fields:\n          a: "A"\n'
-        '      e:\n        each: ["x", "y"]\n        fields:\n          b: "B"\n',
+        '      t:\n        repeat: 2\n        fields:\n          a: {label: "A", description: "Description for A"}\n'
+        '      e:\n        each: ["x", "y"]\n        fields:\n          b: {label: "B", description: "Description for B"}\n',
     )
     assert {m.path for m in rev.fields} == {"sec.t.0.a", "sec.t.1.a", "sec.x.b", "sec.y.b"}
 
@@ -378,11 +381,11 @@ def test_fields_shorthand_feeds_each_and_repeat():
         ),
         (
             "sections:\n  sec:\n    page: 1\n    fields:\n      g:\n        fields:\n          a: 3\n",
-            "label must be",
+            "inline table",
         ),
         (
             "sections:\n  sec:\n    page: 1\n    fields:\n      g:\n        fields:\n"
-            '          a: "A"\n          a: "B"\n',
+            '          a: {label: "A", description: "Description for A"}\n          a: {label: "B", description: "Description for B"}\n',
             "duplicate",
         ),
     ],
@@ -405,7 +408,7 @@ def test_repeat_header_sets_page_per_row():
 
 def test_repeat_header_one_row_is_still_a_table():
     rev = _load_spec(
-        'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 1\n        fields:\n          name: "Name"\n'
+        'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 1\n        fields:\n          name: {label: "Name", description: "Description for Name"}\n'
     )
     assert [m.path for m in rev.fields] == ["sec.t.0.name"]
     assert "sec.t" in rev.repeating_tables
@@ -414,10 +417,10 @@ def test_repeat_header_one_row_is_still_a_table():
 def test_repeat_header_leaves_other_fields_alone():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      agree: "Agree"\n'
-        '      grp:\n        fields:\n          yes: "Y"\n'
-        '      pay:\n        repeat: 2\n        fields:\n          who: "Who"\n'
-        '      other:\n        repeat: 3\n        fields:\n          what: "What"\n',
+        '      agree: {label: "Agree", description: "Description for Agree"}\n'
+        '      grp:\n        fields:\n          yes: {label: "Y", description: "Description for Y"}\n'
+        '      pay:\n        repeat: 2\n        fields:\n          who: {label: "Who", description: "Description for Who"}\n'
+        '      other:\n        repeat: 3\n        fields:\n          what: {label: "What", description: "Description for What"}\n',
     )
     assert {m.path for m in rev.fields} == {
         "sec.agree",
@@ -435,11 +438,11 @@ def test_repeat_header_leaves_other_fields_alone():
     ("yaml_body", "match"),
     [
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 0\n        fields:\n          a: "A"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 0\n        fields:\n          a: {label: "A", description: "Description for A"}\n',
             "positive integer",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 2\n        pages: [1]\n        fields:\n          a: "A"\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 2\n        pages: [1]\n        fields:\n          a: {label: "A", description: "Description for A"}\n',
             "pages",
         ),
         (
@@ -447,11 +450,11 @@ def test_repeat_header_leaves_other_fields_alone():
             "needs a fields",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    repeat: 2\n    fields:\n      a: "A"\n',
+            'sections:\n  sec:\n    page: 1\n    repeat: 2\n    fields:\n      a: {label: "A", description: "Description for A"}\n',
             "sits directly in a section",
         ),
         (
-            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 2\n        fields:\n          a: {label: "A", acroform: "a"}\n',
+            'sections:\n  sec:\n    page: 1\n    fields:\n      t:\n        repeat: 2\n        fields:\n          a: {label: "A", description: "Description for A", acroform: "a"}\n',
             r"\{n\}",
         ),
     ],
@@ -466,7 +469,7 @@ def test_remove_if_missing_key_must_name_a_field_of_the_repeat():
         _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
             "      t:\n        repeat: 2\n        _remove_if_missing_key: nope\n"
-            '        fields:\n          name: "Name"\n',
+            '        fields:\n          name: {label: "Name", description: "Description for Name"}\n',
         )
 
 
@@ -474,7 +477,7 @@ def test_remove_if_missing_key_is_recorded_on_the_revision():
     rev = _load_spec(
         "sections:\n  sec:\n    page: 1\n    fields:\n"
         "      t:\n        repeat: 2\n        _remove_if_missing_key: name\n"
-        '        fields:\n          name: "Name"\n',
+        '        fields:\n          name: {label: "Name", description: "Description for Name"}\n',
     )
     assert rev.row_keys == {"sec.t": "name"}
 
@@ -485,9 +488,9 @@ def test_each_labels_register_named_rows():
         "      costs:\n"
         '        each: {rent: "Rent", tel: "Telephone"}\n'
         "        fields:\n"
-        '          paid: {label: "Paid", type: checkbox, page: 1}\n'
-        '          amount: {label: "Amount", page: 1, format: money}\n'
-        '          who: {label: "Who Pays?", page: 1}\n',
+        '          paid: {label: "Paid", description: "Description for Paid", type: checkbox, page: 1}\n'
+        '          amount: {label: "Amount", description: "Description for Amount", page: 1, format: money}\n'
+        '          who: {label: "Who Pays?", description: "Description for Who Pays?", page: 1}\n',
     )
     (group,) = rev.named_rows
     assert group.rows == {"rent": "Rent", "tel": "Telephone"}
@@ -524,3 +527,22 @@ def test_textract_features_defaults_to_forms_and_tables_when_absent():
     """A spec with no textract_features gets the default [FORMS, TABLES]."""
     rev = _load_spec("sections: {}\n")
     assert sorted(rev.textract_features) == ["FORMS", "TABLES"]
+
+
+def test_field_without_description_is_rejected():
+    with pytest.raises(ValueError, match=r"sec\.name: missing required 'description'"):
+        _load_spec('sections:\n  sec:\n    page: 1\n    fields:\n      name: {label: "Name"}\n')
+
+
+def test_bare_label_string_is_rejected():
+    with pytest.raises(ValueError, match="a field is an inline table"):
+        _load_spec('sections:\n  sec:\n    page: 1\n    fields:\n      name: "Name"\n')
+
+
+def test_description_is_kept_separately_from_label():
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        '      name: {label: "Name:", description: "Applicant full name"}\n'
+    )
+    (field,) = rev.fields
+    assert (field.label, field.description) == ("Name:", "Applicant full name")

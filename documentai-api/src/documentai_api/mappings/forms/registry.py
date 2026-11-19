@@ -89,13 +89,10 @@ def get_standard_form_schemas(forms_dir: Path | None = None) -> dict[str, Docume
         for rev in form.revisions:
             fields: dict[str, SchemaField] = {}
             for mapping in rev.fields:
-                parts = mapping.path.split(".")
-                name = ".".join(parts[:2] + parts[3:]) if len(parts) == 4 else mapping.path
+                name = mapping.path
                 fields.setdefault(
                     name,
-                    SchemaField(
-                        name=name, type=mapping.type, description=mapping.label or parts[-1]
-                    ),
+                    SchemaField(name=name, type=mapping.type, description=mapping.description),
                 )
 
             key = rev.document_type or f"{form.form_id} {rev.revision}"

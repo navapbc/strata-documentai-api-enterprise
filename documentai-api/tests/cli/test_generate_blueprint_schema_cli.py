@@ -15,20 +15,23 @@ sections:
   sec:
     page: 1
     fields:
-      name: "Name"
+      name: {label: "Name", description: "Description for Name"}
       dob:
         label: "Date of birth"
+        description: "Description for Date of birth"
         format: date
       bills:
         type: checkbox_yes_no
         label: "Unpaid bills?"
+        description: "Description for Unpaid bills?"
       people:
         repeat: 2
         fields:
-          who: "Who"
+          who: {label: "Who", description: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
+            description: "Description for Flag?"
 """
 
 

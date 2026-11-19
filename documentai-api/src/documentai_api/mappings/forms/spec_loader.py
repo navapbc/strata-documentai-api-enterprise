@@ -177,6 +177,7 @@ def _build_field_mapping(
     return SpecField(
         path=schema_path,
         label=entry.get("label", ""),
+        description=entry.get("description", ""),
         group_label=entry.get("group_label", ""),
         page=entry.get("page"),
         type=entry.get("type", "text"),
@@ -288,6 +289,8 @@ def load_revision(path: Path) -> tuple[SpecMetadata, RevisionDefinition]:
             continue
 
         mapping = _build_field_mapping(schema_path, entry, defaults)
+        if not mapping.description:
+            raise ValueError(f"{spec_name}: {schema_path}: missing required 'description'")
         revision.fields.append(mapping)
         _register_acroform(revision, mapping, schema_path)
         _register_options(spec_name, revision, mapping, schema_path)

@@ -5,17 +5,17 @@
     "document_type": "wh-380-e-6-2020",
     "fields": [
       {
-        "description": "First",
+        "description": "Employee first name",
         "name": "section_i_employer.employee_first_name",
         "type": "text"
       },
       {
-        "description": "Middle",
+        "description": "Employee middle name",
         "name": "section_i_employer.employee_middle_name",
         "type": "text"
       },
       {
-        "description": "Last",
+        "description": "Employee last name",
         "name": "section_i_employer.employee_last_name",
         "type": "text"
       },
@@ -25,12 +25,12 @@
         "type": "text"
       },
       {
-        "description": "Date",
+        "description": "Date certification was requested",
         "name": "section_i_employer.date_certification_requested",
         "type": "text"
       },
       {
-        "description": "(3) The medical certification must be returned by",
+        "description": "Date by which the medical certification must be returned",
         "name": "section_i_employer.certification_return_by",
         "type": "text"
       },
@@ -40,262 +40,262 @@
         "type": "text"
       },
       {
-        "description": "Job description",
+        "description": "Whether job description is attached",
         "name": "section_i_employer.job_description_attached",
         "type": "radio"
       },
       {
-        "description": "Employee\u2019s regular work schedule",
+        "description": "Employee's regular work schedule",
         "name": "section_i_employer.regular_work_schedule",
         "type": "text"
       },
       {
-        "description": "Statement of the employee\u2019s essential job functions",
+        "description": "Statement of the employee's essential job functions",
         "name": "section_i_employer.essential_job_functions",
         "type": "text"
       },
       {
-        "description": "Health Care Provider\u2019s name: (Print)",
+        "description": "Health care provider's name",
         "name": "section_ii_provider.provider_name",
         "type": "text"
       },
       {
-        "description": "Health Care Provider\u2019s business address",
+        "description": "Health care provider's business address",
         "name": "section_ii_provider.provider_business_address",
         "type": "text"
       },
       {
-        "description": "Type of practice / Medical specialty",
+        "description": "Type of practice / medical specialty",
         "name": "section_ii_provider.practice_or_specialty",
         "type": "text"
       },
       {
-        "description": "Telephone",
+        "description": "Health care provider's telephone",
         "name": "section_ii_provider.telephone",
         "type": "text"
       },
       {
-        "description": "Fax",
+        "description": "Health care provider's fax",
         "name": "section_ii_provider.fax",
         "type": "text"
       },
       {
-        "description": "E-mail",
+        "description": "Health care provider's email",
         "name": "section_ii_provider.email",
         "type": "text"
       },
       {
-        "description": "State the approximate date the condition started or will start",
+        "description": "Approximate date the condition started or will start",
         "name": "part_a_medical_information.condition_start_date",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of how long the condition lasted or will last",
+        "description": "Estimated duration of the condition",
         "name": "part_a_medical_information.condition_duration",
         "type": "text"
       },
       {
-        "description": "Inpatient Care",
+        "description": "Whether inpatient care was required",
         "name": "part_a_medical_information.inpatient_care",
         "type": "checkbox"
       },
       {
-        "description": "Inpatient Care: The patient (has been / is expected to be) admitted",
+        "description": "Whether the patient has been or is expected to be admitted for inpatient care",
         "name": "part_a_medical_information.inpatient_care_tense",
         "type": "radio"
       },
       {
-        "description": "hospice, or residential medical care facility on the following date(s):",
+        "description": "Inpatient care dates",
         "name": "part_a_medical_information.inpatient_care_dates",
         "type": "text"
       },
       {
-        "description": "Incapacity plus Treatment",
+        "description": "Whether incapacity plus treatment applies",
         "name": "part_a_medical_information.incapacity_plus_treatment",
         "type": "checkbox"
       },
       {
-        "description": "Due to the condition, the patient (has been / is expected to be) incapacitated",
+        "description": "Whether the patient has been or is expected to be incapacitated",
         "name": "part_a_medical_information.incapacity_tense",
         "type": "radio"
       },
       {
-        "description": "consecutive, full calendar days from",
+        "description": "Incapacity start date",
         "name": "part_a_medical_information.incapacity_from_date",
         "type": "text"
       },
       {
-        "description": "(mm/dd/yyyy) to",
+        "description": "Incapacity end date",
         "name": "part_a_medical_information.incapacity_to_date",
         "type": "text"
       },
       {
-        "description": "The patient (was / will be) seen on the following date(s)",
+        "description": "Whether the patient was or will be seen on the listed dates",
         "name": "part_a_medical_information.seen_tense",
         "type": "radio"
       },
       {
-        "description": "will be seen on the following date(s)",
+        "description": "Dates the patient was/will be seen (line 1)",
         "name": "part_a_medical_information.seen_dates_line_1",
         "type": "text"
       },
       {
-        "description": "will be seen on the following date(s)",
+        "description": "Dates the patient was/will be seen (line 2)",
         "name": "part_a_medical_information.seen_dates_line_2",
         "type": "text"
       },
       {
-        "description": "The condition (has / has not) also resulted in a course of continuing treatment",
+        "description": "Whether the condition resulted in a course of continuing treatment",
         "name": "part_a_medical_information.continuing_treatment",
         "type": "radio"
       },
       {
-        "description": "Pregnancy: The condition is pregnancy",
+        "description": "Whether the condition is pregnancy",
         "name": "part_a_medical_information.pregnancy",
         "type": "checkbox"
       },
       {
-        "description": "List the expected delivery date",
+        "description": "Expected delivery date",
         "name": "part_a_medical_information.expected_delivery_date",
         "type": "text"
       },
       {
-        "description": "Chronic Conditions: (e.g. asthma, migraine headaches) Due to the condition, it is medically necessary for the patient to have treatment visits at least twice per year",
+        "description": "Whether the condition is a chronic condition requiring at least two treatment visits per year",
         "name": "part_a_medical_information.chronic_condition",
         "type": "checkbox"
       },
       {
-        "description": "Permanent or Long Term Conditions: (e.g. Alzheimer\u2019s, terminal stages of cancer) Due to the condition, incapacity is permanent or long term and requires the continuing supervision of a health care provider",
+        "description": "Whether the condition is permanent or long term requiring continuing supervision",
         "name": "part_a_medical_information.permanent_or_long_term_condition",
         "type": "checkbox"
       },
       {
-        "description": "Conditions requiring Multiple Treatments: (e.g. chemotherapy treatments, restorative surgery) Due to the condition, it is medically necessary for the patient to receive multiple treatments",
+        "description": "Whether the condition requires multiple treatments",
         "name": "part_a_medical_information.multiple_treatments",
         "type": "checkbox"
       },
       {
-        "description": "None of the above",
+        "description": "None of the listed condition types apply",
         "name": "part_a_medical_information.none_of_the_above",
         "type": "checkbox"
       },
       {
-        "description": "(4) If needed, briefly describe other appropriate medical facts related to the condition(s) for which the employee seeks FMLA leave (e.g., use of nebulizer, dialysis)",
+        "description": "Other relevant medical facts related to the condition",
         "name": "part_a_medical_information.other_medical_facts",
         "type": "text"
       },
       {
-        "description": "(5) Due to the condition, the patient",
+        "description": "Whether the patient had or will have planned medical treatments",
         "name": "part_b_amount_of_leave.planned_treatment_tense",
         "type": "radio"
       },
       {
-        "description": "prenatal appointments) on the following date(s)",
+        "description": "Planned medical treatment dates (line 1)",
         "name": "part_b_amount_of_leave.planned_treatment_dates_line_1",
         "type": "text"
       },
       {
-        "description": "prenatal appointments) on the following date(s)",
+        "description": "Planned medical treatment dates (line 2)",
         "name": "part_b_amount_of_leave.planned_treatment_dates_line_2",
         "type": "text"
       },
       {
-        "description": "(6) Due to the condition, the patient",
+        "description": "Whether the patient was or will be referred for other treatment",
         "name": "part_b_amount_of_leave.referral_tense",
         "type": "radio"
       },
       {
-        "description": "State the nature of such treatments: (e.g. cardiologist, physical therapy)",
+        "description": "Nature of the referred treatments",
         "name": "part_b_amount_of_leave.referral_nature",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of the beginning date",
+        "description": "Referral start date",
         "name": "part_b_amount_of_leave.referral_start_date",
         "type": "text"
       },
       {
-        "description": "and end date",
+        "description": "Referral end date",
         "name": "part_b_amount_of_leave.referral_end_date",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of the duration of the treatment(s), including any period(s) of recovery (e.g. 3 days/week)",
+        "description": "Estimated duration of the referred treatments including recovery",
         "name": "part_b_amount_of_leave.referral_duration",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of the reduced schedule the employee is able to work. From",
+        "description": "Reduced schedule start date",
         "name": "part_b_amount_of_leave.reduced_schedule_from_date",
         "type": "text"
       },
       {
-        "description": "to",
+        "description": "Reduced schedule end date",
         "name": "part_b_amount_of_leave.reduced_schedule_to_date",
         "type": "text"
       },
       {
-        "description": "the employee is able to work: (e.g., 5 hours/day, up to 25 hours a week)",
+        "description": "Reduced schedule hours",
         "name": "part_b_amount_of_leave.reduced_schedule_hours",
         "type": "text"
       },
       {
-        "description": "(8) Due to the condition, the patient",
+        "description": "Whether the patient was or will be continuously incapacitated",
         "name": "part_b_amount_of_leave.continuous_incapacity_tense",
         "type": "radio"
       },
       {
-        "description": "Provide your best estimate of the beginning date",
+        "description": "Continuous incapacity start date",
         "name": "part_b_amount_of_leave.continuous_incapacity_start_date",
         "type": "text"
       },
       {
-        "description": "and end date",
+        "description": "Continuous incapacity end date",
         "name": "part_b_amount_of_leave.continuous_incapacity_end_date",
         "type": "text"
       },
       {
-        "description": "(9) Due to the condition, it",
+        "description": "Whether intermittent absence was, is, or will be medically necessary",
         "name": "part_b_amount_of_leave.intermittent_absence_tense",
         "type": "radio"
       },
       {
-        "description": "Over the next 6 months, episodes of incapacity are estimated to occur",
+        "description": "Estimated frequency of incapacity episodes over the next 6 months",
         "name": "part_b_amount_of_leave.episodes_frequency",
         "type": "text"
       },
       {
-        "description": "(day / week / month) and are likely to last approximately",
+        "description": "Episodes frequency unit",
         "name": "part_b_amount_of_leave.episodes_frequency_unit",
         "type": "radio"
       },
       {
-        "description": "are likely to last approximately",
+        "description": "Episode duration",
         "name": "part_b_amount_of_leave.episode_duration",
         "type": "text"
       },
       {
-        "description": "(hours / days) per episode",
+        "description": "Episode duration unit",
         "name": "part_b_amount_of_leave.episode_duration_unit",
         "type": "radio"
       },
       {
-        "description": "(10) Due to the condition, the employee",
+        "description": "Whether the employee was, is, or will be unable to perform essential job functions",
         "name": "part_c_essential_job_functions.unable_to_perform_tense",
         "type": "radio"
       },
       {
-        "description": "Essential Job Functions: Identify at least one essential job function the employee is not able to perform",
+        "description": "Essential job function(s) the employee is unable to perform",
         "name": "part_c_essential_job_functions.essential_function_not_performed",
         "type": "text"
       },
       {
-        "description": "Signature of Health Care Provider",
+        "description": "Health care provider's signature",
         "name": "part_c_essential_job_functions.provider_signature",
         "type": "text"
       },
       {
-        "description": "Date",
+        "description": "Signature date",
         "name": "part_c_essential_job_functions.signature_date",
         "type": "text"
       }
@@ -307,17 +307,17 @@
     "document_type": "wh-380-f-6-2020",
     "fields": [
       {
-        "description": "First",
+        "description": "Employee first name",
         "name": "section_i_employer.employee_first_name",
         "type": "text"
       },
       {
-        "description": "Middle",
+        "description": "Employee middle name",
         "name": "section_i_employer.employee_middle_name",
         "type": "text"
       },
       {
-        "description": "Last",
+        "description": "Employee last name",
         "name": "section_i_employer.employee_last_name",
         "type": "text"
       },
@@ -327,307 +327,307 @@
         "type": "text"
       },
       {
-        "description": "Date",
+        "description": "Date certification was requested",
         "name": "section_i_employer.date_certification_requested",
         "type": "text"
       },
       {
-        "description": "(3) The medical certification must be returned by",
+        "description": "Date by which the medical certification must be returned",
         "name": "section_i_employer.certification_return_by",
         "type": "text"
       },
       {
-        "description": "(1) Name of the family member for whom you will provide care",
+        "description": "Name of the family member for whom care will be provided",
         "name": "section_ii_employee.family_member_name",
         "type": "text"
       },
       {
-        "description": "(2) Select the relationship of the family member to you",
+        "description": "Relationship of the family member to the employee",
         "name": "section_ii_employee.family_member_relationship",
         "type": "radio"
       },
       {
-        "description": "Assistance with basic medical, hygienic, nutritional, or safety needs",
+        "description": "Whether care includes assistance with basic medical, hygienic, nutritional, or safety needs",
         "name": "section_ii_employee.care_basic_medical",
         "type": "checkbox"
       },
       {
-        "description": "Transportation",
+        "description": "Whether care includes transportation",
         "name": "section_ii_employee.care_transportation",
         "type": "checkbox"
       },
       {
-        "description": "Physical Care",
+        "description": "Whether care includes physical care",
         "name": "section_ii_employee.care_physical",
         "type": "checkbox"
       },
       {
-        "description": "Psychological Comfort",
+        "description": "Whether care includes psychological comfort",
         "name": "section_ii_employee.care_psychological",
         "type": "checkbox"
       },
       {
-        "description": "Other",
+        "description": "Whether care includes other unlisted needs",
         "name": "section_ii_employee.care_other_checkbox",
         "type": "checkbox"
       },
       {
-        "description": "Other:",
+        "description": "Other care description",
         "name": "section_ii_employee.care_other_description",
         "type": "text"
       },
       {
-        "description": "(4) Give your best estimate of the amount of leave needed to provide the care described",
+        "description": "Estimated amount of leave needed to provide care",
         "name": "section_ii_employee.leave_amount_estimate",
         "type": "text"
       },
       {
-        "description": "From",
+        "description": "Reduced schedule start date",
         "name": "section_ii_employee.reduced_schedule_from_date",
         "type": "text"
       },
       {
-        "description": "(mm/dd/yyyy) to",
+        "description": "Reduced schedule end date",
         "name": "section_ii_employee.reduced_schedule_to_date",
         "type": "text"
       },
       {
-        "description": "(hours per day)",
+        "description": "Reduced schedule hours per day",
         "name": "section_ii_employee.reduced_schedule_hours_per_day",
         "type": "text"
       },
       {
-        "description": "(days per week)",
+        "description": "Reduced schedule days per week",
         "name": "section_ii_employee.reduced_schedule_days_per_week",
         "type": "text"
       },
       {
-        "description": "Health Care Provider\u2019s name: (Print)",
+        "description": "Health care provider's name",
         "name": "section_iii_provider.provider_name",
         "type": "text"
       },
       {
-        "description": "Health Care Provider\u2019s business address",
+        "description": "Health care provider's business address",
         "name": "section_iii_provider.provider_business_address",
         "type": "text"
       },
       {
-        "description": "Type of practice / Medical specialty",
+        "description": "Type of practice / medical specialty",
         "name": "section_iii_provider.practice_or_specialty",
         "type": "text"
       },
       {
-        "description": "Telephone",
+        "description": "Health care provider's telephone",
         "name": "section_iii_provider.telephone",
         "type": "text"
       },
       {
-        "description": "Fax",
+        "description": "Health care provider's fax",
         "name": "section_iii_provider.fax",
         "type": "text"
       },
       {
-        "description": "E-mail",
+        "description": "Health care provider's email",
         "name": "section_iii_provider.email",
         "type": "text"
       },
       {
-        "description": "(1) Patient\u2019s Name",
+        "description": "Patient's name",
         "name": "part_a_medical_information.patient_name",
         "type": "text"
       },
       {
-        "description": "State the approximate date the condition started or will start",
+        "description": "Approximate date the condition started or will start",
         "name": "part_a_medical_information.condition_start_date",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of how long the condition lasted or will last",
+        "description": "Estimated duration of the condition",
         "name": "part_a_medical_information.condition_duration",
         "type": "text"
       },
       {
-        "description": "(4) For FMLA to apply, care of the patient must be medically necessary. Briefly describe the type of care needed by the patient",
+        "description": "Type of care needed by the patient",
         "name": "part_a_medical_information.care_type",
         "type": "text"
       },
       {
-        "description": "Inpatient Care",
+        "description": "Whether inpatient care was required",
         "name": "part_a_medical_information.inpatient_care",
         "type": "checkbox"
       },
       {
-        "description": "Inpatient Care: The patient (has been / is expected to be) admitted",
+        "description": "Whether the patient has been or is expected to be admitted for inpatient care",
         "name": "part_a_medical_information.inpatient_care_tense",
         "type": "radio"
       },
       {
-        "description": "hospice, or residential medical care facility on the following date(s):",
+        "description": "Inpatient care dates",
         "name": "part_a_medical_information.inpatient_care_dates",
         "type": "text"
       },
       {
-        "description": "Incapacity plus Treatment",
+        "description": "Whether incapacity plus treatment applies",
         "name": "part_a_medical_information.incapacity_plus_treatment",
         "type": "checkbox"
       },
       {
-        "description": "Due to the condition, the patient (has been / is expected to be) incapacitated",
+        "description": "Whether the patient has been or is expected to be incapacitated",
         "name": "part_a_medical_information.incapacity_tense",
         "type": "radio"
       },
       {
-        "description": "consecutive, full calendar days from",
+        "description": "Incapacity start date",
         "name": "part_a_medical_information.incapacity_from_date",
         "type": "text"
       },
       {
-        "description": "(mm/dd/yyyy) to",
+        "description": "Incapacity end date",
         "name": "part_a_medical_information.incapacity_to_date",
         "type": "text"
       },
       {
-        "description": "The patient (was / will be) seen on the following date(s)",
+        "description": "Whether the patient was or will be seen on the listed dates",
         "name": "part_a_medical_information.seen_tense",
         "type": "radio"
       },
       {
-        "description": "will be seen on the following date(s)",
+        "description": "Dates the patient was/will be seen (line 1)",
         "name": "part_a_medical_information.seen_dates_line_1",
         "type": "text"
       },
       {
-        "description": "will be seen on the following date(s)",
+        "description": "Dates the patient was/will be seen (line 2)",
         "name": "part_a_medical_information.seen_dates_line_2",
         "type": "text"
       },
       {
-        "description": "The condition (has / has not) also resulted in a course of continuing treatment",
+        "description": "Whether the condition resulted in a course of continuing treatment",
         "name": "part_a_medical_information.continuing_treatment",
         "type": "radio"
       },
       {
-        "description": "Pregnancy: The condition is pregnancy",
+        "description": "Whether the condition is pregnancy",
         "name": "part_a_medical_information.pregnancy",
         "type": "checkbox"
       },
       {
-        "description": "List the expected delivery date",
+        "description": "Expected delivery date",
         "name": "part_a_medical_information.expected_delivery_date",
         "type": "text"
       },
       {
-        "description": "Chronic Conditions: (e.g. asthma, migraine headaches) Due to the condition, it is medically necessary for the patient to have treatment visits at least twice per year",
+        "description": "Whether the condition is a chronic condition requiring at least two treatment visits per year",
         "name": "part_a_medical_information.chronic_condition",
         "type": "checkbox"
       },
       {
-        "description": "Permanent or Long Term Conditions: (e.g. Alzheimer\u2019s, terminal stages of cancer) Due to the condition, incapacity is permanent or long term and requires the continuing supervision of a health care provider",
+        "description": "Whether the condition is permanent or long term requiring continuing supervision",
         "name": "part_a_medical_information.permanent_or_long_term_condition",
         "type": "checkbox"
       },
       {
-        "description": "Conditions requiring Multiple Treatments: (e.g. chemotherapy treatments, restorative surgery) Due to the condition, it is medically necessary for the patient to receive multiple treatments",
+        "description": "Whether the condition requires multiple treatments",
         "name": "part_a_medical_information.multiple_treatments",
         "type": "checkbox"
       },
       {
-        "description": "None of the above",
+        "description": "None of the listed condition types apply",
         "name": "part_a_medical_information.none_of_the_above",
         "type": "checkbox"
       },
       {
-        "description": "(6) If needed, briefly describe other appropriate medical facts related to the condition(s) for which the employee seeks FMLA leave",
+        "description": "Other relevant medical facts related to the condition",
         "name": "part_a_medical_information.other_medical_facts",
         "type": "text"
       },
       {
-        "description": "(7) Due to the condition, the patient",
+        "description": "Whether the patient had or will have planned medical treatments",
         "name": "part_b_amount_of_leave.planned_treatment_tense",
         "type": "radio"
       },
       {
-        "description": "prenatal appointments) on the following date(s)",
+        "description": "Planned medical treatment dates (line 1)",
         "name": "part_b_amount_of_leave.planned_treatment_dates_line_1",
         "type": "text"
       },
       {
-        "description": "prenatal appointments) on the following date(s)",
+        "description": "Planned medical treatment dates (line 2)",
         "name": "part_b_amount_of_leave.planned_treatment_dates_line_2",
         "type": "text"
       },
       {
-        "description": "(8) Due to the condition, the patient",
+        "description": "Whether the patient was or will be referred for other treatment",
         "name": "part_b_amount_of_leave.referral_tense",
         "type": "radio"
       },
       {
-        "description": "State the nature of such treatments: (e.g. cardiologist, physical therapy)",
+        "description": "Nature of the referred treatments",
         "name": "part_b_amount_of_leave.referral_nature",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of the beginning date",
+        "description": "Referral start date",
         "name": "part_b_amount_of_leave.referral_start_date",
         "type": "text"
       },
       {
-        "description": "and end date",
+        "description": "Referral end date",
         "name": "part_b_amount_of_leave.referral_end_date",
         "type": "text"
       },
       {
-        "description": "Provide your best estimate of the duration of the treatment(s), including any period(s) of recovery (e.g. 3 days/week)",
+        "description": "Estimated duration of the referred treatments including recovery",
         "name": "part_b_amount_of_leave.referral_duration",
         "type": "text"
       },
       {
-        "description": "(9) Due to the condition, the patient",
+        "description": "Whether the patient was or will be continuously incapacitated",
         "name": "part_b_amount_of_leave.continuous_incapacity_tense",
         "type": "radio"
       },
       {
-        "description": "Provide your best estimate of the beginning date",
+        "description": "Continuous incapacity start date",
         "name": "part_b_amount_of_leave.continuous_incapacity_start_date",
         "type": "text"
       },
       {
-        "description": "and end date",
+        "description": "Continuous incapacity end date",
         "name": "part_b_amount_of_leave.continuous_incapacity_end_date",
         "type": "text"
       },
       {
-        "description": "(10) Due to the condition, it",
+        "description": "Whether intermittent absence was, is, or will be medically necessary",
         "name": "part_b_amount_of_leave.intermittent_absence_tense",
         "type": "radio"
       },
       {
-        "description": "Over the next 6 months, episodes of incapacity are estimated to occur",
+        "description": "Estimated frequency of incapacity episodes over the next 6 months",
         "name": "part_b_amount_of_leave.episodes_frequency",
         "type": "text"
       },
       {
-        "description": "(day / week / month) and are likely to last approximately",
+        "description": "Episodes frequency unit",
         "name": "part_b_amount_of_leave.episodes_frequency_unit",
         "type": "radio"
       },
       {
-        "description": "are likely to last approximately",
+        "description": "Episode duration",
         "name": "part_b_amount_of_leave.episode_duration",
         "type": "text"
       },
       {
-        "description": "(hours / days) per episode",
+        "description": "Episode duration unit",
         "name": "part_b_amount_of_leave.episode_duration_unit",
         "type": "radio"
       },
       {
-        "description": "Signature of Health Care Provider",
+        "description": "Health care provider's signature",
         "name": "part_b_amount_of_leave.provider_signature",
         "type": "text"
       },
       {
-        "description": "Date:",
+        "description": "Signature date",
         "name": "part_b_amount_of_leave.signature_date",
         "type": "text"
       }

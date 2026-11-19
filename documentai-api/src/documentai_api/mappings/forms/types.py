@@ -52,6 +52,7 @@ class SpecField:
 
     path: str
     label: str = ""
+    description: str = ""  # human-facing API description; required on every field
     group_label: str = ""  # the question a yes/no pair answers; extraction ignores it
     page: int | None = None  # printed page, for people and tools; extraction ignores it
     type: str = "text"  # how the answer is marked on the page: text | checkbox | radio
