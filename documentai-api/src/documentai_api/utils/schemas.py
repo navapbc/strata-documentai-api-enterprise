@@ -17,7 +17,9 @@ logger = get_logger(__name__)
 SCHEMAS_FILE = (
     Path(__file__).resolve().parent.parent / "generated" / "blueprint_schemas_generated.json"
 )
-FORMS_FILE = Path(__file__).resolve().parent.parent / "config" / "forms.json"
+FORMS_FILE = (
+    Path(__file__).resolve().parent.parent / "generated" / "forms_generated.json"
+)
 
 
 @dataclass

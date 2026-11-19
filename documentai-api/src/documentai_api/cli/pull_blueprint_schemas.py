@@ -63,7 +63,7 @@ def write() -> None:
 
 @app.command()
 def pull_forms() -> None:
-    """Write form schemas to forms.json."""
+    """Write form schemas to forms_generated.json."""
     prod_schemas = get_standard_form_schemas()
     _write_schemas(prod_schemas, FORMS_FILE)
     typer.echo(f"Wrote {len(prod_schemas)} form schemas to {FORMS_FILE}")
@@ -73,10 +73,10 @@ def pull_forms() -> None:
 
 @app.command()
 def check_forms() -> None:
-    """Verify forms.json is in sync with the production form specs.
+    """Verify forms_generated.json is in sync with the production form specs.
 
     Regenerates form schemas from the spec.yaml files and compares against the
-    committed forms.json. Run in CI to catch a spec.yaml edit without a
+    committed forms_generated.json. Run in CI to catch a spec.yaml edit without a
     corresponding `pull-forms` re-run.
     """
     if not FORMS_FILE.exists():

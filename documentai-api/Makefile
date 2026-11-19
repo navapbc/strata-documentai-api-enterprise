@@ -382,13 +382,13 @@ pull-blueprint-schemas: ## Preload BDA blueprint schemas into the static schemas
 	@test -f .env || (echo ".env not found - run 'make setup-env' and 'make env-from-aws' first" && exit 1)
 	@set -a && . ./.env && set +a && $(AWS_RUN_CMD) pull-blueprint-schemas write
 
-pull-forms: ## Write forms.json (committed; regenerate whenever spec.yaml files change)
+pull-forms: ## Write forms_generated.json (committed; regenerate whenever spec.yaml files change)
 	$(AWS_RUN_CMD) pull-blueprint-schemas pull-forms
 
 check-blueprint-schemas: ## Verify blueprint_schemas.json matches infra/document-types/ and accounts for standard forms
 	$(AWS_RUN_CMD) pull-blueprint-schemas check
 
-check-forms: ## Verify forms.json is in sync with the production form specs
+check-forms: ## Verify forms_generated.json is in sync with the production form specs
 	$(AWS_RUN_CMD) pull-blueprint-schemas check-forms
 
 generate-categories: ## Regenerate the PreclassificationCategory enum from infra/document-types/ folder names
