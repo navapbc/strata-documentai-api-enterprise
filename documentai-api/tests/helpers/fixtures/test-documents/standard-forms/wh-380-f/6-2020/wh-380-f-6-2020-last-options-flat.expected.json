@@ -1,0 +1,17 @@
+{
+  "section_i_employer.employee_first_name": "Taylor",
+  "section_i_employer.employee_middle_name": "Q",
+  "section_i_employer.employee_last_name": "Placeholder",
+  "part_b_amount_of_leave.signature_date": "2026-04-02",
+  "section_ii_employee.family_member_relationship": "child_18_plus",
+  "part_a_medical_information.seen_tense": "will_be",
+  "part_a_medical_information.continuing_treatment": "has_not",
+  "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+  "part_b_amount_of_leave.referral_tense": "will_be",
+  "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+  "part_b_amount_of_leave.intermittent_absence_tense": "will_be",
+  "part_b_amount_of_leave.episodes_frequency_unit": "month",
+  "part_b_amount_of_leave.episode_duration_unit": "days",
+  "part_a_medical_information.inpatient_care_tense": "is_expected_to_be",
+  "part_a_medical_information.incapacity_tense": "is_expected_to_be"
+}

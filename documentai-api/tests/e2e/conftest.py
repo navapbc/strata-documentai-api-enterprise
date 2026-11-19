@@ -131,7 +131,7 @@ def _make_client(base_url: str, api_key: str) -> Any:
             while time.monotonic() < deadline:
                 body = self("GET", f"/v1/documents/{job_id}").json()
                 if body.get("responseCode") is not None:
-                    return body  # type: ignore[no-any-return]
+                    return body
                 time.sleep(interval)
 
             pytest.fail(f"job {job_id} did not complete within {timeout}s")

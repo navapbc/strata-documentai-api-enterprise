@@ -804,7 +804,7 @@ def _load_expected() -> dict[str, Any]:
     if not EXPECTED_FILE.exists():
         return {}
     with open(EXPECTED_FILE) as f:
-        return json.load(f)  # type: ignore[no-any-return]
+        return json.load(f)
 
 
 def _get_content_type(filename: str) -> str:

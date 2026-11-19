@@ -116,18 +116,19 @@ def write_extraction_output(
     file_name: str,
     body: bytes,
     content_type: str | None = None,
+    output_file_name: str = "result.json",
 ) -> str:
     """Write a tenant-scoped extraction artifact to S3 and return its URI.
 
-    Enforces the ``{prefix}/{tenant_id}/{file_name}/{extraction_method}`` key
-    convention so callers never construct output keys manually.
+    Enforces the ``{prefix}/{tenant_id}/{file_name}/{extraction_method}/{output_file_name}``
+    key convention so callers never construct output keys manually.
     """
     if not tenant_id:
         raise ValueError("tenant_id is required for extraction output")
 
     output_location = get_env_config().output_location
     bucket, key = get_bucket_and_key(
-        output_location, tenant_id, f"{file_name}/{extraction_method}/result.json"
+        output_location, tenant_id, f"{file_name}/{extraction_method}/{output_file_name}"
     )
     s3_service.put_object(bucket, key, body, content_type)
     return f"s3://{bucket}/{key}"

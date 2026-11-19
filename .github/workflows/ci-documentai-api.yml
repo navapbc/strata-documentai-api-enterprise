@@ -192,3 +192,7 @@ jobs:
       - name: Check blueprint_schemas_generated.json against infra/document-types/ custom blueprints
         if: needs.changes.outputs.relevant == 'true'
         run: make check-blueprint-schemas
+
+      - name: Check forms.json is in sync with production form specs
+        if: needs.changes.outputs.relevant == 'true'
+        run: make check-forms

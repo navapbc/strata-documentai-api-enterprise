@@ -6,6 +6,7 @@ from typing import Any
 from documentai_api.constants.processing import ExtractMethod
 from documentai_api.dtos.processing import ReaderResult
 from documentai_api.readers.bda import read_bda_output
+from documentai_api.readers.forms import is_form_output, read_form_output
 from documentai_api.readers.ocr_mapping import read_ocr_mapping_output
 from documentai_api.readers.textract import read_textract_output
 from documentai_api.schemas.document_metadata import DocumentMetadata
@@ -41,6 +42,10 @@ def read_output(
     raw = get_bda_result_json(s3_uri)
     if not raw:
         return ReaderResult.empty()
+
+    if is_form_output(raw):
+        scores = json.loads(ddb_record.get(DocumentMetadata.FIELD_CONFIDENCE_SCORES) or "[]")
+        return read_form_output(raw, include_bounding_box, scores or None)
 
     method = extract_method or ddb_record.get(DocumentMetadata.EXTRACT_METHOD, ExtractMethod.BDA)
     reader: Any = _READERS.get(method, read_bda_output)

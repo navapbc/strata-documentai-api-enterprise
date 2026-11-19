@@ -13,14 +13,13 @@ output "role_arn" {
   value       = aws_iam_role.this.arn
 }
 
-# DLQ identifiers for monitoring. Null when this worker has no S3 trigger
-# (only s3_trigger workers create a DLQ).
+# DLQ identifiers for monitoring. Null when this worker has no S3 or SNS trigger.
 output "dlq_arn" {
-  description = "ARN of the worker's dead-letter queue, or null when there is no S3 trigger."
-  value       = var.s3_trigger != null ? aws_sqs_queue.dlq[0].arn : null
+  description = "ARN of the worker's dead-letter queue, or null when there is no trigger."
+  value       = var.s3_trigger != null || var.sns_trigger != null ? aws_sqs_queue.dlq[0].arn : null
 }
 
 output "dlq_name" {
-  description = "Name of the worker's dead-letter queue, or null when there is no S3 trigger."
-  value       = var.s3_trigger != null ? aws_sqs_queue.dlq[0].name : null
+  description = "Name of the worker's dead-letter queue, or null when there is no trigger."
+  value       = var.s3_trigger != null || var.sns_trigger != null ? aws_sqs_queue.dlq[0].name : null
 }

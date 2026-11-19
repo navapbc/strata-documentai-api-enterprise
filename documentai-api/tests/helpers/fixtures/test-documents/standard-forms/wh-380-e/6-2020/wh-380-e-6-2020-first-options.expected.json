@@ -1,0 +1,19 @@
+{
+  "section_i_employer.employee_first_name": "Taylor",
+  "section_i_employer.employee_middle_name": "Q",
+  "section_i_employer.employee_last_name": "Placeholder",
+  "section_ii_provider.provider_name": "Sam Example MD",
+  "part_c_essential_job_functions.signature_date": "2026-04-02",
+  "section_i_employer.job_description_attached": "attached",
+  "part_a_medical_information.inpatient_care_tense": "has_been",
+  "part_a_medical_information.incapacity_tense": "has_been",
+  "part_a_medical_information.seen_tense": "was",
+  "part_a_medical_information.continuing_treatment": "has",
+  "part_b_amount_of_leave.planned_treatment_tense": "had",
+  "part_b_amount_of_leave.referral_tense": "was",
+  "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+  "part_b_amount_of_leave.intermittent_absence_tense": "was",
+  "part_b_amount_of_leave.episodes_frequency_unit": "day",
+  "part_b_amount_of_leave.episode_duration_unit": "hours",
+  "part_c_essential_job_functions.unable_to_perform_tense": "was_not_able"
+}

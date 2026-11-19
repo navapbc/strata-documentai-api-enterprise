@@ -331,6 +331,7 @@ data "aws_iam_policy_document" "document_processor" {
     actions = [
       "textract:AnalyzeID",
       "textract:DetectDocumentText",
+      "textract:StartDocumentAnalysis",
       "textract:AnalyzeDocument",
     ]
     resources = ["*"]
@@ -380,6 +381,21 @@ data "aws_iam_policy_document" "bda_result_processor" {
 resource "aws_iam_policy" "bda_result_processor" {
   name   = "${local.service_name}-bedrock-bda-result"
   policy = data.aws_iam_policy_document.bda_result_processor.json
+}
+
+# form-result-processor: read Textract output from S3 only.
+# No Textract API calls needed - output is already written to S3 by the time
+# the EventBridge trigger fires.
+data "aws_iam_policy_document" "form_result_processor" {
+  statement {
+    actions   = ["textract:GetDocumentAnalysis"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "form_result_processor" {
+  name   = "${local.service_name}-textract-form-result"
+  policy = data.aws_iam_policy_document.form_result_processor.json
 }
 
 # document-reaper: check BDA job status only.

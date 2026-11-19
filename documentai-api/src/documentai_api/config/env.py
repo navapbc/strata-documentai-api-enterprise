@@ -60,6 +60,8 @@ class EnvConfig(PydanticBaseEnvConfig):
     documentai_output_location: str | None = None
     documentai_preprocessing_location: str | None = None
     documentai_document_build_table_name: str | None = None
+    textract_form_completion_topic_arn: str | None = None
+    textract_sns_role_arn: str | None = None
 
     def _parse_preprocessing_location(self) -> tuple[str, str] | None:
         loc = self.documentai_preprocessing_location

@@ -41,6 +41,7 @@ from documentai_api.dtos.processing import (
     OptimizationResult,
     PreExtractionResult,
 )
+from documentai_api.mappings.forms.registry import get_form_definition
 from documentai_api.pipeline.document_lifecycle import (
     set_bda_processing_status_started,
     set_processing_status_started,
@@ -107,9 +108,20 @@ def _preclassify(
     )
 
     if not needs_preclassification:
+        is_standard_form = existing_record.get(DocumentMetadata.IS_STANDARD_FORM, False)  # type: ignore[union-attr]
+        matched_standard_form_id = (
+            existing_record.get(DocumentMetadata.PRECLASSIFICATION_MATCHED_STANDARD_FORM_ID)  # type: ignore[union-attr]
+            if is_standard_form
+            else None
+        )
+        pre_extraction_result = (
+            PreExtractionResult(bbox_future=None, matched_standard_form_id=matched_standard_form_id)
+            if matched_standard_form_id
+            else None
+        )
         return _PreclassifyResult(
             existing_record=existing_record,  # type: ignore[arg-type]
-            pre_extraction_result=None,
+            pre_extraction_result=pre_extraction_result,
             bbox_future=None,
             tenant_id=tenant_id,
         )
@@ -214,6 +226,55 @@ def _persist_optimization_metrics(
             crop_result.input_tokens,
             crop_result.output_tokens,
         )
+
+
+def _invoke_standard_form_if_matched(
+    pre_extraction_result: PreExtractionResult | None,
+    ddb_key: str,
+    content_type: str | None,
+    file_bytes: bytes | None,
+    tenant_id: str,
+    source_bucket: str,
+    source_key: str,
+    batch_id: str | None = None,
+) -> bool:
+    """Run standard form pipeline if preclassification matched a known form.
+
+    Returns True if the standard form path was taken (caller should skip BDA).
+    """
+    if not pre_extraction_result or not pre_extraction_result.matched_standard_form_id:
+        return False
+
+    form = get_form_definition(pre_extraction_result.matched_standard_form_id)
+    if not form:
+        return False
+
+    if not content_type or not file_bytes:
+        return False
+
+    try:
+        from documentai_api.pipeline.forms import run_standard_form_pipeline
+
+        run_standard_form_pipeline(
+            form=form,
+            ddb_key=ddb_key,
+            content_type=content_type,
+            file_bytes=file_bytes,
+            tenant_id=tenant_id,
+            source_bucket=source_bucket,
+            source_key=source_key,
+            batch_id=batch_id,
+        )
+        return True
+    except Exception as e:
+        logger.error(f"Standard form pipeline failed for {ddb_key}: {e}")
+        classify_as_failed(
+            object_key=ddb_key,
+            error_message="Standard form pipeline failed",
+            data=ClassificationData(additional_info=str(e)),
+            batch_id=batch_id,
+        )
+        return True
 
 
 def _invoke_textract_if_identity_path(
@@ -505,6 +566,19 @@ def _dispatch_document_processor(
     if not set_processing_status_started(ddb_key, status):
         # Atomically claim - only one invocation proceeds; duplicates bail.
         logger.info(f"{ddb_key} already claimed from {status}; skipping")
+        return
+
+    # Standard form path takes priority over both Textract identity and BDA.
+    if _invoke_standard_form_if_matched(
+        pre_extraction_result,
+        ddb_key,
+        s3_content_type,
+        s3_file_bytes,
+        tenant_id,
+        bucket_name,
+        object_key,
+        batch_id,
+    ):
         return
 
     _invoke_ocr_mapping_path(

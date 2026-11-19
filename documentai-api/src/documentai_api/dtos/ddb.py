@@ -249,6 +249,8 @@ class InitialDdbRecord(BaseModel):
     is_test_run: bool = Field(
         default=False, json_schema_extra=_ddb_metadata_map("isTestRun", ":isTestRun")
     )
+    is_standard_form: bool = False
+    matched_standard_form_id: str | None = None
     is_compare: bool = Field(
         default=False, json_schema_extra=_ddb_metadata_map("isCompare", ":isCompare")
     )

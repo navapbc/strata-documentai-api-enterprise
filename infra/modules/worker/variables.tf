@@ -66,6 +66,14 @@ variable "s3_trigger" {
   default     = null
 }
 
+variable "sns_trigger" {
+  type = object({
+    topic_arn = string
+  })
+  description = "SNS topic trigger. Lambda is subscribed to the topic and invoked on each message. Null disables."
+  default     = null
+}
+
 variable "sqs_trigger" {
   type = object({
     queue_arn                   = string

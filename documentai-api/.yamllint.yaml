@@ -1,0 +1,8 @@
+extends: default
+
+rules:
+  document-start: disable  # --- not required
+  line-length: disable  # human-authored specs with long label strings
+  braces:
+    min-spaces-inside: 1
+    max-spaces-inside: 1

@@ -1,4 +1,4 @@
-"""Textract AnalyzeID service for identity documents (driver's licenses, passports)."""
+"""Textract service: identity documents and async form analysis."""
 
 from typing import Any
 
@@ -26,13 +26,75 @@ def _detect_document_text(image_bytes: bytes) -> list[dict[str, Any]]:
     """Call Textract DetectDocumentText and return the raw Blocks list."""
     client = AWSClientFactory.get_textract_client()
     response: dict[str, Any] = client.detect_document_text(Document={"Bytes": image_bytes})
-    blocks: list[dict[str, Any]] = response["Blocks"]
-    return blocks
+    return list(response["Blocks"])
 
 
 def get_words(image_bytes: bytes) -> list[dict[str, Any]]:
     """Return WORD blocks from Textract DetectDocumentText."""
     return [b for b in _detect_document_text(image_bytes) if b["BlockType"] == "WORD"]
+
+
+def get_document_analysis_blocks(job_id: str) -> list[dict[str, Any]]:
+    """Retrieve all Blocks from a completed Textract StartDocumentAnalysis job."""
+    client = AWSClientFactory.get_textract_client()
+    blocks: list[dict[str, Any]] = []
+    next_token: str | None = None
+
+    while True:
+        kwargs: dict[str, Any] = {"JobId": job_id}
+
+        if next_token:
+            kwargs["NextToken"] = next_token
+
+        response = client.get_document_analysis(**kwargs)
+        blocks.extend(response.get("Blocks", []))
+        next_token = response.get("NextToken")
+
+        if not next_token:
+            break
+
+    logger.info(f"GetDocumentAnalysis JobId={job_id}: retrieved {len(blocks)} blocks")
+    return blocks
+
+
+def start_document_analysis(
+    source_bucket: str,
+    source_key: str,
+    job_id: str,
+    feature_types: list[str] | None = None,
+) -> str:
+    """Call Textract StartDocumentAnalysis async.
+
+    feature_types defaults to ["FORMS", "TABLES"] when not supplied.
+    job_id (the document UUID) is set as JobTag and echoed back in the SNS
+    notification so the result processor can look up the DDB record.
+
+    Returns the Textract JobId.
+    """
+    from documentai_api.config.env import get_env_config
+
+    env = get_env_config()
+    logger.info(f"Starting Textract StartDocumentAnalysis for s3://{source_bucket}/{source_key}")
+    client = AWSClientFactory.get_textract_client()
+
+    kwargs: dict[str, Any] = {
+        "DocumentLocation": {"S3Object": {"Bucket": source_bucket, "Name": source_key}},
+        "FeatureTypes": feature_types or ["FORMS", "TABLES"],
+    }
+
+    if env.textract_form_completion_topic_arn and env.textract_sns_role_arn:
+        kwargs["NotificationChannel"] = {
+            "SNSTopicArn": env.textract_form_completion_topic_arn,
+            "RoleArn": env.textract_sns_role_arn,
+        }
+
+    if job_id:
+        kwargs["JobTag"] = job_id
+
+    response = client.start_document_analysis(**kwargs)
+    textract_job_id: str = response["JobId"]
+    logger.info(f"Textract StartDocumentAnalysis JobId: {textract_job_id}")
+    return textract_job_id
 
 
 def get_ocr_blocks(image_bytes: bytes) -> list[dict[str, Any]]:

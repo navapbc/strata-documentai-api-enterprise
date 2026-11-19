@@ -17,6 +17,7 @@ logger = get_logger(__name__)
 SCHEMAS_FILE = (
     Path(__file__).resolve().parent.parent / "generated" / "blueprint_schemas_generated.json"
 )
+FORMS_FILE = Path(__file__).resolve().parent.parent / "config" / "forms.json"
 
 
 @dataclass
@@ -169,6 +170,10 @@ def get_all_schemas() -> dict[str, DocumentSchema]:
         return {}
 
     raw = json.loads(SCHEMAS_FILE.read_text())
+    if FORMS_FILE.exists():
+        raw.update(json.loads(FORMS_FILE.read_text()))
+        logger.info(f"Merged standard form schemas from {FORMS_FILE.name}")
+
     return {
         doc_type: DocumentSchema(
             document_type=entry["document_type"],

@@ -568,7 +568,7 @@ def test_is_selected_for_processing(
 ):
     if bda_percentage is not None:
         mocker.patch(
-            "documentai_api.utils.document_categories.get_processing_percentage",
+            f"{_LIFECYCLE_MODULE}.get_processing_percentage",
             return_value=bda_percentage,
         )
     if random_val is not None:

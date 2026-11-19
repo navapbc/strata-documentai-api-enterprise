@@ -2,6 +2,7 @@
 	deploy \
 	deploy-infra \
 	deploy-api \
+	pull-forms \
 	deploy-admin-ui \
 	deploy-demo-ui \
 	deploy-ui \
@@ -38,6 +39,7 @@ deploy-infra: ## Deploy infrastructure (Docker image + Terraform)
 	$(MAKE) -C infra infra-deploy ENVIRONMENT=$(ENVIRONMENT) AWS_PROFILE=$(AWS_PROFILE)
 
 deploy-api: ## Build and deploy API from current working directory
+	$(MAKE) -C documentai-api pull-forms
 	$(MAKE) -C infra infra-deploy ENVIRONMENT=$(ENVIRONMENT) AWS_PROFILE=$(AWS_PROFILE) \
 		IMAGE_TAG=$$(git diff --quiet && git diff --cached --quiet \
 			&& git rev-parse HEAD \

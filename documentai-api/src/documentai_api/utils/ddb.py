@@ -606,6 +606,7 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             f"{DocumentMetadata.IS_DOCUMENT_BLURRY} = :blurry",
             f"{DocumentMetadata.BLUR_ANALYSIS_FAILED} = :blurFailed",
             f"{DocumentMetadata.BLUR_LLM_CHECKED} = :blurLlm",
+            f"{DocumentMetadata.IS_STANDARD_FORM} = :isStandardForm",
             f"{DocumentMetadata.AI_CONSENT_FLAG} = "
             f"if_not_exists({DocumentMetadata.AI_CONSENT_FLAG}, :aiConsent)",
             "#ttl = if_not_exists(#ttl, :ttl)",
@@ -619,6 +620,7 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             ":blurry": bool(data.is_document_blurry),
             ":blurFailed": bool(data.blur_analysis_failed),
             ":blurLlm": bool(data.blur_llm_checked),
+            ":isStandardForm": bool(data.is_standard_form),
             ":aiConsent": bool(data.ai_consent_flag),
             ":ttl": get_ttl_epoch_in_days(
                 data.ttl_days or SystemDefaults.DOCUMENT_METADATA_TTL_DAYS
@@ -641,6 +643,12 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             f"{DocumentMetadata.DURATIONS_BY_METHOD} = if_not_exists({DocumentMetadata.DURATIONS_BY_METHOD}, :emptyMap)"
         )
         expr_values[":emptyMap"] = {}
+
+        if data.matched_standard_form_id:
+            expr_fields.append(
+                f"{DocumentMetadata.PRECLASSIFICATION_MATCHED_STANDARD_FORM_ID} = :matchedSfId"
+            )
+            expr_values[":matchedSfId"] = data.matched_standard_form_id
 
         expr_fields.append(
             f"{DocumentMetadata.TOKENS_BY_MODEL} = if_not_exists({DocumentMetadata.TOKENS_BY_MODEL}, :emptyTokenMap)"

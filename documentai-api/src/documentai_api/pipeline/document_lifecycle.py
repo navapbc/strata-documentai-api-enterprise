@@ -19,13 +19,16 @@ from documentai_api.dtos.classification import PreclassificationMatchResult
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
 from documentai_api.dtos.processing import InternalApiResponse, PreExtractionResult
 from documentai_api.logging import get_logger
+from documentai_api.mappings.forms.registry import get_form_definition
 from documentai_api.models.document_record import DocumentRecord
 from documentai_api.schemas.tenants import TenantRecord
 from documentai_api.services import cloudwatch as cloudwatch_service
+from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.bbox_detection import BboxResult
 from documentai_api.utils.blur_detection import BlurResult, detect_blur
 from documentai_api.utils.ddb import update_ddb, upsert_ddb
+from documentai_api.utils.document_categories import get_processing_percentage
 from documentai_api.utils.evaluations import BlurSkipReason
 from documentai_api.utils.image_optimization import get_bbox_if_enabled
 from documentai_api.utils.otel_context import submit_with_otel_context
@@ -42,6 +45,22 @@ from documentai_api.utils.tenants import get_tenant
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
+
+
+def _detect_standard_form(
+    category: str | None,
+    blueprint_match_category: str | None = None,
+) -> tuple[bool, str | None]:
+    """Return (is_standard_form, matched_form_id) for the given category.
+
+    Checks user_provided_document_category first, then falls back to the
+    blueprint classifier's matched category (which is set to the form_id
+    for standard form schema entries).
+    """
+    for candidate in (category, blueprint_match_category):
+        if candidate and get_form_definition(candidate):
+            return True, candidate
+    return False, None
 
 
 @dataclass
@@ -67,8 +86,6 @@ def is_selected_for_processing(
     processing_percentage is None when tenant/category are absent.
     processing_assigned_value is None when percentage is 1.0 (no random value needed).
     """
-    from documentai_api.utils.document_categories import get_processing_percentage
-
     if not tenant_id or not category_name:
         return True, None, None
 
@@ -146,8 +163,6 @@ def set_processing_status_started(object_key: str, expected_status: str) -> bool
     invocation already claimed it. This prevents duplicate processing from
     concurrent S3-triggered Lambda invocations.
     """
-    from documentai_api.services import ddb as ddb_service
-
     table_name = get_env_config().document_metadata_table_name
     try:
         ddb_service.update_item(
@@ -514,6 +529,13 @@ def upsert_initial_ddb_record(
                 user_provided_document_category=user_provided_document_category,
             )
 
+        is_standard_form, matched_standard_form_id = _detect_standard_form(
+            user_provided_document_category,
+            blueprint_match_category=pre_classification.blueprint_match_category
+            if pre_classification
+            else None,
+        )
+
         upsert_ddb(
             InitialDdbRecord(
                 object_key=ddb_key,
@@ -547,6 +569,8 @@ def upsert_initial_ddb_record(
                 processing_assigned_value=processing_assigned_value,
                 s3_fetch_duration_seconds=s3_fetch_duration_seconds,
                 traceparent=traceparent,
+                is_standard_form=is_standard_form,
+                matched_standard_form_id=matched_standard_form_id,
             )
         )
 
@@ -559,6 +583,7 @@ def upsert_initial_ddb_record(
                 if ProcessStatus.is_pending_extraction(process_status)
                 else None,
                 is_identity_document=is_identity_document,
+                matched_standard_form_id=matched_standard_form_id,
             )
 
         # finalize v1 response for terminal pre-extraction statuses

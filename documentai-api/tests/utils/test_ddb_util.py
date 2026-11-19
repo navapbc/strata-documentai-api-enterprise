@@ -685,6 +685,29 @@ def test_upsert_ddb_upload_source_persists(ddb_doc_metadata_table, upload_source
 
 
 # =============================================================================
+# is_standard_form
+# =============================================================================
+
+
+def test_upsert_ddb_is_standard_form_true(ddb_doc_metadata_table):
+    """is_standard_form=True is written to DDB."""
+    object_key = "standard-form-true"
+    ddb_util.upsert_ddb(
+        InitialDdbRecord(object_key=object_key, original_file_name="f.pdf", is_standard_form=True)
+    )
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    assert item[DocumentMetadata.IS_STANDARD_FORM] is True
+
+
+def test_upsert_ddb_is_standard_form_false(ddb_doc_metadata_table):
+    """is_standard_form=False is always written (not absent) when omitted."""
+    object_key = "standard-form-false"
+    ddb_util.upsert_ddb(InitialDdbRecord(object_key=object_key, original_file_name="f.pdf"))
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    assert item[DocumentMetadata.IS_STANDARD_FORM] is False
+
+
+# =============================================================================
 # write_tokens_by_model
 # =============================================================================
 
