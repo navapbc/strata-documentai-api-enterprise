@@ -78,6 +78,7 @@ generate-geometry-candidates = "documentai_api.cli.generate_geometry_candidates:
 run-extraction-compare-file = "documentai_api.cli.run_extraction_compare:file_app"
 run-extraction-compare-fixtures = "documentai_api.cli.run_extraction_compare:fixtures_app"
 build-aws-icon-pack = "documentai_api.cli.build_aws_icon_pack:app"
+patch-extraction = "documentai_api.cli.patch_extraction:app"
 
 
 [tool.mypy]

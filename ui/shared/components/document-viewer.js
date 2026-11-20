@@ -13,6 +13,8 @@ import {
   ICON_ROTATE_RIGHT,
 } from "../utils/icons.js";
 
+const READING_ORDER_ROW_TOLERANCE = 0.02;
+
 const BBOX_ROTATE = {
   90: ({ left, top, width, height }) => ({
     left: 1 - top - height,
@@ -330,12 +332,31 @@ export function renderExtractedData(
         value != null && typeof value === "object"
           ? JSON.stringify(value)
           : String(value ?? "-");
-      return { key, label, conf, display };
+      const geo =
+        isObj && Array.isArray(val.geometry) && val.geometry.length
+          ? val.geometry[0]
+          : null;
+      const page = geo?.page ?? Infinity;
+      const top = geo?.boundingBox?.top ?? Infinity;
+      const left = geo?.boundingBox?.left ?? Infinity;
+      return { key, label, conf, display, page, top, left };
     })
     .sort((a, b) => {
-      if (a.conf == null) return b.conf == null ? 0 : 1;
-      if (b.conf == null) return -1;
-      return a.conf - b.conf;
+      const aHasGeo = a.page !== Infinity;
+      const bHasGeo = b.page !== Infinity;
+      if (aHasGeo && bHasGeo) {
+        if (a.page !== b.page) return a.page - b.page;
+        if (Math.abs(a.top - b.top) < READING_ORDER_ROW_TOLERANCE) return a.left - b.left;
+        return a.top - b.top;
+      }
+      if (aHasGeo !== bHasGeo) return aHasGeo ? -1 : 1;
+      // neither has geometry: confidence-ascending (lowest first), nulls last
+      if (a.conf !== b.conf) {
+        if (a.conf === null) return 1;
+        if (b.conf === null) return -1;
+        return a.conf - b.conf;
+      }
+      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
     })
     .map(({ key, label, conf, display }) => {
       const confCell =

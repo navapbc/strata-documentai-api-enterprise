@@ -57,6 +57,10 @@ class Entry:
     width: float = 0.0
     height: float = 0.0
     handwritten: bool = False  # a word Textract read as handwriting, not print
+    value_left: float | None = None  # bounding box of the value cell, if Textract returned one
+    value_top: float | None = None
+    value_width: float | None = None
+    value_height: float | None = None
 
 
 @dataclass
@@ -236,6 +240,7 @@ class TextractResponseParser:
             for f in self._reading_order(fields):
                 key = f.key.text.strip()
                 box = f.key.geometry.boundingBox
+                vbox = f.value.geometry.boundingBox if f.value and f.value.geometry else None
                 entry = Entry(
                     f.value.text.strip() if f.value else "",
                     page_number,
@@ -243,6 +248,10 @@ class TextractResponseParser:
                     box.top,
                     box.width,
                     box.height,
+                    value_left=vbox.left if vbox else None,
+                    value_top=vbox.top if vbox else None,
+                    value_width=vbox.width if vbox else None,
+                    value_height=vbox.height if vbox else None,
                 )
                 self.kv.exact.setdefault(_exact(key), []).append(entry)
                 self.kv.normalized.setdefault(normalize_label(key), []).append(entry)
@@ -267,6 +276,15 @@ class TextractResponseParser:
                         if col_i < len(row.cells)
                     ]
                     self.tables.setdefault((header, col), []).append(values)
+
+    def find_value_word(self, value: str, anchor: Entry, placement: str) -> Entry | None:
+        """Find the word matching `value` closest to `anchor` in the given placement direction.
+
+        Used as a geometry fallback for value_placement fields, where the KV value block
+        has no geometry but the printed word can be located by position.
+        """
+        candidates = self.words.occurrences(value)
+        return self.nearest(candidates, anchor, placement, self.VALUE_PLACEMENT_WINDOWS)
 
     @staticmethod
     def nearest(

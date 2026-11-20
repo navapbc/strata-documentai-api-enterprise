@@ -374,6 +374,10 @@ tenant-deactivate: ## Deactivate a tenant (TENANT=tenant-id).
 	@:$(call check_defined, TENANT, tenant ID, e.g. TENANT=my-tenant)
 	$(AWS_RUN_CMD) tenants deactivate --tenant-id "$(TENANT)"
 
+patch-extraction: ## Rerun extraction locally and patch geometry in S3 (JOB_ID=<jobId> required; add APPLY=1 to write, add YES=1 to skip confirmation)
+	@:$(call check_defined, JOB_ID, document job ID, e.g. JOB_ID=abc-123)
+	$(AWS_RUN_CMD) patch-extraction $(if $(APPLY),--apply,) $(if $(YES),--yes,) $(if $(AWS_PROFILE),--profile "$(AWS_PROFILE)",) "$(JOB_ID)"
+
 pull-blueprint-fields: ## Write blueprint field labels (ARN=project-arn required)
 	@:$(call check_defined, ARN, BDA project ARN, e.g. ARN=arn:aws:bedrock:us-east-1:123:data-automation-project/abc)
 	$(AWS_RUN_CMD) pull-blueprint-fields --project-arn "$(ARN)"

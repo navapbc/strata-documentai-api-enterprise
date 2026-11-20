@@ -12,7 +12,31 @@ FORM_OUTPUT = {
         "employee": {"name": "Jane", "ssn": ""},
         "rows": {"items": [{"a": "1"}, {"a": "2"}]},
     },
+    "geometry": {
+        "employee.name": {"Left": 0.1, "Top": 0.2, "Width": 0.3, "Height": 0.04, "Page": 1},
+    },
 }
+
+
+def test_read_form_output_geometry_omitted_by_default():
+    result = read_form_output(FORM_OUTPUT)
+
+    assert result.field_geometry == {}
+
+
+def test_read_form_output_geometry_populated_when_requested():
+    result = read_form_output(FORM_OUTPUT, include_geometry=True)
+
+    assert result.field_geometry == {
+        "employee.name": {
+            "geometry": [
+                {
+                    "boundingBox": {"left": 0.1, "top": 0.2, "width": 0.3, "height": 0.04},
+                    "page": 1,
+                }
+            ]
+        }
+    }
 
 
 def test_read_form_output_flattens_sections():
@@ -25,7 +49,6 @@ def test_read_form_output_flattens_sections():
         "rows.items[1].a": "2",
     }
     assert result.empty_fields == ["employee.ssn"]
-    assert result.field_geometry == {}
     assert {"employee.name": 1.0} in result.field_confidence_map_list
 
 

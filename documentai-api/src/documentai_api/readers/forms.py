@@ -57,9 +57,31 @@ def read_form_output(
     if confidence_map_list is None:
         confidence_map_list = [{name: 1.0} for name in field_values]
 
+    raw_geometry: dict[str, Any] = result_json.get("geometry") or {}
+    field_geometry: dict[str, Any] = (
+        {
+            k: {
+                "geometry": [
+                    {
+                        "boundingBox": {
+                            "left": v.get("left", v.get("Left")),
+                            "top": v.get("top", v.get("Top")),
+                            "width": v.get("width", v.get("Width")),
+                            "height": v.get("height", v.get("Height")),
+                        },
+                        "page": v.get("page", v.get("Page")),
+                    }
+                ]
+            }
+            for k, v in raw_geometry.items()
+        }
+        if include_geometry
+        else {}
+    )
+
     return ReaderResult(
         field_confidence_map_list=confidence_map_list,
         field_values=field_values,
-        field_geometry={},
+        field_geometry=field_geometry,
         empty_fields=[name for name, value in field_values.items() if not value],
     )

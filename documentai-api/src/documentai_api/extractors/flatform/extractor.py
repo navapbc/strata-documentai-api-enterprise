@@ -57,11 +57,15 @@ from documentai_api.utils.form_output import (
     prune_rows,
 )
 from documentai_api.utils.image import PageCache
-from documentai_api.utils.textract_response_parser import TextractResponseParser
+from documentai_api.utils.textract_response_parser import Entry, TextractResponseParser
 
 
 def _build_result(
-    form: FormDefinition, collector: Collector, started_at: datetime
+    form: FormDefinition,
+    collector: Collector,
+    started_at: datetime,
+    anchors: dict[str, Entry] | None = None,
+    doc: TextractResponseParser | None = None,
 ) -> ExtractionResult:
     """Prune and collapse what the passes collected into the extraction result."""
     raw, invalid, nearby = prune_rows(
@@ -71,8 +75,40 @@ def _build_result(
     is_repeating = make_is_repeating(collector.table_max_idx, form.repeating_tables)
     nearby_keys = {flat_key(sec, lv, fld, is_repeating) for sec, lv, fld in nearby}
     completed_at = datetime.now(UTC)
+    geometry: dict[str, dict[str, float | int]] = {}
+    for k, v in (anchors or {}).items():
+        if k not in fields_flat:
+            continue
+        if (
+            v.value_left is not None
+            and v.value_top is not None
+            and v.value_width is not None
+            and v.value_height is not None
+        ):
+            geometry[k] = {
+                "left": v.value_left,
+                "top": v.value_top,
+                "width": v.value_width,
+                "height": v.value_height,
+                "page": v.page,
+            }
+        elif doc is not None and (placement := form.value_placements.get(k)) and fields_flat[k]:
+            word = doc.find_value_word(fields_flat[k], v, placement)
+            if word is not None:
+                geometry[k] = {
+                    "left": word.left,
+                    "top": word.top,
+                    "width": word.width,
+                    "height": word.height,
+                    "page": word.page,
+                }
     body = json.dumps(
-        {"source": "textract_standard_form", "form": form.form_id, "sections": sections}
+        {
+            "source": "textract_standard_form",
+            "form": form.form_id,
+            "sections": sections,
+            "geometry": geometry,
+        }
     ).encode()
 
     return ExtractionResult(
@@ -111,4 +147,4 @@ def match_form_output(
     match_radios(form, doc, anchors, collector, page_cache)
     match_checkboxes(form, doc, anchors, collector, page_cache)
 
-    return _build_result(form, collector, started_at)
+    return _build_result(form, collector, started_at, anchors, doc)

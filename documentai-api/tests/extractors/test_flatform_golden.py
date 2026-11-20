@@ -46,8 +46,10 @@ def _extract(form_id: str, revision: str, stem: str) -> dict[str, Any]:
         when,
         file_bytes=(FIXTURES / f"{stem}.pdf").read_bytes(),
     )
+    body = json.loads(result.body or b"{}")
     return {
-        "sections": json.loads(result.body or b"")["sections"],
+        "sections": body["sections"],
+        "geometry": body.get("geometry", {}),
         "field_empty_list": sorted(result.field_empty_list or []),
         "field_confidence_scores": result.field_confidence_scores,
     }
@@ -74,6 +76,18 @@ def _flatten(sections: dict[str, Any], prefix: str = "") -> dict[str, Any]:
         else:
             flat[f"{prefix}{key}"] = value
     return flat
+
+
+def test_wh_380_e_full_flat_geometry_is_stored() -> None:
+    """KV-resolved fields have bounding box geometry serialized into the body."""
+    geometry = _extract("wh-380-e", "6/2020", f"{WH_380_E}-full-flat")["geometry"]
+
+    assert "section_i_employer.employer_name" in geometry
+    box = geometry["section_i_employer.employer_name"]
+    assert set(box) == {"left", "top", "width", "height", "page"}
+    assert all(isinstance(box[k], float) for k in ("left", "top", "width", "height"))
+    assert isinstance(box["page"], int)
+    assert box["page"] == 1
 
 
 @pytest.mark.parametrize(("flat", "expected_name"), WH_380_E_FLAT_CASES)
