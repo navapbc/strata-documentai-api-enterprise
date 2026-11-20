@@ -79,6 +79,7 @@ A field's schema path is `<section>.<field>`; groups and repeating rows add leve
 | `options_placement`, `circle_position` | Radio only: how to find the marks (see Radio groups). |
 | `value_placement` | `before`, `after`, `above` or `below`: where the value sits relative to its label, when Textract pairs the key with no value. |
 | `text_fragment_after`, `text_fragment_above`, `text_fragment_below` | Printed text that bounds the value for an `after` or `below` placement, so the wrong line is not picked up. |
+| `text_fragment_after: "EOL"` | The value runs to the end of its row, with no printed text after it. If nothing is on the row after the label, the field is empty. |
 
 `required` and `validated` are accepted on sections and fields for the people checking the spec. The engine does not read them.
 

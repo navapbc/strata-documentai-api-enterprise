@@ -189,6 +189,9 @@ def match_kv(
 
 # Handwriting rides higher than the print it follows, so a word may sit further above its anchor
 # than a printed line would.
+# `text_fragment_after` value meaning "the value runs to the end of its row"
+END_OF_LINE = "EOL"
+
 _WORD_VALUE_WINDOWS = {
     **TextractResponseParser.VALUE_PLACEMENT_WINDOWS,
     "after": SearchWindow(left=-1.1, right=66.0, above=-3.0, below=3.3),
@@ -244,14 +247,16 @@ def match_nearby(
                 if not taken and stop is None:
                     # a typed form: nothing is handwritten, so take the words after the label
                     taken = _words_before(all_words, anchor, stop, used_words)
-            if not taken:
+            if not taken and stop is None:
+                # a stop word that was found ends the value: no words between it and the label
+                # means the blank is empty, not that the next printed line is the answer
                 stop_line = _stop_below(doc, anchor, form.text_fragment_below.get(schema_path))
                 line = TextractResponseParser.nearest(
                     [
                         e
                         for e in all_line_entries
                         if normalize_label(e.value) not in known_label_norms
-                        and (stop_line is None or e.top < stop_line.top)
+                        and (stop_line is None or _above_row(e, stop_line))
                     ],
                     anchor,
                     placement,
@@ -277,7 +282,12 @@ def _after_edge(anchor: Entry) -> Entry:
 
 
 def _stop_after(doc: TextractResponseParser, anchor: Entry, text: str) -> Entry | None:
-    """The first word of `text` printed after `anchor` on its row, where the value ends."""
+    """The first word of `text` printed after `anchor` on its row, where the value ends.
+
+    `EOL` stands for the end of the row, for a value with no printed text after it.
+    """
+    if text == END_OF_LINE:
+        return replace(anchor, value="", left=1.0, width=0.0)
     unit = anchor.height or TextractResponseParser._FALLBACK_TEXT_HEIGHT
     edge = _after_edge(anchor)
     after = [
@@ -286,6 +296,16 @@ def _stop_after(doc: TextractResponseParser, anchor: Entry, text: str) -> Entry 
         if abs(w.top - anchor.top) <= unit and w.left >= edge.left - unit
     ]
     return min(after, key=lambda w: w.left, default=None)
+
+
+def _above_row(line: Entry, stop: Entry) -> bool:
+    """Whether `line` lies above `stop`'s row, not on it.
+
+    Textract splits a printed row into several lines whose tops differ by a hair (around a
+    checkbox, say), so a line within half a text height of `stop` is on its row.
+    """
+    unit = stop.height or TextractResponseParser._FALLBACK_TEXT_HEIGHT
+    return line.top < stop.top - unit * 0.5
 
 
 def _stop_below(doc: TextractResponseParser, anchor: Entry, fragment: str | None) -> Entry | None:

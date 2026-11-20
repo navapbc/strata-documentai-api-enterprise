@@ -107,12 +107,12 @@ def _find_radio(img: Image.Image, word: BoundingBox, side: str) -> Rect | None:
     return min(candidates, key=lambda c: abs(c[0]))[1] if candidates else None
 
 
-def circle_density(img: Image.Image, word: BoundingBox, side: str) -> float | None:
-    """Fill density (0-1) of the radio circle beside an option's text, or None if there is none.
+def read_circle(img: Image.Image, word: BoundingBox, side: str) -> tuple[float, BoundingBox] | None:
+    """(fill density 0-1, the circle's box) for the circle beside an option's text, or None.
 
     `word` is the text's bounding box as page fractions (Left, Top, Width, Height) and
     `side` is a spec `circle_position`: where the circle is relative to the text (before, after,
-    above or below).
+    above or below). The box is the whole circle as page fractions, outline included.
     """
     width, height = img.size
     circle = _find_radio(img, word, side)
@@ -127,10 +127,19 @@ def circle_density(img: Image.Image, word: BoundingBox, side: str) -> float | No
     if inner_w <= 0 or inner_h <= 0:
         return None
 
-    bbox = BoundingBox(
+    inner = BoundingBox(
         Left=(circle.x1 + trim_x) / width,
         Top=(circle.y1 + trim_y) / height,
         Width=inner_w,
         Height=inner_h,
     )
-    return measure_bbox_density(img, bbox)
+    outer = BoundingBox(
+        Left=circle.x1 / width, Top=circle.y1 / height, Width=cw / width, Height=ch / height
+    )
+    return measure_bbox_density(img, inner), outer
+
+
+def circle_density(img: Image.Image, word: BoundingBox, side: str) -> float | None:
+    """Fill density (0-1) of the radio circle beside an option's text, or None if there is none."""
+    circle = read_circle(img, word, side)
+    return circle[0] if circle else None

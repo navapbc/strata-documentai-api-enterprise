@@ -118,6 +118,24 @@ class KeyValues:
         ]
 
 
+def _value_box(value: Any) -> tuple[float, float, float, float] | None:
+    """(left, top, width, height) of a key's value.
+
+    Textract's value block covers the whole blank, including printed text inside it such as a
+    "(mm/dd/yyyy)" hint, so a text value is boxed by its own words. A value with no words (a
+    selection element) keeps the block's box.
+    """
+    if not value or not value.geometry:
+        return None
+    words = [c for c in value.content if hasattr(c, "text") and c.geometry]
+    boxes = [w.geometry.boundingBox for w in words] or [value.geometry.boundingBox]
+    left = min(b.left for b in boxes)
+    top = min(b.top for b in boxes)
+    right = max(b.left + b.width for b in boxes)
+    bottom = max(b.top + b.height for b in boxes)
+    return left, top, right - left, bottom - top
+
+
 class TextractResponseParser:
     OPTION_WINDOWS: ClassVar[dict[str, SearchWindow]] = {
         "after": SearchWindow(
@@ -240,7 +258,7 @@ class TextractResponseParser:
             for f in self._reading_order(fields):
                 key = f.key.text.strip()
                 box = f.key.geometry.boundingBox
-                vbox = f.value.geometry.boundingBox if f.value and f.value.geometry else None
+                vbox = _value_box(f.value)
                 entry = Entry(
                     f.value.text.strip() if f.value else "",
                     page_number,
@@ -248,10 +266,10 @@ class TextractResponseParser:
                     box.top,
                     box.width,
                     box.height,
-                    value_left=vbox.left if vbox else None,
-                    value_top=vbox.top if vbox else None,
-                    value_width=vbox.width if vbox else None,
-                    value_height=vbox.height if vbox else None,
+                    value_left=vbox[0] if vbox else None,
+                    value_top=vbox[1] if vbox else None,
+                    value_width=vbox[2] if vbox else None,
+                    value_height=vbox[3] if vbox else None,
                 )
                 self.kv.exact.setdefault(_exact(key), []).append(entry)
                 self.kv.normalized.setdefault(normalize_label(key), []).append(entry)

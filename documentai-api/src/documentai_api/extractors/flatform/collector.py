@@ -13,6 +13,7 @@ from documentai_api.utils.form_output import (
     parse_path,
     raw_store,
 )
+from documentai_api.utils.geometry import BoundingBox
 
 logger = get_logger(__name__)
 
@@ -30,6 +31,8 @@ class Collector:
         self.nearby: set[InvalidKey] = set()
         self.table_groups_done: set[str] = set()  # yes/no groups a table column supplied
         self.table_max_idx: dict[tuple[str, str], int] = {}
+        # boxes found by pixel (checkbox and radio marks), keyed by schema path
+        self.geometry: dict[str, dict[str, float | int]] = {}
         self._is_repeating = make_is_repeating(self.table_max_idx, form.repeating_tables)
         self._seed_table_max_idx(form)
 
@@ -55,6 +58,15 @@ class Collector:
         raw_store(self.raw, self.invalid, p, value, fmt_valid)
         if fmt_valid:
             self.invalid.discard((p.section, p.levels, p.field))  # a valid value replaces it
+
+    def store_geometry(self, schema_path: str, page: int, box: BoundingBox) -> None:
+        self.geometry[schema_path] = {
+            "left": box.Left,
+            "top": box.Top,
+            "width": box.Width,
+            "height": box.Height,
+            "page": page,
+        }
 
     def store_cell(self, form: FormDefinition, schema_path: str, text: str) -> None:
         """Normalize a value read from a table cell and store it, unless it is empty."""

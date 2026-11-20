@@ -59,3 +59,39 @@ def test_parse_s3_uri(uri, expected):
 )
 def test_blocks_key(result_key, expected):
     assert _blocks_key(result_key) == expected
+
+
+def test_value_diff_lists_changed_added_and_removed_fields_only():
+    from documentai_api.cli.patch_extraction import _value_diff
+
+    old = {"a.same": "x", "a.changed": "(", "a.gone": "junk"}
+    new = {"a.same": "x", "a.changed": "", "a.new": "y"}
+
+    assert _value_diff(old, new) == [
+        "  a.changed: '(' -> ''",
+        "  a.gone: 'junk' -> None",
+        "  a.new: None -> 'y'",
+    ]
+
+
+def test_help_lists_values_option():
+    result = runner.invoke(app, ["--help"])
+    assert "--values" in result.output
+
+
+def test_values_is_refused_in_production(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "documentai_api.cli.patch_extraction.get_env_config",
+        lambda: SimpleNamespace(aws_region="us-east-1"),
+    )
+    monkeypatch.setattr(
+        "documentai_api.cli.patch_extraction.get_app_config",
+        lambda: SimpleNamespace(environment="prod"),
+    )
+
+    result = runner.invoke(app, ["--values", "some-job"])
+
+    assert result.exit_code == 1
+    assert "refused" in result.output

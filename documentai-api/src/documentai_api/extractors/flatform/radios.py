@@ -13,20 +13,22 @@ from documentai_api.logging import get_logger
 from documentai_api.mappings.forms.types import FormDefinition, RadioField
 from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.image import PageCache
-from documentai_api.utils.radio_detection import circle_density, get_checked
+from documentai_api.utils.radio_detection import get_checked, read_circle
 from documentai_api.utils.strings import normalize_label
 from documentai_api.utils.textract_response_parser import Entry, TextractResponseParser
 
 logger = get_logger(__name__)
 
 
-def _option_density(word: Entry, radio: RadioField, page_cache: PageCache | None) -> float | None:
-    """Dark-pixel density of the circle beside an option's text, or None if it can't be read."""
+def _option_circle(
+    word: Entry, radio: RadioField, page_cache: PageCache | None
+) -> tuple[float, BoundingBox] | None:
+    """(dark-pixel density, box) of the circle beside an option's text, or None if unreadable."""
     if page_cache is None:
         return None
 
     try:
-        return circle_density(
+        return read_circle(
             page_cache.get(word.page),
             BoundingBox(Left=word.left, Top=word.top, Width=word.width, Height=word.height),
             radio.circle_position,
@@ -56,8 +58,12 @@ def read_radios(
     doc: TextractResponseParser,
     anchors: dict[str, Entry],
     page_cache: PageCache | None,
+    boxes: dict[str, tuple[int, BoundingBox]] | None = None,
 ) -> tuple[dict[str, str], set[str]]:
     """Return ({path: option value}, {paths whose reading was ambiguous}) for radio groups.
+
+    When `boxes` is given, each group whose marked option's circle was found by pixel gets
+    (page, that circle's box) in it.
 
     Each option is located by its printed text, nearest to the group's question text. The
     circle is then found at the field's `circle_position` relative to that text and read by
@@ -74,11 +80,13 @@ def read_radios(
 
         selected: list[str] = []
         densities: list[tuple[float, str]] = []
+        circles: dict[str, tuple[int, BoundingBox]] = {}
         for option in radio.options:
             word = _option_word(doc, option.label, anchor, radio)
-            density = _option_density(word, radio, page_cache) if word is not None else None
-            if density is not None:
-                densities.append((density, option.value))
+            circle = _option_circle(word, radio, page_cache) if word is not None else None
+            if circle is not None and word is not None:
+                densities.append((circle[0], option.value))
+                circles[option.value] = (word.page, circle[1])
                 continue
 
             selection = TextractResponseParser.nearest(
@@ -90,6 +98,8 @@ def read_radios(
         value, is_ambiguous = get_checked(densities, selected)
         if value is not None:
             values[schema_path] = value
+            if boxes is not None and value in circles:
+                boxes[schema_path] = circles[value]
             if is_ambiguous:
                 ambiguous.add(schema_path)
 
@@ -104,7 +114,10 @@ def match_radios(
     page_cache: PageCache | None,
 ) -> None:
     """Radio pass: resolve marked radio options by pixel density or Textract selection."""
-    radio_values, ambiguous = read_radios(form, doc, anchors, page_cache)
+    boxes: dict[str, tuple[int, BoundingBox]] = {}
+    radio_values, ambiguous = read_radios(form, doc, anchors, page_cache, boxes)
     for schema_path, value in radio_values.items():
+        if schema_path in boxes:
+            collector.store_geometry(schema_path, *boxes[schema_path])
         value, fmt_valid = normalize_field_value(form, schema_path, value)
         collector.store(schema_path, value, fmt_valid and schema_path not in ambiguous)

@@ -212,6 +212,7 @@ sections:
         label: "hospice, or residential medical care facility on the following date(s):"
         description: "Inpatient care dates"
         value_placement: after
+        text_fragment_after: "EOL"
         page: 3
         acroform: "admitted for an overnight stay in a hospital, hospice, or residential medical care facility on the following date(s):"
       incapacity_plus_treatment:
@@ -256,6 +257,7 @@ sections:
         description: "Dates the patient was/will be seen (line 1)"
         page: 3
         value_placement: after
+        text_fragment_after: "EOL"
         acroform: "enter dates"
       seen_dates_line_2:
         # Same label as line_1: both land in the same _group_targets group (occurrence_i 0 and 1).

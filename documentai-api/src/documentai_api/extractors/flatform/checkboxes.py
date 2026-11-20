@@ -22,7 +22,7 @@ from documentai_api.mappings.forms.types import FormDefinition
 from documentai_api.utils.form_output import parse_path
 from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.image import PageCache
-from documentai_api.utils.radio_detection import DENSITY_THRESHOLD, circle_density
+from documentai_api.utils.radio_detection import DENSITY_THRESHOLD, read_circle
 from documentai_api.utils.textract_response_parser import Entry, TextractResponseParser
 
 logger = get_logger(__name__)
@@ -133,8 +133,11 @@ def read_checkboxes(
     doc: TextractResponseParser,
     anchors: dict[str, Entry],
     page_cache: PageCache | None,
+    boxes: dict[str, tuple[int, BoundingBox]] | None = None,
 ) -> dict[str, bool]:
     """Return {path: is the box marked} for each labelled checkbox whose box can be found.
+
+    When `boxes` is given, each checkbox read by pixel gets (page, its box) in it.
 
     The box is looked for at the form's `circle_position` of the label's first word and read by
     pixel density. A checkbox with no label anchor, whose label is repeated on its page, or whose
@@ -168,7 +171,7 @@ def read_checkboxes(
             continue
 
         try:
-            density = circle_density(
+            circle = read_circle(
                 page_cache.get(word.page),
                 BoundingBox(Left=word.left, Top=word.top, Width=word.width, Height=word.height),
                 side,
@@ -177,8 +180,10 @@ def read_checkboxes(
             logger.warning(f"Could not read page {word.page} to find checkboxes: {e}")
             continue
 
-        if density is not None:
-            marked[schema_path] = density > DENSITY_THRESHOLD
+        if circle is not None:
+            marked[schema_path] = circle[0] > DENSITY_THRESHOLD
+            if boxes is not None:
+                boxes[schema_path] = (word.page, circle[1])
 
     return marked
 
@@ -194,7 +199,10 @@ def match_checkboxes(
 
     A reading that disagrees with what Textract gave is stored with lower confidence.
     """
-    for schema_path, is_marked in read_checkboxes(form, doc, anchors, page_cache).items():
+    boxes: dict[str, tuple[int, BoundingBox]] = {}
+    for schema_path, is_marked in read_checkboxes(form, doc, anchors, page_cache, boxes).items():
+        if schema_path in boxes:
+            collector.store_geometry(schema_path, *boxes[schema_path])
         value, fmt_valid = normalize_field_value(
             form, schema_path, "SELECTED" if is_marked else "NOT_SELECTED"
         )

@@ -248,6 +248,66 @@ def test_text_fragment_after_ends_a_text_value_at_the_printed_text_after_it():
     assert collector.raw["sec"][p.levels]["who"] == "Ann Lee"
 
 
+def test_text_fragment_after_leaves_an_empty_blank_empty():
+    from documentai_api.extractors.flatform.collector import Collector
+    from documentai_api.extractors.flatform.labels import match_nearby
+    from documentai_api.utils.form_output import parse_path
+
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        '      last: {label: "last approximately", description: "Description for last approximately", value_placement: after, text_fragment_after: "(hours / days)", page: 1}\n',
+    )
+    form = apply_revision(FormDefinition(form_id="x"), rev)
+    words = [
+        ("last", 0.05, 0.20),
+        ("approximately", 0.10, 0.20),
+        ("(hours", 0.60, 0.20),
+        ("/", 0.66, 0.20),
+        ("days)", 0.70, 0.20),
+    ]
+    doc = TextractResponseParser(
+        _word_blocks(words) + _line_blocks([("(", 0.60, 0.20, 0.01, 0.01)])
+    )
+    anchor = Entry("last approximately", 1, 0.05, 0.20, 0.30, 0.01)
+    collector = Collector(form)
+
+    match_nearby(form, doc, {"sec.last": anchor}, collector)
+
+    p = parse_path("sec.last")
+    assert p is not None
+    assert "last" not in collector.raw.get("sec", {}).get(p.levels, {})
+
+
+@pytest.mark.parametrize(
+    ("row_words", "expected"),
+    [
+        ([], None),
+        ([("May", 0.60, 0.20), ("5", 0.70, 0.20)], "May 5"),
+    ],
+)
+def test_text_fragment_after_eol_runs_to_the_end_of_the_row(row_words, expected):
+    from documentai_api.extractors.flatform.collector import Collector
+    from documentai_api.extractors.flatform.labels import match_nearby
+    from documentai_api.utils.form_output import parse_path
+
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        '      seen: {label: "seen on", description: "Description for seen on", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
+    )
+    form = apply_revision(FormDefinition(form_id="x"), rev)
+    words = [("seen", 0.05, 0.20), ("on", 0.10, 0.20), *row_words, ("printed", 0.05, 0.24)]
+    below = _line_blocks([("printed row below", 0.05, 0.24, 0.40, 0.01)])
+    doc = TextractResponseParser(_word_blocks(words) + below)
+    anchor = Entry("seen on", 1, 0.05, 0.20, 0.10, 0.01)
+    collector = Collector(form)
+
+    match_nearby(form, doc, {"sec.seen": anchor}, collector)
+
+    p = parse_path("sec.seen")
+    assert p is not None
+    assert collector.raw.get("sec", {}).get(p.levels, {}).get("seen") == expected
+
+
 def test_before_value_placement_reads_the_value_printed_before_its_caption():
     """Each value is the nearest one before its caption, as in 5 (hours per day) 4 (days per week)."""
     from documentai_api.extractors.flatform.collector import Collector
@@ -380,9 +440,150 @@ def test_text_fragment_below_stops_line_search_before_the_stop_line():
     assert collector.raw["sec"][p.levels]["dates"] == "03/12/2026"
 
 
+@pytest.mark.parametrize(
+    ("value_lines", "expected"),
+    [([], None), ([("03/12/2026", 0.09, 0.31, 0.10, 0.01)], "03/12/2026")],
+)
+def test_text_fragment_below_treats_a_split_row_as_the_stop_row(value_lines, expected):
+    """The stop row may be split into LINEs at slightly different heights; all of it is the stop."""
+    from documentai_api.extractors.flatform.collector import Collector
+    from documentai_api.extractors.flatform.labels import match_nearby
+    from documentai_api.utils.form_output import parse_path
+
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "      dates:\n"
+        '        label: "seen on the following date(s)"\n'
+        '        description: "Description for seen on the following date(s)"\n'
+        "        value_placement: below\n"
+        '        text_fragment_above: "seen on the following date(s)"\n'
+        '        text_fragment_below: "The condition ("\n'
+        "        page: 1\n",
+    )
+    form = apply_revision(FormDefinition(form_id="x"), rev)
+    doc = TextractResponseParser(
+        _line_blocks(
+            [
+                ("The patient will be seen on the following date(s):", 0.05, 0.30, 0.80, 0.01),
+                *value_lines,
+                ("has /", 0.30, 0.3290, 0.04, 0.01),
+                ("has not) also resulted in treatment", 0.40, 0.3295, 0.40, 0.01),
+                ("The condition (", 0.05, 0.3300, 0.10, 0.01),
+            ]
+        )
+    )
+    anchor = Entry("date(s):", 1, left=0.05, top=0.30, width=0.10, height=0.01)
+    collector = Collector(form)
+
+    match_nearby(form, doc, {"sec.dates": anchor}, collector)
+
+    p = parse_path("sec.dates")
+    assert p is not None
+    assert collector.raw.get("sec", {}).get(p.levels, {}).get("dates") == expected
+
+
 def test_text_fragment_below_requires_a_below_value_placement():
     with pytest.raises(ValueError, match="text_fragment_below needs value_placement: below"):
         _load_spec(
             "sections:\n  sec:\n    page: 1\n    fields:\n"
             '      who: {label: "Name:", description: "Description for Name:", text_fragment_below: "Next:", page: 1}\n',
         )
+
+
+def _circle_image(marked_at: float | None):
+    """A page with two circles at x=0.28 and x=0.48 (y=0.30); the one at `marked_at` is filled."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("L", (1000, 1000), 255)
+    draw = ImageDraw.Draw(img)
+    for x in (0.28, 0.48):
+        fill = 0 if marked_at == x else None
+        draw.ellipse([x * 1000, 298, x * 1000 + 16, 314], outline=0, fill=fill)
+    return img
+
+
+def test_read_circle_returns_the_circle_box_with_its_density():
+    from documentai_api.utils.radio_detection import read_circle
+
+    word = BoundingBox(Left=0.30, Top=0.30, Width=0.03, Height=0.012)
+
+    density, box = read_circle(_circle_image(0.28), word, "before") or (None, None)
+
+    assert density is not None
+    assert box is not None
+    assert (box.Left, box.Top) == pytest.approx((0.28, 0.298), abs=0.002)
+    assert (box.Width, box.Height) == pytest.approx((0.016, 0.016), abs=0.002)
+
+
+def test_a_radio_group_is_boxed_on_its_marked_circle():
+    from documentai_api.extractors.flatform.radios import read_radios
+
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "      choice:\n"
+        '        label: "Choose"\n'
+        '        description: "Description for Choose"\n'
+        "        type: radio\n"
+        '        options: [{ value: "y", label: "yes" }, { value: "n", label: "no" }]\n'
+        "        page: 1\n",
+    )
+    form = apply_revision(FormDefinition(form_id="x"), rev)
+    doc = TextractResponseParser(
+        _word_blocks([("Choose", 0.10, 0.30), ("yes", 0.30, 0.30), ("no", 0.50, 0.30)])
+    )
+    anchor = Entry("Choose", 1, 0.10, 0.30, 0.05, 0.012)
+    cache = type("Cache", (), {"get": lambda self, page: _circle_image(0.48)})()
+    boxes: dict = {}
+
+    values, _ = read_radios(form, doc, {"sec.choice": anchor}, cache, boxes)  # type: ignore[arg-type]
+
+    assert values == {"sec.choice": "n"}
+    page, box = boxes["sec.choice"]
+    assert page == 1
+    assert box.Left == pytest.approx(0.48, abs=0.002)
+
+
+def test_a_text_value_is_boxed_by_its_words_not_the_wide_value_block():
+    def block(id_, type_, left, width, **extra):
+        return {
+            "Id": id_,
+            "BlockType": type_,
+            "Page": 1,
+            "Confidence": 99.0,
+            "Geometry": {
+                "BoundingBox": {"Left": left, "Top": 0.30, "Width": width, "Height": 0.01},
+                "Polygon": [],
+            },
+            **extra,
+        }
+
+    blocks = [
+        block("p", "PAGE", 0, 1),
+        block("kw", "WORD", 0.10, 0.04, Text="Date:", TextType="PRINTED"),
+        block("vw", "WORD", 0.20, 0.08, Text="04/02/2026", TextType="PRINTED"),
+        block(
+            "k",
+            "KEY_VALUE_SET",
+            0.10,
+            0.04,
+            EntityTypes=["KEY"],
+            Relationships=[
+                {"Type": "CHILD", "Ids": ["kw"]},
+                {"Type": "VALUE", "Ids": ["v"]},
+            ],
+        ),
+        block(
+            "v",
+            "KEY_VALUE_SET",
+            0.20,
+            0.25,  # the blank, including a printed hint after the word
+            EntityTypes=["VALUE"],
+            Relationships=[{"Type": "CHILD", "Ids": ["vw"]}],
+        ),
+    ]
+    doc = TextractResponseParser(blocks)
+
+    entry = doc.kv.occurrences("Date:")[0]
+
+    assert entry.value_left == pytest.approx(0.20)
+    assert entry.value_width == pytest.approx(0.08)

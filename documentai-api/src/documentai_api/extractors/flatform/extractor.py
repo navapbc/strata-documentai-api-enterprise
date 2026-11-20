@@ -102,6 +102,11 @@ def _build_result(
                     "height": word.height,
                     "page": word.page,
                 }
+    # a mark's own box fills a gap Textract left, and is the only box a radio group has: the
+    # question's value block says nothing about which option is marked
+    for k, box in collector.geometry.items():
+        if k in fields_flat and (k in form.radios or k not in geometry):
+            geometry[k] = box
     body = json.dumps(
         {
             "source": "textract_standard_form",

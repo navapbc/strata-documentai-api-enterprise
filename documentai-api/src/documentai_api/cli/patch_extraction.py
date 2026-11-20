@@ -1,7 +1,10 @@
 """Rerun extraction locally and patch result.json in S3 — no Lambda invocation needed.
 
-Fetches blocks.json from S3, reruns match_form_output with the current code,
-then updates only the geometry key inside result.json, leaving all other fields untouched.
+Fetches blocks.json from S3 and reruns match_form_output with the current code. By default it
+updates only the geometry key inside result.json, leaving all other fields untouched. With
+--values it also replaces the extracted values (`sections`) and the DDB `fieldConfidenceScores`
+and `matchedBlueprintFieldEmptyList`: a dev tool, refused in production. Other DDB fields derived
+from the values (field counts, below-threshold list, the stored API response) are not recomputed.
 
 Table name, job-id index, region, and input location are read from EnvConfig (i.e. the
 .env file), the same values the deployed Lambda uses.
@@ -20,7 +23,7 @@ import typer
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb import DynamoDBClient
 
-from documentai_api.config.env import get_env_config
+from documentai_api.config.env import get_app_config, get_env_config
 from documentai_api.extractors.flatform.extractor import match_form_output
 from documentai_api.mappings.forms.registry import (
     apply_revision,
@@ -38,6 +41,19 @@ _LABEL_WIDTH = 14  # label column width for aligned output
 
 def _echo(label: str, value: str) -> None:
     typer.echo(f"{label:<{_LABEL_WIDTH}}: {value}")
+
+
+_PRODUCTION_ENVIRONMENTS = frozenset({"prod", "production", "prd"})
+
+
+def _value_diff(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    """One line per field whose value differs between two flattened results."""
+    lines = []
+    for key in sorted(old.keys() | new.keys()):
+        before, after = old.get(key), new.get(key)
+        if before != after:
+            lines.append(f"  {key}: {before!r} -> {after!r}")
+    return lines
 
 
 _REVISION_SUFFIX = re.compile(r"-\d{1,2}-\d{4}$")
@@ -105,7 +121,14 @@ def _blocks_key(result_key: str) -> str:
 def main(
     job_id: Annotated[str, typer.Argument(help="jobId of the document to patch")],
     apply: Annotated[
-        bool, typer.Option("--apply", help="Write patched geometry back to S3")
+        bool, typer.Option("--apply", help="Write the patch back to S3 (and DDB, with --values)")
+    ] = False,
+    values: Annotated[
+        bool,
+        typer.Option(
+            "--values",
+            help="Also replace extracted values, confidence scores and the empty-field list (dev only)",
+        ),
     ] = False,
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation prompt")] = False,
     profile: Annotated[str | None, typer.Option("--profile", help="AWS profile name")] = None,
@@ -115,6 +138,9 @@ def main(
     Dry-run (preview only) is the default.  Pass --apply to write to S3.
     """
     cfg = get_env_config()
+    if values and get_app_config().environment.lower() in _PRODUCTION_ENVIRONMENTS:
+        typer.echo("--values is a dev tool and is refused when ENVIRONMENT is production", err=True)
+        raise typer.Exit(1)
     session = boto3.Session(profile_name=profile, region_name=cfg.aws_region)
     ddb: DynamoDBClient = session.client("dynamodb")
     s3 = session.client("s3")
@@ -200,6 +226,16 @@ def main(
     if unknown:
         typer.echo(f"WARNING: geometry keys not in stored sections: {unknown}", err=True)
 
+    old_scores = item.get(DocumentMetadata.FIELD_CONFIDENCE_SCORES, {}).get("S", "[]")
+    old_empty = item.get(DocumentMetadata.BDA_MATCHED_BLUEPRINT_FIELD_EMPTY_LIST, {}).get("S", "[]")
+    if values:
+        diff = _value_diff(
+            read_form_output(result_json).field_values, read_form_output(body).field_values
+        )
+        _echo("changed values", str(len(diff)))
+        for line in diff:
+            typer.echo(line)
+
     if not apply:
         typer.echo("\n(dry run) pass --apply to write to S3")
         return
@@ -213,6 +249,26 @@ def main(
     _echo("Backup written", f"s3://{bucket}/{bak_key}")
 
     result_json["geometry"] = new_geo
+    if values:
+        result_json["sections"] = body["sections"]
+        # DDB has no backup file: keep the old scores next to the S3 backup
+        old_ddb = {"fieldConfidenceScores": old_scores, "matchedBlueprintFieldEmptyList": old_empty}
+        ddb_bak_key = result_key + ".ddb.bak.json"
+        s3.put_object(Bucket=bucket, Key=ddb_bak_key, Body=json.dumps(old_ddb).encode())
+        _echo("DDB backup", f"s3://{bucket}/{ddb_bak_key}")
+        ddb.update_item(
+            TableName=cfg.document_metadata_table_name,
+            Key={DocumentMetadata.FILE_NAME: {"S": file_name}},
+            UpdateExpression=(
+                f"SET {DocumentMetadata.FIELD_CONFIDENCE_SCORES} = :scores, "
+                f"{DocumentMetadata.BDA_MATCHED_BLUEPRINT_FIELD_EMPTY_LIST} = :empty"
+            ),
+            ExpressionAttributeValues={
+                ":scores": {"S": json.dumps(result.field_confidence_scores)},
+                ":empty": {"S": json.dumps(result.field_empty_list or [])},
+            },
+        )
+        _echo("Patched DDB", f"{cfg.document_metadata_table_name} ({file_name})")
     s3.put_object(
         Bucket=bucket,
         Key=result_key,
