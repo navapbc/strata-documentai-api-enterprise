@@ -2131,9 +2131,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Approve User V1 Admin Users  Username  Approve Post"
+                  "$ref": "#/components/schemas/ApproveResponse"
                 }
               }
             }
@@ -4273,6 +4271,50 @@
           "role"
         ],
         "title": "ApproveRequest"
+      },
+      "ApproveResponse": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "super-admin",
+              "tenant-admin"
+            ],
+            "title": "Role"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "email_notification_status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "skipped",
+              "failed"
+            ],
+            "title": "Email Notification Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "role",
+          "tenant_id",
+          "email_notification_status"
+        ],
+        "title": "ApproveResponse"
       },
       "AuditActionsResponse": {
         "properties": {

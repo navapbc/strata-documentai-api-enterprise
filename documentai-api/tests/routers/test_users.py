@@ -226,3 +226,37 @@ def test_delete_self_is_rejected(api_client, seeded_cognito_users):
     override_jwt({**SUPER_ADMIN_CLAIMS, "sub": "super-admin-1"})
     response = api_client.delete(f"{USERS_URL}/super-admin-1")
     assert response.status_code == 400
+
+
+##############################################################################
+# Approval email
+##############################################################################
+
+
+def test_approve_sends_email(api_client, cognito_client, acme_tenant, mocker):
+    create_cognito_user(cognito_client, "pending-email", "pending@example.com")
+    mock_send = mocker.patch(
+        "documentai_api.routers.users.send_approval_email", return_value="sent"
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+
+    response = api_client.post(
+        f"{USERS_URL}/pending-email/approve", json={"role": "tenant-admin", "tenant_id": "acme"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email_notification_status"] == "sent"
+    mock_send.assert_called_once_with("pending-email")
+
+
+def test_approve_returns_200_when_email_fails(api_client, cognito_client, acme_tenant, mocker):
+    create_cognito_user(cognito_client, "pending-fail", "fail@example.com")
+    mocker.patch("documentai_api.routers.users.send_approval_email", return_value="failed")
+    override_jwt(SUPER_ADMIN_CLAIMS)
+
+    response = api_client.post(
+        f"{USERS_URL}/pending-fail/approve", json={"role": "tenant-admin", "tenant_id": "acme"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email_notification_status"] == "failed"

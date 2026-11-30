@@ -102,6 +102,29 @@ describe("users view", () => {
     expect(root.querySelector("#assign-role-modal").classList.contains("hidden")).toBe(true);
   });
 
+  it("shows warning toast when approval email fails to send", async () => {
+    mockApprove.mockResolvedValue({ email_notification_status: "failed" });
+    const user = buildUser();
+    mockUsersList.mockResolvedValue({ users: [user] });
+    UsersView.mount(root);
+    await flush();
+
+    root.querySelector('#users-tbody [title="Assign Role"]').click();
+    await flush();
+
+    root.querySelector("#assign-role").value = "super-admin";
+    root
+      .querySelector("#assign-role-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(mockToast.show).toHaveBeenCalledWith(
+      "Role assigned - approval email failed to send",
+      "warning",
+    );
+    expect(root.querySelector("#assign-role-modal").classList.contains("hidden")).toBe(true);
+  });
+
   it("cancel assign role closes modal", async () => {
     mockUsersList.mockResolvedValue({ users: [buildUser()] });
     UsersView.mount(root);

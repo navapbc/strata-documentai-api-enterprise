@@ -406,6 +406,7 @@ data "aws_iam_policy_document" "cognito_user_mgmt" {
       "cognito-idp:ListUsers",
       "cognito-idp:ListUsersInGroup",
       "cognito-idp:AdminListGroupsForUser",
+      "cognito-idp:AdminGetUser",
       "cognito-idp:AdminAddUserToGroup",
       "cognito-idp:AdminRemoveUserFromGroup",
       "cognito-idp:AdminUpdateUserAttributes",
@@ -426,6 +427,11 @@ resource "aws_iam_policy" "cognito_user_mgmt" {
 # API Lambda: SSM read, SQS send-only, CloudWatch.
 # No SQS receive/delete (the API only enqueues metrics events, never polls).
 data "aws_iam_policy_document" "pipeline_api" {
+  statement {
+    actions   = ["ses:SendEmail"]
+    resources = ["arn:aws:ses:${var.region}:${local.account_id}:identity/${local.ses_sender_domain}"]
+  }
+
   statement {
     actions   = ["cloudwatch:PutMetricData"]
     resources = ["*"]

@@ -123,6 +123,14 @@ def delete_user(username: str) -> None:
     client.admin_delete_user(UserPoolId=_user_pool_id(), Username=username)
 
 
+def get_user_email(username: str) -> str | None:
+    """Fetch a single user's email attribute."""
+    client = AWSClientFactory.get_cognito_client()
+    response = client.admin_get_user(UserPoolId=_user_pool_id(), Username=username)
+    attrs = {a["Name"]: a["Value"] for a in response.get("UserAttributes", [])}
+    return attrs.get("email")
+
+
 def replace_role(username: str, new_role: str | None) -> None:
     """Remove the user from any role group and optionally add them to a new one.
 

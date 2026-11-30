@@ -57,6 +57,7 @@ deploy-admin-ui: ## Build admin UI and sync to S3 + invalidate CloudFront
 		--include "index.html" \
 		--include "config.json" \
 		--include "favicon.svg" \
+		--include "email-logo.png" \
 		--include "dist/*" \
 		--include "styles/*" \
 		$(AWS_ARGS) \

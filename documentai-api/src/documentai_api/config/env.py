@@ -82,6 +82,11 @@ class EnvConfig(PydanticBaseEnvConfig):
         parsed = self._parse_preprocessing_location()
         return parsed[1] if parsed else None
 
+    # Email / SES
+    ses_enabled: bool = False
+    ses_sender: str | None = None
+    app_base_url: str = "http://localhost:3000"
+
     # Auth / API keys
     api_keys_table_name: str | None = None
     api_keys_tenant_index_name: str | None = None

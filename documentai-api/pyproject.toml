@@ -27,11 +27,11 @@ dependencies = [
   "opentelemetry-instrumentation-fastapi>=0.41b0",
   "instructor>=1.0.0",
   "pypdfium2>=4.0.0",
+  "jinja2>=3.1.0",
 ]
 
 [project.optional-dependencies]
 cli-geo = [
-  "jinja2>=3.1.0",
   "pytesseract>=0.3.10",
 ]
 dev = [
@@ -48,7 +48,7 @@ dev = [
   "freezegun>=1.2.0",
   "mypy>=1.20.0",
   "import-linter>=2.0",
-  "boto3-stubs[s3,dynamodb,bedrock,bedrock-runtime,bedrock-data-automation,bedrock-data-automation-runtime,sqs,athena,ssm,cognito-idp,cloudwatch,textract]>=1.38.0",
+  "boto3-stubs[s3,dynamodb,bedrock,bedrock-runtime,bedrock-data-automation,bedrock-data-automation-runtime,sqs,athena,ssm,cognito-idp,cloudwatch,textract,ses]>=1.38.0",
 ]
 
 [project.scripts]

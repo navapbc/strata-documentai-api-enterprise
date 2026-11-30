@@ -40,9 +40,19 @@ provider "awscc" {
 
 data "aws_caller_identity" "current" {}
 
+# Bootstrap parameter - create once manually before first plan:
+#   aws ssm put-parameter 
+#     --name /<project_name>/<environment>/ses-sender-domain \
+#     --value "example.com" 
+#--type String
+data "aws_ssm_parameter" "ses_sender_domain" {
+  name = "${local.ssm_prefix}/ses-sender-domain"
+}
+
 locals {
-  account_id   = data.aws_caller_identity.current.account_id
-  service_name = "${var.project_name}-${var.environment}-${local.account_id}"
+  account_id        = data.aws_caller_identity.current.account_id
+  ses_sender_domain = trimspace(data.aws_ssm_parameter.ses_sender_domain.value)
+  service_name      = "${var.project_name}-${var.environment}-${local.account_id}"
 
   # SSM
   ssm_prefix = "/${var.project_name}/${var.environment}"
@@ -57,6 +67,7 @@ locals {
   max_bda_invoke_retry_attempts = "3"
   api_auth_enabled              = "true"
   api_auth_cache_ttl            = "300"
+  ses_enabled                   = "true"
 
   worker_timeout_seconds = 300
   # AWS recommends visibility timeout >= 6× the function timeout for SQS event sources.
@@ -645,6 +656,9 @@ locals {
       MAX_BDA_INVOKE_RETRY_ATTEMPTS                  = local.max_bda_invoke_retry_attempts
       API_AUTH_ENABLED                               = local.api_auth_enabled
       API_AUTH_CACHE_TTL                             = local.api_auth_cache_ttl
+      SES_ENABLED                                    = local.ses_enabled
+      SES_SENDER                                     = "noreply@${local.ses_sender_domain}"
+      APP_BASE_URL                                   = module.admin_ui.url
       API_AUTH_INSECURE_SHARED_KEY_PARAM             = "/${var.project_name}/${var.environment}/api-auth-insecure-shared-key"
       COGNITO_USER_POOL_ID                           = module.identity_provider.user_pool_id
       COGNITO_CLIENT_ID                              = module.identity_provider.client_id

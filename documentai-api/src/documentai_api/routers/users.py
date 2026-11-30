@@ -22,6 +22,7 @@ from documentai_api.services import cognito as cognito_service
 from documentai_api.utils import tenants as tenants_util
 from documentai_api.utils.audit_log import log_event
 from documentai_api.utils.auth import verify_jwt_with_super_admin
+from documentai_api.utils.email import EmailStatus, send_approval_email
 from documentai_api.utils.jwt_auth import SUPER_ADMIN, TENANT_ADMIN
 from documentai_api.utils.presentation_mask import mask_tenant, mask_user
 
@@ -63,6 +64,13 @@ class ChangeTenantRequest(BaseModel):
     )
 
 
+class ApproveResponse(BaseModel):
+    username: str
+    role: Role
+    tenant_id: str | None
+    email_notification_status: EmailStatus
+
+
 @router.get("")
 async def list_users(
     claims: SuperAdminClaims, is_presentation_mode: IsPresentationMode
@@ -102,7 +110,7 @@ async def approve_user(
     username: str,
     body: ApproveRequest,
     claims: SuperAdminClaims,
-) -> dict[str, Any]:
+) -> ApproveResponse:
     """Approve a pending user by assigning a role and (for tenant-admin) a tenant."""
     _validate_tenant_for_role(body.role, body.tenant_id)
 
@@ -137,7 +145,14 @@ async def approve_user(
         metadata={"role": body.role, "tenant_id": body.tenant_id},
     )
 
-    return {"username": username, "role": body.role, "tenant_id": body.tenant_id}
+    email_notification_status = send_approval_email(username)
+
+    return ApproveResponse(
+        username=username,
+        role=body.role,
+        tenant_id=body.tenant_id,
+        email_notification_status=email_notification_status,
+    )
 
 
 @router.post("/{username}/role")

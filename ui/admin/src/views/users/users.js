@@ -201,9 +201,13 @@ async function handleAssignRole(e) {
   }
 
   try {
-    await UsersService.approve(_pendingUsername, role, tenantId);
+    const result = await UsersService.approve(_pendingUsername, role, tenantId);
     closeAssignModal();
-    Toast.show("Role assigned");
+    if (result?.email_notification_status === "failed") {
+      Toast.show("Role assigned - approval email failed to send", "warning");
+    } else {
+      Toast.show("Role assigned");
+    }
     load();
   } catch (err) {
     _assignRoleError.textContent = err.message;

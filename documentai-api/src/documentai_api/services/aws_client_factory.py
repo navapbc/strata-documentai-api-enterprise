@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
     from mypy_boto3_dynamodb.service_resource import DynamoDBServiceResource, Table
     from mypy_boto3_s3.client import S3Client
+    from mypy_boto3_ses import SESClient
     from mypy_boto3_sqs import SQSClient
     from mypy_boto3_ssm.client import SSMClient
 
@@ -108,6 +109,11 @@ class AWSClientFactory:
     @lru_cache(maxsize=1)
     def get_cloudwatch_client(cls) -> CloudWatchClient:
         return cls.get_session().client("cloudwatch", region_name=cls.get_region())
+
+    @classmethod
+    @lru_cache(maxsize=1)
+    def get_ses_client(cls) -> SESClient:
+        return cls.get_session().client("ses", region_name=cls.get_region())
 
     @classmethod
     @lru_cache(maxsize=1)

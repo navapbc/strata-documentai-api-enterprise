@@ -29,3 +29,13 @@ def test_list_users_include_groups_false_skips_group_lookup(cognito_client, mock
     assert user.groups is None
     assert user.email == "user1@example.com"
     assert user.tenant_id == "acme"
+
+
+def test_get_user_email_returns_email(cognito_client):
+    create_cognito_user(cognito_client, "user-2", "user2@example.com")
+    assert cognito_service.get_user_email("user-2") == "user2@example.com"
+
+
+def test_get_user_email_returns_none_when_no_email(cognito_client):
+    cognito_client.admin_create_user(UserPoolId=cognito_client.pool_id, Username="no-email-user")
+    assert cognito_service.get_user_email("no-email-user") is None
