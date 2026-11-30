@@ -195,6 +195,9 @@ button {
 .toast--error {
   background: #dc2626;
 }
+.toast--warning {
+  background: #d97706;
+}
 
 /* Table */
 table {

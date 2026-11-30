@@ -1107,6 +1107,7 @@ td {
   padding: 0.75rem 1.5rem;
   border-radius: 6px;
   font-size: 0.95rem;
+  text-align: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   opacity: 0;
   transition:
@@ -1117,6 +1118,10 @@ td {
 
 .toast--error {
   background: #dc2626;
+}
+
+.toast--warning {
+  background: #d97706;
 }
 
 .toast-visible {

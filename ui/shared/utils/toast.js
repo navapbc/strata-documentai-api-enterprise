@@ -3,7 +3,12 @@ export function show(message, type) {
   if (existing) existing.remove();
 
   const toast = document.createElement("div");
-  toast.className = type === "error" ? "toast toast--error" : "toast";
+  toast.className =
+    type === "error"
+      ? "toast toast--error"
+      : type === "warning"
+        ? "toast toast--warning"
+        : "toast";
   toast.textContent = message;
   document.body.appendChild(toast);
 

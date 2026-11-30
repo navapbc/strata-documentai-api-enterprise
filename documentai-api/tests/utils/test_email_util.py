@@ -1,0 +1,81 @@
+"""Tests for email utility."""
+
+import pytest
+
+from documentai_api.utils.email import send_approval_email
+
+
+@pytest.fixture(autouse=True)
+def ses_env(monkeypatch):
+    monkeypatch.setenv("SES_ENABLED", "true")
+    monkeypatch.setenv("SES_SENDER", "noreply@example.com")
+
+
+def test_send_approval_email_skips_when_ses_disabled(monkeypatch, mocker):
+    monkeypatch.setenv("SES_ENABLED", "false")  # override fixture default
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    result = send_approval_email("test-username")
+
+    assert result == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_approval_email_skips_when_no_sender(monkeypatch, mocker):
+    monkeypatch.delenv("SES_SENDER")  # override fixture default
+    mocker.patch("documentai_api.utils.email.ses_service.send_email")
+    mock_cognito = mocker.patch("documentai_api.services.cognito.get_user_email")
+
+    result = send_approval_email("test-username")
+
+    assert result == "skipped"
+    mock_cognito.assert_not_called()
+
+
+def test_send_approval_email_sends_when_configured(monkeypatch, mocker):
+    monkeypatch.setenv("APP_BASE_URL", "https://app.example.com")
+    mocker.patch(
+        "documentai_api.utils.email.cognito_service.get_user_email",
+        return_value="user@example.com",
+    )
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    result = send_approval_email("test-username")
+
+    assert result == "sent"
+    mock_send.assert_called_once()
+    kwargs = mock_send.call_args.kwargs
+    assert kwargs["sender"] == "DocumentAI <noreply@example.com>"
+    assert kwargs["recipient"] == "user@example.com"
+    assert "https://app.example.com" in kwargs["html_body"]
+
+
+def test_send_approval_email_skips_when_no_email_found(mocker):
+    mocker.patch("documentai_api.utils.email.cognito_service.get_user_email", return_value=None)
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    result = send_approval_email("test-username")
+
+    assert result == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_approval_email_returns_failed_on_cognito_error(mocker):
+    mocker.patch(
+        "documentai_api.utils.email.cognito_service.get_user_email",
+        side_effect=Exception("Cognito error"),
+    )
+
+    assert send_approval_email("test-username") == "failed"
+
+
+def test_send_approval_email_returns_failed_on_ses_error(mocker):
+    mocker.patch(
+        "documentai_api.utils.email.cognito_service.get_user_email",
+        return_value="user@example.com",
+    )
+    mocker.patch(
+        "documentai_api.utils.email.ses_service.send_email", side_effect=Exception("SES error")
+    )
+
+    assert send_approval_email("test-username") == "failed"
