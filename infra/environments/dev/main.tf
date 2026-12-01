@@ -400,6 +400,31 @@ module "config" {
   }
 }
 
+# --- Cognito Post-Confirmation Worker ---
+
+module "cognito_post_confirmation" {
+  source = "../../modules/worker"
+
+  function_name = "${local.service_name}-cognito-post-confirmation"
+  description   = "Cognito post-confirmation trigger: sends access request emails via SES"
+  image_uri     = local.lambda_image_uri
+  command       = ["documentai_api.jobs.cognito_post_confirmation.handler.handler"]
+  timeout       = 10
+  memory_size   = 1024
+
+  environment_variables = {
+    SES_ENABLED                     = local.ses_enabled
+    SES_SENDER                      = "noreply@${local.ses_sender_domain}"
+    APP_BASE_URL                    = module.admin_ui.url
+    ADMIN_NOTIFICATION_EMAILS_PARAM = "${local.ssm_prefix}/admin-notification-emails"
+    OTEL_SDK_DISABLED               = "true"
+  }
+
+  policy_arns = {
+    trigger = aws_iam_policy.cognito_post_confirmation.arn
+  }
+}
+
 # --- Identity Provider (Cognito) ---
 
 module "admin_ui" {
@@ -437,6 +462,10 @@ module "identity_provider" {
   google_client_id_ssm_param     = var.google_sso_enabled ? "/${var.project_name}/${var.environment}/google-oauth-client-id" : null
   google_client_secret_ssm_param = var.google_sso_enabled ? "/${var.project_name}/${var.environment}/google-oauth-client-secret" : null
   google_allowed_domains         = var.google_allowed_domains
+
+  post_confirmation_enabled     = local.ses_enabled == "true"
+  post_confirmation_lambda_arn  = module.cognito_post_confirmation.function_arn
+  post_confirmation_lambda_name = module.cognito_post_confirmation.function_name
 }
 
 # --- Secrets ---
@@ -658,6 +687,7 @@ locals {
       API_AUTH_CACHE_TTL                             = local.api_auth_cache_ttl
       SES_ENABLED                                    = local.ses_enabled
       SES_SENDER                                     = "noreply@${local.ses_sender_domain}"
+      ADMIN_NOTIFICATION_EMAILS_PARAM                = "${local.ssm_prefix}/admin-notification-emails"
       APP_BASE_URL                                   = module.admin_ui.url
       API_AUTH_INSECURE_SHARED_KEY_PARAM             = "/${var.project_name}/${var.environment}/api-auth-insecure-shared-key"
       COGNITO_USER_POOL_ID                           = module.identity_provider.user_pool_id

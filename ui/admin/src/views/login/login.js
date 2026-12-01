@@ -239,6 +239,25 @@ async function handleSignIn(e) {
   }
 }
 
+/**
+ * Disable a submit button and show a busy label while a request is in flight.
+ * Returns false when the button is already busy so callers can ignore a repeat submit.
+ */
+function startBusy(button, busyLabel) {
+  if (button.disabled) {
+    return false;
+  }
+  button.dataset.label = button.textContent;
+  button.textContent = busyLabel;
+  button.disabled = true;
+  return true;
+}
+
+function endBusy(button) {
+  button.textContent = button.dataset.label ?? button.textContent;
+  button.disabled = false;
+}
+
 async function handleSignUp(e) {
   e.preventDefault();
   const error = _root.querySelector("#sign-up-error");
@@ -254,6 +273,11 @@ async function handleSignUp(e) {
     return;
   }
 
+  const button = _root.querySelector("#sign-up-form button[type='submit']");
+  if (!startBusy(button, "Creating account...")) {
+    return;
+  }
+
   try {
     await Auth.signUp(email, password);
   } catch (err) {
@@ -266,9 +290,11 @@ async function handleSignUp(e) {
         error.textContent = err.message;
       }
       error.classList.remove("hidden");
+      endBusy(button);
       return;
     }
   }
+  endBusy(button);
 
   _pendingEmail = email;
   _root.querySelector("#sign-up-card").classList.add("hidden");
@@ -282,6 +308,11 @@ async function handleConfirm(e) {
   error.classList.add("hidden");
 
   const code = _root.querySelector("#confirm-code").value.trim();
+
+  const button = _root.querySelector("#confirm-form button[type='submit']");
+  if (!startBusy(button, "Confirming...")) {
+    return;
+  }
 
   try {
     await Auth.confirmSignUp(_pendingEmail, code);
@@ -315,6 +346,8 @@ async function handleConfirm(e) {
   } catch (_err) {
     error.textContent = "That code didn't work. Please check your email and try again.";
     error.classList.remove("hidden");
+  } finally {
+    endBusy(button);
   }
 }
 

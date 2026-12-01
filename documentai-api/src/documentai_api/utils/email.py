@@ -28,6 +28,62 @@ def _render(template_name: str, **kwargs: str) -> str:
     return _jinja_env.get_template(template_name).render(**kwargs)
 
 
+def send_access_request_confirmation(user_email: str) -> EmailStatus:
+    """Send a 'we received your request' email to the new user. Best-effort, never raises."""
+    config = get_env_config()
+    if not config.ses_enabled:
+        return "skipped"
+    if not config.ses_sender:
+        return "skipped"
+    try:
+        ses_service.send_email(
+            sender=formataddr((SENDER_DISPLAY_NAME, config.ses_sender)),
+            recipient=user_email,
+            subject="We received your access request",
+            html_body=_render(
+                EmailTemplate.ACCESS_REQUEST_CONFIRMATION, app_base_url=config.app_base_url
+            ),
+            text_body=(
+                "We received your request to access the DocumentAI admin console. "
+                "An administrator will review your request and you'll be notified when approved."
+            ),
+        )
+        return "sent"
+    except Exception:
+        logger.exception("Failed to send access request confirmation")
+        return "failed"
+
+
+def send_access_request_admin_notification(user_email: str, admin_email: str) -> EmailStatus:
+    """Notify a single admin of a new access request. Best-effort, never raises."""
+    config = get_env_config()
+    if not config.ses_enabled:
+        return "skipped"
+    if not config.ses_sender:
+        return "skipped"
+    try:
+        admin_users_url = f"{config.app_base_url.rstrip('/')}/#users"
+        ses_service.send_email(
+            sender=formataddr((SENDER_DISPLAY_NAME, config.ses_sender)),
+            recipient=admin_email,
+            subject=f"New access request from {user_email}",
+            html_body=_render(
+                EmailTemplate.ACCESS_REQUEST_ADMIN_NOTIFICATION,
+                user_email=user_email,
+                app_base_url=config.app_base_url,
+                admin_users_url=admin_users_url,
+            ),
+            text_body=(
+                f"{user_email} has requested access to the DocumentAI admin console. "
+                f"Review at {admin_users_url}"
+            ),
+        )
+        return "sent"
+    except Exception:
+        logger.exception("Failed to send access request admin notification")
+        return "failed"
+
+
 def send_approval_email(username: str) -> EmailStatus:
     """Look up the user's email and send an account-approved notification.
 

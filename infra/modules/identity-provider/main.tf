@@ -83,9 +83,10 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   dynamic "lambda_config" {
-    for_each = local.domain_restriction_enabled ? [1] : []
+    for_each = local.any_lambda_trigger ? [1] : []
     content {
-      pre_sign_up = aws_lambda_function.pre_signup[0].arn
+      pre_sign_up       = local.domain_restriction_enabled ? aws_lambda_function.pre_signup[0].arn : null
+      post_confirmation = var.post_confirmation_lambda_arn
     }
   }
 }
@@ -205,6 +206,7 @@ resource "aws_cognito_user_group" "tenant_admin" {
 
 locals {
   domain_restriction_enabled = local.google_enabled && length(var.google_allowed_domains) > 0
+  any_lambda_trigger         = local.domain_restriction_enabled || var.post_confirmation_enabled
 }
 
 data "archive_file" "pre_signup" {
@@ -274,6 +276,17 @@ resource "aws_lambda_permission" "pre_signup" {
   statement_id  = "AllowCognitoInvoke"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.pre_signup[0].function_name
+  principal     = "cognito-idp.amazonaws.com"
+  source_arn    = aws_cognito_user_pool.this.arn
+}
+
+# --- Post-Confirmation Lambda permission ---
+
+resource "aws_lambda_permission" "post_confirmation" {
+  count         = var.post_confirmation_enabled ? 1 : 0
+  statement_id  = "AllowCognitoInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = var.post_confirmation_lambda_name
   principal     = "cognito-idp.amazonaws.com"
   source_arn    = aws_cognito_user_pool.this.arn
 }

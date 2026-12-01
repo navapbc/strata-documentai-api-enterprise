@@ -33,6 +33,7 @@ from documentai_api.routers.me import router as me_router
 from documentai_api.routers.metrics import router as metrics_router
 from documentai_api.routers.presigned import router as presigned_router
 from documentai_api.routers.search import router as search_router
+from documentai_api.routers.settings import router as settings_router
 from documentai_api.routers.tenants import router as tenants_router
 from documentai_api.routers.users import router as users_router
 from documentai_api.telemetry import setup as setup_otel
@@ -68,6 +69,7 @@ app.include_router(auth_events_router)
 app.include_router(extraction_compare_router)
 app.include_router(evaluation_router)
 app.include_router(search_router)
+app.include_router(settings_router)
 
 app.add_middleware(
     CORSMiddleware,
