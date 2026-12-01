@@ -54,6 +54,7 @@ See [email-notifications.md](email-notifications.md) for setup, IAM, and deliver
 | `SES_ENABLED` | No | `false` | Enables sending email notifications through Amazon SES. When off, the approve endpoint reports `"skipped"` and sends nothing. |
 | `SES_SENDER` | Yes (if enabled) | - | Sender address, e.g. `noreply@yourdomain.com`. Its domain must be verified in SES. Terraform sets it from the `ses-sender-domain` SSM parameter. Sent as `DocumentAI <address>` (`SENDER_DISPLAY_NAME` in `constants/email.py`). |
 | `APP_BASE_URL` | No | `http://localhost:3000` | Base URL of the admin UI. Used for the sign-in link and the logo URL (`/email-logo.png`) in notification emails. Terraform sets it to the admin UI URL. |
+| `ADMIN_NOTIFICATION_EMAILS_PARAM` | No | - | SSM parameter name holding a comma-separated list of admin addresses that receive access request notifications, e.g. `ops@example.com,admin@example.com`. Read at runtime by the `cognito_post_confirmation` Lambda. If the parameter is missing or the list is empty, admin notifications are skipped without error. |
 
 ## Extraction rules
 

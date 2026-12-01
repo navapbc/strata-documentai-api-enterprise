@@ -1,10 +1,25 @@
 # Email Notifications
 
-The API can be configured to send email notifications via Amazon SES. Currently one email type is defined - an account-approval notification when a super-admin approves a pending user.
+The API can be configured to send email notifications via Amazon SES. Three emails are defined across two types: an account-approval notification sent by the API, and two access-request emails sent by the Cognito post-confirmation Lambda.
 
 **Emails are best-effort** - a failure never blocks the operation that triggered the email notification.
 
-## How It Works
+## Email Types
+
+### Account Approval
+
+Sent when a super-admin approves a pending user via `POST /v1/admin/users/{username}/approve`. See [How Approval Emails Work](#how-approval-emails-work) below.
+
+### Access Request
+
+Triggered automatically by Cognito after a new user completes sign-up (`PostConfirmation_ConfirmSignUp` trigger). Two emails are sent:
+
+1. **Confirmation to the user** - rendered from `access_request.html`, tells them their request was received and is pending review.
+2. **Admin notification** - rendered from `access_request_admin.html`, sent once per address in the `ADMIN_NOTIFICATION_EMAILS_PARAM` SSM parameter. Tells admins a new user is waiting for approval.
+
+Both are handled by the `cognito_post_confirmation` Lambda job. A failure sending either email is logged and swallowed - the user's Cognito confirmation is never rolled back.
+
+## How Approval Emails Work
 
 1. A super-admin calls `POST /v1/admin/users/{username}/approve`
 2. The user is placed in the appropriate Cognito group
@@ -28,7 +43,9 @@ SES is configured in Terraform. The sender domain is read from SSM at plan time 
 
 ### Bootstrap (once per environment)
 
-> **Note:** Create this parameter before the first `terraform plan` - the plan reads it and fails if it is missing.
+#### SES Sender
+
+> **Note:** Create the sender-domain parameter before the first `terraform plan` - the plan reads it and fails if it is missing.
 
 ```bash
 aws ssm put-parameter \
@@ -38,6 +55,21 @@ aws ssm put-parameter \
 ```
 
 The Terraform operator IAM principal needs `ssm:GetParameter` on the SSM path. This grant is outside Terraform's scope and must be applied separately. Terraform trims surrounding whitespace from the value, but store the value cleanly without whitespace.
+
+#### Configure admin email addresses
+
+**Create the admin notification list, otherwise admins will NOT receive access-request emails.** The value is a comma-separated list of addresses - no JSON, no brackets:
+
+```bash
+aws ssm put-parameter \
+  --name "/<project_name>/<environment>/admin-notification-emails" \
+  --value "ops@example.com,admin@example.com" \
+  --type String
+```
+
+The Settings page in the admin UI provides an alternative to the CLI for managing this list after the initial deploy. The UI adds one address at a time; use the CLI to seed multiple addresses at once.
+
+> **Note:** In the SES sandbox every admin address in this list must be individually verified, or those sends will fail and be logged as `"failed"`.
 
 ### Email logo
 
@@ -51,10 +83,17 @@ See [Email / SES in environment-variables.md](environment-variables.md#email--se
 
 ### IAM
 
-The API role needs two grants, both managed in Terraform:
+Two Lambda roles need grants for sending email, both managed in Terraform.
+
+**API role:**
 
 - `ses:SendEmail` on the sender domain identity
 - `cognito-idp:AdminGetUser` (to look up the approved user's email address)
+
+**`cognito_post_confirmation` Lambda role:**
+
+- `ses:SendEmail` on the sender domain identity
+- `ssm:GetParameter` on the admin-notification-emails parameter
 
 ## Adding a New Email Template
 
@@ -75,17 +114,25 @@ SES_SENDER=noreply@yourdomain.com
 
 In sandbox mode, the recipient address must also be verified. To check the template without sending anything, render it with Jinja2 and open the output in a browser.
 
+The access-request emails are sent by a Cognito trigger, which only runs in AWS. Locally they are covered by unit tests (`tests/jobs/test_cognito_post_confirmation_job.py`).
+
 ## Deliverability and Troubleshooting
 
 - **SES production access:** required for each account that sends to real users (see the note under [Infrastructure](#infrastructure)).
 - **DKIM:** enable Easy DKIM on the sending domain. A custom MAIL FROM domain lets SPF align with the From address as well.
 - **DMARC:** publish a `_dmarc` TXT record for the sending domain (start with `p=none`). Without a policy, Gmail reports DMARC as failing and is more likely to file new-domain mail as spam.
 - **Reputation:** a new sending domain with no history can land in spam at first even when authentication passes.
-- **Failures are logged, not raised.** If users report no email, search the API Lambda logs for `Failed to send approval email`. SES errors such as an unverified recipient (sandbox) or an invalid sender (for example, stray whitespace in the domain) appear in that entry's stack trace. SES sending statistics in the console can lag by several minutes, and SES does not keep message content.
+- **Failures are logged, not raised.** If users report no email, search the API Lambda logs for `Failed to send approval email`. For access-request emails, search the `cognito-post-confirmation` Lambda's logs for `Failed to send access request confirmation` or `Failed to send access request admin notification`. SES errors such as an unverified recipient (sandbox) or an invalid sender (for example, stray whitespace in the domain) appear in that entry's stack trace. SES sending statistics in the console can lag by several minutes, and SES does not keep message content.
 
 ## Security
 
 - The sender domain is stored in SSM as a plain `String` (not a secret - it appears in email headers)
-- No recipient addresses are stored; they are fetched from Cognito at send time and discarded
+- User email addresses (approval and access-request confirmation) are not stored; they are fetched from Cognito at send time and discarded
+- Admin email addresses are stored in SSM as a plain `String` (not a secret)
 - SES IAM permissions are scoped to `ses:SendEmail` on `arn:aws:ses:<region>:<account>:identity/<domain>` only
 - Recipient addresses are not written to logs
+
+## Notes
+
+- **Forgot password** - the Cognito forgot-password flow does not trigger the post-confirmation Lambda. No access-request emails are sent for password resets.
+- **Cold start** - Cognito allows 5 seconds for a synchronous trigger before it times out. The `cognito_post_confirmation` Lambda is sized at 1024 MB. Warm invocations take about 0.3-0.7s, but cold starts also pay for the image's tracing extensions: in dev, init alone has measured 1.9-6.0s (about 2.6-6.8s end to end), so an occasional cold start can exceed the 5s limit and surface as an error on the confirm call. To check, query the trigger's `REPORT` lines in CloudWatch Logs Insights for `@initDuration`.

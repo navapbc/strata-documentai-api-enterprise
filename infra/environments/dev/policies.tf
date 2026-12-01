@@ -447,6 +447,8 @@ data "aws_iam_policy_document" "pipeline_api" {
       "ssm:GetParameter",
       "ssm:GetParameters",
       "ssm:GetParametersByPath",
+      "ssm:PutParameter",
+      "ssm:DeleteParameter",
     ]
     resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${local.ssm_prefix}/*"]
   }
@@ -528,6 +530,24 @@ data "aws_iam_policy_document" "metrics_aggregator" {
 resource "aws_iam_policy" "metrics_aggregator" {
   name   = "${local.service_name}-pipeline-metrics-aggregator"
   policy = data.aws_iam_policy_document.metrics_aggregator.json
+}
+
+# cognito-post-confirmation: SES send + SSM read for admin notification emails.
+data "aws_iam_policy_document" "cognito_post_confirmation" {
+  statement {
+    actions   = ["ses:SendEmail"]
+    resources = ["arn:aws:ses:${var.region}:${local.account_id}:identity/${local.ses_sender_domain}"]
+  }
+
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${local.ssm_prefix}/admin-notification-emails"]
+  }
+}
+
+resource "aws_iam_policy" "cognito_post_confirmation" {
+  name   = "${local.service_name}-cognito-post-confirmation"
+  policy = data.aws_iam_policy_document.cognito_post_confirmation.json
 }
 
 # metrics-processor, document-reaper: CloudWatch and SSM only.

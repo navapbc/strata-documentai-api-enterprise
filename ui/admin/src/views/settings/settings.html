@@ -1,0 +1,23 @@
+<div class="settings-section">
+  <h2>Signup notification emails</h2>
+  <p class="field-hint">
+    These addresses receive an email when a new user signs up and is pending approval. Add them one
+    at a time below.
+  </p>
+
+  <ul id="notification-emails-list" class="email-list"></ul>
+  <p id="notification-emails-empty" class="empty-state hidden">No addresses configured.</p>
+
+  <form id="add-email-form" class="inline-form">
+    <input
+      type="email"
+      id="add-email-input"
+      placeholder="admin@example.com"
+      autocomplete="off"
+      data-1p-ignore
+      data-lpignore="true"
+    />
+    <button type="submit" class="btn-primary">Add</button>
+  </form>
+  <p id="add-email-error" class="error hidden"></p>
+</div>

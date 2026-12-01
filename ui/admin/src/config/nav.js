@@ -13,6 +13,7 @@ const NAV_SECTIONS = [
     items: [
       { view: "users", label: "Manage Users", superAdmin: true },
       { view: "audit-log", label: "Audit Log" },
+      { view: "settings", label: "Settings", superAdmin: true },
     ],
   },
   {

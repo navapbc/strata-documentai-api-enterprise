@@ -325,6 +325,29 @@ describe("login view", () => {
     expect(root.querySelector("#confirm-error").classList.contains("hidden")).toBe(false);
   });
 
+  it("confirm ignores a repeat submit while the first is in flight", async () => {
+    let resolveConfirm;
+    Auth.confirmSignUp.mockReturnValue(new Promise((r) => (resolveConfirm = r)));
+    Auth.signIn.mockResolvedValue(token);
+    LoginView.mount(root);
+
+    goToSignUp(root);
+    submitSignUp(root);
+    await flush();
+
+    submitConfirm(root, "123456");
+    submitConfirm(root, "123456");
+    const button = root.querySelector("#confirm-form button[type='submit']");
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe("Confirming...");
+    expect(Auth.confirmSignUp).toHaveBeenCalledTimes(1);
+
+    resolveConfirm({});
+    await flush();
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe("Confirm");
+  });
+
   // --- UI toggles ---
 
   it("show-sign-up toggles cards", () => {

@@ -39,6 +39,7 @@ import * as ExtractionRulesView from "./views/extraction-rules/extraction-rules.
 import * as SchemasService from "./services/schemas.js";
 import * as Store from "./state/blueprint-store.js";
 import * as UsersView from "./views/users/users.js";
+import * as SettingsView from "./views/settings/settings.js";
 import * as TenantsView from "./views/tenants/tenants.js";
 import * as DocumentCategoriesView from "./views/document-categories/document-categories.js";
 import * as AuditLogView from "./views/audit-log/audit-log.js";
@@ -86,6 +87,7 @@ const VIEWS = {
   blueprints: { module: BlueprintsView },
   keys: { module: KeysView },
   users: { module: UsersView },
+  settings: { module: SettingsView },
   tenants: { module: TenantsView },
   "extraction-rules": { module: ExtractionRulesView },
   "doc-categories": { module: DocumentCategoriesView },

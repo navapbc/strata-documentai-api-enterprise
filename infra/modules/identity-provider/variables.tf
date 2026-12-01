@@ -112,3 +112,21 @@ variable "google_allowed_domains" {
   default     = []
 }
 
+variable "post_confirmation_lambda_arn" {
+  type        = string
+  description = "ARN of the Lambda function to invoke as the Cognito post-confirmation trigger. When null, the trigger is disabled."
+  default     = null
+}
+
+variable "post_confirmation_lambda_name" {
+  type        = string
+  description = "Function name of the post-confirmation Lambda, used to grant Cognito invoke permission."
+  default     = null
+}
+
+variable "post_confirmation_enabled" {
+  type        = bool
+  description = "When true, wires the post-confirmation Lambda trigger. Must be a static value known at plan time."
+  default     = false
+}
+

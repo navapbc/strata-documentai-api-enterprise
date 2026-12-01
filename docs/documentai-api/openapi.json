@@ -4051,6 +4051,78 @@
         }
       }
     },
+    "/v1/admin/settings/notification-emails": {
+      "get": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Get Notification Emails",
+        "description": "Return the current list of admin notification email addresses.",
+        "operationId": "get_notification_emails_v1_admin_settings_notification_emails_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Put Notification Emails",
+        "description": "Replace the admin notification email list.",
+        "operationId": "put_notification_emails_v1_admin_settings_notification_emails_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEmailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -7269,6 +7341,38 @@
         },
         "type": "object",
         "title": "MetricsSummary"
+      },
+      "NotificationEmailsRequest": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "NotificationEmailsRequest"
+      },
+      "NotificationEmailsResponse": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "NotificationEmailsResponse"
       },
       "OutputFormatType": {
         "type": "string",
