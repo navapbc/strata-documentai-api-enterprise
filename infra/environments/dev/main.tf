@@ -771,6 +771,11 @@ locals {
       bedrock  = aws_iam_policy.bedrock_reaper.arn
       pipeline = aws_iam_policy.cloudwatch_ssm.arn
     }
+    "presigned-processor" = {
+      ddb      = aws_iam_policy.ddb_access_workers.arn
+      s3       = aws_iam_policy.s3_document_read_write.arn
+      pipeline = aws_iam_policy.metrics_producer.arn
+    }
   }
 }
 
@@ -853,11 +858,12 @@ module "monitoring" {
   api_lambda_timeout_seconds = 30
 
   # Queues
-  metrics_queue_name          = module.metrics_queue.queue_name
-  metrics_queue_dlq_name      = module.metrics_queue.dlq_name
-  document_processor_dlq_name = module.workers["document-processor"].dlq_name
-  bda_output_dlq_name         = module.workers["bda-result-processor"].dlq_name
-  ocr_mapping_queue_dlq_name  = module.workers["ocr-mapping-processor"].dlq_name
+  metrics_queue_name           = module.metrics_queue.queue_name
+  metrics_queue_dlq_name       = module.metrics_queue.dlq_name
+  document_processor_dlq_name  = module.workers["document-processor"].dlq_name
+  bda_output_dlq_name          = module.workers["bda-result-processor"].dlq_name
+  ocr_mapping_queue_dlq_name   = module.workers["ocr-mapping-processor"].dlq_name
+  presigned_processor_dlq_name = module.workers["presigned-processor"].dlq_name
 }
 
 # --- IAM Policies (see policies.tf) ---
@@ -905,6 +911,11 @@ locals {
       description = "Resolves documents stuck in PROCESSING by checking BDA job status"
       memory_size = 1024
     }
+    "presigned-processor" = {
+      command     = ["documentai_api.jobs.presigned_processor.handler.handler"]
+      description = "Converts presigned uploads (HEIC, WebP, etc.) and moves them to input for processing"
+      memory_size = 1024
+    }
   }
 }
 
@@ -924,6 +935,7 @@ module "workers" {
   s3_trigger = lookup({
     "document-processor"   = { source_bucket = module.input_bucket.bucket_name, path_prefix = "input/" }
     "bda-result-processor" = { source_bucket = module.output_bucket.bucket_name, path_prefix = "processed/", path_suffix = "job_metadata.json" }
+    "presigned-processor"  = { source_bucket = module.input_bucket.bucket_name, path_prefix = "preprocessing/", path_suffix = "/presigned/*" }
   }, each.key, null)
 
   sqs_trigger = lookup({

@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Self
 
 
 class BdaJobStatus(StrEnum):
@@ -136,7 +137,7 @@ class ProcessStatus(StrEnum):
         ]
 
     @classmethod
-    def non_terminal(cls) -> list["ProcessStatus"]:
+    def non_terminal(cls) -> list[Self]:
         return [
             cls.STARTED,
             cls.NOT_STARTED,

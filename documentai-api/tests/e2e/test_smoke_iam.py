@@ -27,80 +27,56 @@ API Lambda (Cognito JWT - skipped if COGNITO_USER_POOL_ID / COGNITO_CLIENT_ID un
 Run with: make test-smoke (serial) or make test-e2e (parallel, includes smoke).
 """
 
-import secrets
 import time
 from datetime import UTC, datetime
 
-import pytest
-
 from documentai_api.utils.field_labels import get_valid_fields
 from documentai_api.utils.jwt_auth import TENANT_ADMIN
-from tests.helpers.fixtures.paths import SMALL_PDF
+from tests.helpers.fixtures.paths import SMALL_HEIC, SMALL_PDF
 
 _RULE_DOC_TYPE = "bank-statement"
 
-# Session-unique suffix prevents 409 collisions when make test-e2e runs
-# multiple xdist workers concurrently against the same environment.
-_SUFFIX = secrets.token_hex(4)
-_SMOKE_TENANT_ID = f"smoke-tenant-{_SUFFIX}"
-_SMOKE_CATEGORY = f"smoke-category-{_SUFFIX}"
 
-
-@pytest.fixture(scope="module")
-def smoke_tenant(jwt_client):
-    """Create the smoke tenant once for the module, delete on teardown."""
-    jwt_client(
-        "POST",
-        "/v1/admin/tenants",
-        expected_status=201,
-        json={"tenant_id": _SMOKE_TENANT_ID, "display_name": "Smoke Test Tenant"},
-    )
-    try:
-        yield _SMOKE_TENANT_ID
-    finally:
-        jwt_client("DELETE", f"/v1/admin/tenants/{_SMOKE_TENANT_ID}")
-
-
-def test_document_upload(client):
+def test_document_upload(smoke_client):
     """POST /v1/documents returns 202.
 
     Validates s3:PutObject and ddb:PutItem are granted to the API Lambda.
     """
     with SMALL_PDF.open("rb") as f:
-        client("POST", "/v1/documents", expected_status=202, files={"file": f})
+        smoke_client("POST", "/v1/documents", expected_status=202, files={"file": f})
 
 
-def test_hard_delete_document(client):
+def test_hard_delete_document(smoke_client):
     """Upload a document, wait for processing, then hard-delete it.
 
     Validates s3:DeleteObject is granted to the API Lambda (s3_api policy).
     If this test flakes, increase the timeout before assuming a permission
     problem - BDA latency spikes can push processing past 90 seconds.
     """
-    job_id = client.upload_and_wait(SMALL_PDF, timeout=90)["jobId"]
-    client(
+    job_id = smoke_client.upload_and_wait(SMALL_PDF, timeout=90)["jobId"]
+    smoke_client(
         "DELETE", f"/v1/documents/{job_id}", expected_status=204, params={"soft_delete": "false"}
     )
 
 
-def test_build_page_and_build_delete(client):
+def test_build_page_and_build_delete(smoke_client):
     """Create a build, upload a page, delete the page, then delete the build.
 
     Validates ddb:PutItem and ddb:DeleteItem are granted (ddb_access policy).
     """
-    build_id = client("POST", "/v1/builds").json()["buildId"]
+    build_id = smoke_client("POST", "/v1/builds").json()["buildId"]
 
     try:
         with SMALL_PDF.open("rb") as f:
-            client(
+            smoke_client(
                 "POST", f"/v1/builds/{build_id}/pages", files={"file": f}, data={"page_number": "1"}
             )
-        client("DELETE", f"/v1/builds/{build_id}/pages/1", expected_status=204)
+        smoke_client("DELETE", f"/v1/builds/{build_id}/pages/1", expected_status=204)
     finally:
-        client("DELETE", f"/v1/builds/{build_id}", expected_status=204)
+        smoke_client("DELETE", f"/v1/builds/{build_id}", expected_status=204)
 
 
-def test_extraction_rule_create_and_delete(client):
+def test_extraction_rule_create_and_delete(smoke_client):
     """PUT then DELETE an extraction rule.
 
     Validates ddb:PutItem and ddb:DeleteItem are granted (ddb_access / pipeline_api).
@@ -108,7 +84,7 @@ def test_extraction_rule_create_and_delete(client):
     valid_fields = get_valid_fields(_RULE_DOC_TYPE)
     assert valid_fields is not None, f"no label file for {_RULE_DOC_TYPE}"
     field = next(iter(valid_fields.values()))
-    client(
+    smoke_client(
         "PUT",
         "/v1/config/extraction-rules",
         json={
@@ -117,65 +93,79 @@ def test_extraction_rule_create_and_delete(client):
             "optional_fields": [],
         },
     )
-    client(
+    smoke_client(
         "DELETE",
         "/v1/config/extraction-rules",
         params={"document_type": _RULE_DOC_TYPE},
     )
 
 
-def test_presigned_url(client):
+def test_presigned_url(smoke_client):
     """POST /v1/documents/presigned-url returns 200.
 
     Validates s3:PutObject (presigned signing) and ddb:PutItem via the presigned
     upload code path (distinct from direct upload).
     """
-    client(
+    smoke_client(
         "POST",
         "/v1/documents/presigned-url",
         data={"filename": "smoke.pdf", "content_type": "application/pdf"},
     )
 
 
-def test_batch_upload(client):
+def test_presigned_url_heic(smoke_client):
+    """POST /v1/documents/presigned-url with image/heic returns 200.
+
+    Validates that HEIC is accepted by the presigned endpoint and that
+    s3:PutObject (presigned signing) and ddb:PutItem are granted.
+    Full pipeline is covered by test_smoke_workers.
+    """
+    smoke_client(
+        "POST",
+        "/v1/documents/presigned-url",
+        data={"filename": SMALL_HEIC.name, "content_type": "image/heic"},
+    )
+
+
+def test_batch_upload(smoke_client):
     """POST /v1/documents/batch returns 200.
 
     Validates batch ddb:PutItem and s3:PutObject writes.
     """
     with SMALL_PDF.open("rb") as f:
-        client(
+        smoke_client(
             "POST",
             "/v1/documents/batch",
             files={"files": (SMALL_PDF.name, f, "application/pdf")},
         )
 
 
-def test_get_me(client):
+def test_get_me(smoke_client):
     """GET /v1/me returns 200.
 
     Cheapest auth canary - validates the API key resolves to a valid tenant context.
     """
-    client("GET", "/v1/me")
+    smoke_client("GET", "/v1/me")
 
 
-def test_metrics(client):
+def test_metrics(smoke_client):
     """GET /v1/metrics returns 200 via API key.
 
     Validates s3:GetObject and s3:ListBucket on the metrics bucket are granted
     via the s3_api policy (API-key execution path, distinct from JWT/admin claims).
     """
     today = datetime.now(UTC).strftime("%Y-%m-%d")
-    client("GET", "/v1/metrics", params={"start_date": today, "end_date": today})
+    smoke_client("GET", "/v1/metrics", params={"start_date": today, "end_date": today})
 
 
-def test_tenant_create_and_delete(jwt_client):
+def test_tenant_create_and_delete(jwt_client, smoke_test_ids):
     """POST then DELETE a tenant.
 
     Validates ddb:PutItem and ddb:UpdateItem on the tenants and
     request-counts tables, plus KMS GenerateDataKey/Decrypt for their CMKs.
     Uses a separate name from smoke_tenant so the two don't collide.
     """
-    tenant_id = f"smoke-tenant-crud-{_SUFFIX}"
+    tenant_id = f"smoke-tenant-crud-{smoke_test_ids.suffix}"
     try:
         jwt_client(
             "POST",
@@ -187,7 +177,7 @@ def test_tenant_create_and_delete(jwt_client):
         jwt_client("DELETE", f"/v1/admin/tenants/{tenant_id}")
 
 
-def test_category_create_and_delete(jwt_client, smoke_tenant):
+def test_category_create_and_delete(jwt_client, smoke_tenant, smoke_test_ids):
     """POST then DELETE a document category.
 
     Validates ddb:PutItem and ddb:UpdateItem on the document-categories table,
@@ -199,7 +189,7 @@ def test_category_create_and_delete(jwt_client, smoke_tenant):
             "/v1/admin/document-categories",
             expected_status=201,
             json={
-                "category_name": _SMOKE_CATEGORY,
+                "category_name": smoke_test_ids.category_id,
                 "display_name": "Smoke Category",
                 "description": "Created by smoke test",
             },
@@ -208,7 +198,7 @@ def test_category_create_and_delete(jwt_client, smoke_tenant):
     finally:
         jwt_client(
             "DELETE",
-            f"/v1/admin/document-categories/{_SMOKE_CATEGORY}",
+            f"/v1/admin/document-categories/{smoke_test_ids.category_id}",
             expected_status=204,
             params={"tenant_id": smoke_tenant},
         )

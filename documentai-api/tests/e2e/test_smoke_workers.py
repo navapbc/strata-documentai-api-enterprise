@@ -21,9 +21,12 @@ Run with: make test-smoke (serial) or make test-e2e (parallel, includes smoke).
 """
 
 import secrets
+import time
 from datetime import UTC, datetime, timedelta
 
 import boto3
+import pytest
+import requests as _requests
 
 from documentai_api.constants.processing import (
     BatchStatus,
@@ -32,6 +35,7 @@ from documentai_api.constants.processing import (
 from documentai_api.generated.env_var_names_generated import EnvVarNames
 from documentai_api.schemas.document_batches import DocumentBatches
 from documentai_api.schemas.document_metadata import DocumentMetadata
+from tests.helpers.fixtures.paths import SMALL_HEIC
 
 _WORKER_DOCUMENT_REAPER = "document-reaper"
 _WORKER_METRICS_AGGREGATOR = "metrics-aggregator"
@@ -110,3 +114,47 @@ def test_worker_usage_report(lambda_client):
     buckets, Athena query execution, cloudwatch:PutMetricData, and ssm:GetParameter.
     """
     lambda_client(_WORKER_USAGE_REPORT, {"month": "current"})
+
+
+_PRESIGNED_HEIC_POLL_TIMEOUT = 120
+_PRESIGNED_HEIC_POLL_INTERVAL = 5
+
+
+def test_presigned_upload_heic_end_to_end(smoke_client, smoke_test_ids):
+    """Upload a HEIC via presigned URL and poll until the job completes.
+
+    Exercises the full conversion pipeline: presigned POST → preprocessing bucket
+    → presigned-processor Lambda (HEIC→PNG conversion) → input bucket
+    → document-processor. A completed job confirms all three Lambdas ran
+    successfully and IAM is wired correctly end-to-end.
+    """
+    data = smoke_client(
+        "POST",
+        "/v1/documents/presigned-url",
+        data={"filename": SMALL_HEIC.name, "content_type": "image/heic"},
+    ).json()
+
+    with SMALL_HEIC.open("rb") as f:
+        r = _requests.post(
+            data["uploadUrl"],
+            data=data["fields"],
+            files={"file": (SMALL_HEIC.name, f, "image/heic")},
+        )
+    assert r.status_code in (200, 204), f"S3 presigned POST failed: {r.status_code} {r.text}"
+
+    job_id = data["jobId"]
+    deadline = time.monotonic() + _PRESIGNED_HEIC_POLL_TIMEOUT
+    while time.monotonic() < deadline:
+        body = smoke_client("GET", f"/v1/documents/{job_id}").json()
+        if body.get("responseCode") is not None:
+            break
+        time.sleep(_PRESIGNED_HEIC_POLL_INTERVAL)
+    else:
+        pytest.fail(
+            f"presigned HEIC job {job_id} did not complete within {_PRESIGNED_HEIC_POLL_TIMEOUT}s"
+        )
+
+    assert body.get("responseCode") is not None, f"job never completed: {body}"
+    assert body.get("jobStatus") == "completed", (
+        f"expected completed, got: {body.get('jobStatus')} — {body}"
+    )

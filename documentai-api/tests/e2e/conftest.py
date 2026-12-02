@@ -3,6 +3,8 @@ import json
 import os
 import secrets
 import time
+from collections.abc import Generator
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -10,6 +12,7 @@ from typing import Any
 import boto3
 import pytest
 import requests
+from _pytest.monkeypatch import MonkeyPatch
 
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
@@ -18,6 +21,23 @@ from tests.e2e.http import api_request
 
 E2E_TENANT_BASE = "e2e-test-tenant"
 logger = get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class SmokeTestIds:
+    suffix: str
+    tenant_id: str
+    category_id: str
+
+
+@pytest.fixture(scope="session")
+def smoke_test_ids() -> SmokeTestIds:
+    suffix = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return SmokeTestIds(
+        suffix=suffix,
+        tenant_id=f"smoke-tenant-{suffix}",
+        category_id=f"smoke-category-{suffix}",
+    )
 
 
 _E2E_DIR = Path(__file__).parent
@@ -53,18 +73,16 @@ def pytest_collection_modifyitems(items):
 
 @pytest.fixture(scope="session")
 def monkeypatch_session():
-    from _pytest.monkeypatch import MonkeyPatch
-
     mp = MonkeyPatch()
     yield mp
     mp.undo()
 
 
 @pytest.fixture(scope="session")
-def api_key(reset_env, monkeypatch_session, e2e_tenant_id):
-    # generate_api_key reads API_KEYS_TABLE_NAME from app config - must be set
+def env_setup(reset_env: dict[str, str], monkeypatch_session: MonkeyPatch) -> None:
     for k in (
         "API_KEYS_TABLE_NAME",
+        "API_KEYS_TENANT_INDEX_NAME",
         "AWS_REGION",
         "AWS_PROFILE",
         "AWS_ACCESS_KEY_ID",
@@ -82,29 +100,20 @@ def api_key(reset_env, monkeypatch_session, e2e_tenant_id):
 
     from documentai_api.config.env import get_env_config
 
-    get_env_config.cache_clear()  # ensure config picks up monkeypatch changes
+    get_env_config.cache_clear()
 
+
+def _make_api_key(tenant_id: str, key_name: str) -> tuple[str, str]:
     raw_key, _ = generate_api_key(
-        api_key_name=f"e2e-{secrets.token_hex(4)}",
+        api_key_name=key_name,
         environment="dev",
-        tenant_id=e2e_tenant_id,
+        tenant_id=tenant_id,
         created_by="e2e-suite",
     )
-    key_hash = _hash_key(raw_key)
-
-    try:
-        yield raw_key
-    finally:
-        deactivate_api_key(key_hash)
+    return raw_key, _hash_key(raw_key)
 
 
-@pytest.fixture(scope="session")
-def base_url(reset_env):
-    return reset_env.get("BASE_URL", "http://localhost:8000")
-
-
-@pytest.fixture(scope="session")
-def client(base_url, api_key):
+def _make_client(base_url: str, api_key: str) -> Any:
     class Client:
         def __call__(
             self, method: str, path: str, expected_status: int = 200, **kwargs: Any
@@ -114,7 +123,6 @@ def client(base_url, api_key):
         def upload_and_wait(
             self, file_path: Path, timeout: int = 75, interval: int = 2
         ) -> dict[str, Any]:
-            """Upload a document and block until processing completes. Returns the final poll body."""
             with file_path.open("rb") as f:
                 r = self("POST", "/v1/documents", expected_status=202, files={"file": f})
             job_id = r.json()["jobId"]
@@ -132,7 +140,66 @@ def client(base_url, api_key):
 
 
 @pytest.fixture(scope="session")
-def _sweep_stale_e2e_users(reset_env):
+def api_key(env_setup: None, e2e_tenant_id: str) -> Generator[str, None, None]:
+    raw_key, key_hash = _make_api_key(e2e_tenant_id, f"e2e-{secrets.token_hex(4)}")
+    try:
+        yield raw_key
+    finally:
+        deactivate_api_key(key_hash)
+
+
+@pytest.fixture(scope="session")
+def base_url(reset_env):
+    return reset_env.get("BASE_URL", "http://localhost:8000")
+
+
+@pytest.fixture(scope="session")
+def smoke_tenant(
+    env_setup: None, jwt_client: Any, smoke_test_ids: SmokeTestIds
+) -> Generator[str, None, None]:
+    """Create the smoke tenant once for the session, shared across all smoke test modules."""
+    jwt_client(
+        "POST",
+        "/v1/admin/tenants",
+        expected_status=201,
+        json={"tenant_id": smoke_test_ids.tenant_id, "display_name": "Smoke Test Tenant"},
+    )
+    try:
+        yield smoke_test_ids.tenant_id
+    finally:
+        jwt_client("DELETE", f"/v1/admin/tenants/{smoke_test_ids.tenant_id}")
+
+
+@pytest.fixture(scope="session")
+def smoke_api_key(
+    env_setup: None, smoke_test_ids: SmokeTestIds, smoke_tenant: str
+) -> Generator[str, None, None]:
+    raw_key, key_hash = _make_api_key(smoke_test_ids.tenant_id, f"smoke-{smoke_test_ids.suffix}")
+    try:
+        yield raw_key
+    finally:
+        deactivate_api_key(key_hash)
+
+
+@pytest.fixture(scope="session")
+def client(base_url, api_key):
+    return _make_client(base_url, api_key)
+
+
+@pytest.fixture(scope="session")
+def smoke_client(base_url, smoke_api_key):
+    return _make_client(base_url, smoke_api_key)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_smoke_tenant(smoke_test_ids):
+    _wipe_test_tenant(smoke_test_ids.tenant_id)
+    yield
+    _wipe_test_tenant(smoke_test_ids.tenant_id)
+
+
+@pytest.fixture(scope="session")
+def _sweep_stale_e2e_users(env_setup: None, reset_env: dict[str, str]) -> None:
     """Delete e2e Cognito users orphaned by prior crashed runs.
 
     Looks for users with email matching 'e2e-admin-*@example.com' created

@@ -281,6 +281,35 @@ def _save_original_to_preprocessing(
     logger.info(f"Original file saved to preprocessing: {key}")
 
 
+def move_presigned_to_input(
+    src_bucket: str,
+    src_key: str,
+    tenant_id: str,
+) -> tuple[str, str]:
+    """Read a presigned upload from preprocessing, convert if needed, write to input.
+
+    Called by the presigned_processor Lambda after a file lands in preprocessing.
+    Returns (final_content_type, input_s3_uri) for logging.
+    """
+    s3_response = s3_service.get_object(src_bucket, src_key)
+    metadata: dict[str, str] = s3_response.get("Metadata", {})
+    content_type: str = str(s3_response.get("ContentType", "application/octet-stream"))
+    file_bytes: bytes = s3_response["Body"].read()
+
+    if FileValidation.needs_conversion(content_type):
+        try:
+            file_bytes, content_type = convert_file(file_bytes, content_type)
+        except ValueError as e:
+            raise ImageConversionError(str(e)) from e
+
+    filename = os.path.basename(src_key)
+    input_location = get_env_config().input_location
+    bucket, key = get_bucket_and_key(input_location, tenant_id, filename)
+    s3_service.upload_file(bucket, key, BytesIO(file_bytes), content_type, metadata)
+    logger.info(f"Presigned upload written to input: s3://{bucket}/{key}")
+    return content_type, f"s3://{bucket}/{key}"
+
+
 async def upload_document_for_processing(
     src_file: BinaryIO,
     dest_path: str,
