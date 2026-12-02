@@ -1048,7 +1048,7 @@
           "Documents:Upload"
         ],
         "summary": "Create Presigned Upload Url",
-        "description": "Generate a presigned POST URL for direct S3 upload.\n\nThe returned URL and fields should be used to construct a multipart/form-data\nPOST request to S3. S3 enforces content-type and size limits via the POST policy.",
+        "description": "Generate a presigned POST URL for direct S3 upload.\n\nThe returned URL and fields should be used to construct a multipart/form-data\nPOST request to S3. The file lands in preprocessing under a presigned/ prefix;\nan EventBridge-triggered Lambda converts it if needed and moves it to input\nfor normal processing.",
         "operationId": "create_presigned_upload_url_v1_documents_presigned_url_post",
         "security": [
           {
