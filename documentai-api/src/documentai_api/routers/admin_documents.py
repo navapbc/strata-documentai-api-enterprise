@@ -24,12 +24,13 @@ from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.audit_log import log_event
 from documentai_api.utils.auth import verify_jwt_with_role
+from documentai_api.utils.ddb import assert_uploaded_file_exists
 from documentai_api.utils.document_metadata_table import DocumentMetadataTable
 from documentai_api.utils.jwt_auth import assert_tenant_scope, tenant_scope
 from documentai_api.utils.pagination import decode_cursor, encode_cursor
 from documentai_api.utils.presentation_mask import mask_tenant
 from documentai_api.utils.response_builder import nest_fields
-from documentai_api.utils.s3 import assert_object_exists, get_bucket_and_key
+from documentai_api.utils.s3 import get_bucket_and_key
 
 logger = get_logger(__name__)
 
@@ -327,10 +328,9 @@ async def get_document_preview(
                 detail="Storage not configured",
             )
 
+        assert_uploaded_file_exists(record, input_location)
+
         bucket, object_key = get_bucket_and_key(input_location, tenant_id, file_name)
-
-        assert_object_exists(bucket, object_key)
-
         url = s3_service.generate_presigned_get_url(
             bucket=bucket,
             key=object_key,

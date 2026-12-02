@@ -4,7 +4,6 @@ from typing import Any
 from urllib.parse import quote, unquote_plus
 
 from botocore.exceptions import ClientError
-from fastapi import HTTPException
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import ExtractMethod
@@ -206,26 +205,19 @@ def _lifecycle_prefix(rule: dict[str, Any]) -> str | None:
     return str(rule.get("Prefix", ""))
 
 
-def assert_object_exists(bucket: str, key: str) -> None:
-    """Check that an S3 object exists, raising HTTPException if not.
+def object_exists(bucket: str, key: str) -> bool:
+    """Check that an S3 object exists. Returns True if present, False if not found.
 
-    Raises 404 when the object is missing (NoSuchKey or 404 from head_object),
-    with a lifecycle-aware message if expiration days can be determined.
-    Re-raises ClientError for all other error codes so the caller's outer
+    Re-raises ClientError for non-404 error codes so the caller's outer
     handler can return a 5xx.
     """
     try:
         s3_service.head_object(bucket, key)
+        return True
     except ClientError as e:
         code = e.response.get("Error", {}).get("Code", "")
         if code in ("404", "NoSuchKey"):
-            days = get_lifecycle_expiration_days(bucket, key)
-            detail = (
-                f"Preview file no longer exists - files are purged after {days} days"
-                if days
-                else "Preview file no longer exists"
-            )
-            raise HTTPException(status_code=404, detail=detail) from e
+            return False
         raise
 
 

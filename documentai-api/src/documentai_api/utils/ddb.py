@@ -35,6 +35,40 @@ from documentai_api.utils.extraction_timing import (
 logger = get_logger(__name__)
 
 
+def assert_uploaded_file_exists(record: dict[str, Any], input_location: str) -> None:
+    """Check that the original uploaded file exists in S3, raising HTTPException if not.
+
+    Raises 404 with a lifecycle-aware message if the record's createdAt indicates
+    the file is old enough to have been purged by the bucket's lifecycle policy.
+
+    The key is rebuilt from the record (rather than passed in) so the check always
+    targets the file this record describes; callers build the same key for the presign.
+    """
+    from fastapi import HTTPException
+
+    file_name = record.get(DocumentMetadata.FILE_NAME, "")
+    tenant_id = record.get(DocumentMetadata.TENANT_ID, "")
+    bucket, key = s3_utils.get_bucket_and_key(input_location, tenant_id, file_name)
+
+    if s3_utils.object_exists(bucket, key):
+        return
+
+    detail = "Preview file no longer exists"
+    created_at = record.get(DocumentMetadata.CREATED_AT)
+    days = s3_utils.get_lifecycle_expiration_days(bucket, key)
+    if created_at and days:
+        # createdAt is written as an offset-aware UTC ISO string by upsert_ddb, so the
+        # subtraction is safe; ValueError only covers a malformed value.
+        try:
+            age_days = (datetime.now(UTC) - datetime.fromisoformat(created_at)).days
+            if age_days >= days:
+                detail = f"Preview file no longer exists - files are purged after {days} days"
+        except ValueError:
+            pass
+
+    raise HTTPException(status_code=404, detail=detail)
+
+
 def _calculate_bda_processing_times(object_key: str, completion_time: datetime) -> ProcessingTimes:
     """Calculate BDA processing timing metrics.
 
