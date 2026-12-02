@@ -23,6 +23,7 @@ from documentai_api.utils.form_output import parse_path
 from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.image import PageCache
 from documentai_api.utils.radio_detection import DENSITY_THRESHOLD, read_circle
+from documentai_api.utils.strings import normalize_label
 from documentai_api.utils.textract_response_parser import Entry, TextractResponseParser
 
 logger = get_logger(__name__)
@@ -114,7 +115,7 @@ def _first_word(doc: TextractResponseParser, anchor: Entry) -> Entry | None:
     box search, so the search is anchored on that one word.
     """
     # a label found as a phrase is anchored on its last word, so start from the line's left edge
-    anchor = doc.line_start(anchor)
+    anchor = doc.line_start(anchor, stop_at_boxes=True)
     best: tuple[float, Entry] | None = None
     for word in doc.word_sequence:
         if word.page != anchor.page:
@@ -126,6 +127,13 @@ def _first_word(doc: TextractResponseParser, anchor: Entry) -> Entry | None:
     if best is None or best[0] > _FIRST_WORD_MAX_DISTANCE**2:
         return None
     return best[1]
+
+
+def _starts_label(word: Entry, label: str) -> bool:
+    """Whether `word` is the first word of `label`, or a printed question number before it."""
+    expected = normalize_label(label).split(" ", 1)[0]
+    found = normalize_label(word.value)
+    return found == expected or found.isdigit()
 
 
 def read_checkboxes(
@@ -167,7 +175,7 @@ def read_checkboxes(
             continue
 
         word = _first_word(doc, anchor)
-        if word is None:
+        if word is None or not _starts_label(word, key[0]):
             continue
 
         try:

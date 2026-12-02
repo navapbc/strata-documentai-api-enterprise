@@ -95,3 +95,45 @@ def test_values_is_refused_in_production(monkeypatch):
 
     assert result.exit_code == 1
     assert "refused" in result.output
+
+
+def test_missing_blocks_explains_fillable_pdf(monkeypatch):
+    from types import SimpleNamespace
+
+    class NoSuchKeyError(Exception):
+        pass
+
+    class FakeS3:
+        exceptions = SimpleNamespace(NoSuchKey=NoSuchKeyError)
+
+        def get_object(self, **kwargs):
+            raise NoSuchKeyError
+
+    class FakeSession:
+        def __init__(self, **kwargs):
+            pass
+
+        def client(self, name):
+            return FakeS3() if name == "s3" else object()
+
+    item = {
+        "fileName": {"S": "wh-380-f-6-2020-fillable.pdf"},
+        "bdaOutputS3Uri": {"S": "s3://bucket/processed/t/f.pdf/textract/result.json"},
+    }
+    monkeypatch.setattr(
+        "documentai_api.cli.patch_extraction.get_env_config",
+        lambda: SimpleNamespace(
+            aws_region="us-east-1",
+            document_metadata_table_name="t",
+            document_metadata_job_id_index_name="i",
+        ),
+    )
+    monkeypatch.setattr("documentai_api.cli.patch_extraction.boto3.Session", FakeSession)
+    monkeypatch.setattr(
+        "documentai_api.cli.patch_extraction._get_item_by_job_id", lambda *a, **k: item
+    )
+
+    result = runner.invoke(app, ["some-job"])
+
+    assert result.exit_code == 1
+    assert "fillable PDF" in result.output

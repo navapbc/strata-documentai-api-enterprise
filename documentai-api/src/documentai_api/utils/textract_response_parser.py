@@ -405,11 +405,12 @@ class TextractResponseParser:
         """How far a run's first word is from its last: a tighter run skipped fewer words."""
         return math.hypot(last.left - first.left, last.top - first.top)
 
-    def line_start(self, anchor: Entry) -> Entry:
+    def line_start(self, anchor: Entry, stop_at_boxes: bool = False) -> Entry:
         """`anchor` moved to the left edge of the line of text it ends.
 
         Words are followed leftwards on the same row while they stay close together, so a word in
-        another column of the row is not taken for part of the line.
+        another column of the row is not taken for part of the line. With `stop_at_boxes`, a
+        selection element between two words also ends the walk: it starts the next label.
         """
         unit = anchor.height or self._FALLBACK_TEXT_HEIGHT
         row = sorted(
@@ -425,10 +426,28 @@ class TextractResponseParser:
         )
         left = anchor.left
         for word in row:
-            if left - (word.left + word.width) > self._PHRASE_GAP:
+            right = word.left + word.width
+            if left - right > self._PHRASE_GAP or (
+                stop_at_boxes and self._selection_between(anchor, right, left)
+            ):
                 break
             left = word.left
         return Entry(anchor.value, anchor.page, left, anchor.top, anchor.width, anchor.height)
+
+    def _selection_between(self, anchor: Entry, right: float, left: float) -> bool:
+        """Whether a selection element on `anchor`'s row lies between `right` and `left`.
+
+        A box between two words starts the next label, so a line does not run across it.
+        """
+        unit = anchor.height or self._FALLBACK_TEXT_HEIGHT
+        center = anchor.top + anchor.height / 2
+        return any(
+            e.page == anchor.page
+            and abs((e.top + e.height / 2) - center) <= 0.8 * unit
+            and e.left >= right
+            and e.left + e.width <= left
+            for e in self.selections
+        )
 
     def selection_beside(self, anchor: Entry, side: str = "before") -> Entry | None:
         """The selection element touching `anchor`'s text on `side` ("before" or "after"), same row.

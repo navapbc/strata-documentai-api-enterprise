@@ -587,3 +587,44 @@ def test_a_text_value_is_boxed_by_its_words_not_the_wide_value_block():
 
     assert entry.value_left == pytest.approx(0.20)
     assert entry.value_width == pytest.approx(0.08)
+
+
+def test_nearby_values_record_the_box_of_the_words_they_read():
+    """A date and a multi-word value each get the printed words' box, not a re-search of the page."""
+    from documentai_api.extractors.flatform.collector import Collector
+    from documentai_api.extractors.flatform.labels import match_nearby
+
+    rev = _load_spec(
+        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        '      when: {label: "Date:", description: "Description for Date:", value_placement: after, format: date, page: 1}\n'
+        '      other: {label: "Other:", description: "Description for Other:", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
+    )
+    form = apply_revision(FormDefinition(form_id="x"), rev)
+    doc = TextractResponseParser(
+        _word_blocks(
+            [
+                ("03/01/2026", 0.30, 0.19),
+                ("Driving", 0.12, 0.40),
+                ("to", 0.20, 0.40),
+                ("appointments", 0.25, 0.40),
+            ]
+        )
+    )
+    anchors = {
+        "sec.when": Entry("Date:", 1, 0.05, 0.20, 0.05, 0.01),
+        "sec.other": Entry("Other:", 1, 0.05, 0.40, 0.05, 0.01),
+    }
+    collector = Collector(form)
+
+    match_nearby(form, doc, anchors, collector)
+
+    when = collector.geometry["sec.when"]
+    assert when == pytest.approx(
+        {"left": 0.30, "top": 0.19, "width": 0.05, "height": 0.01, "page": 1}
+    )
+    other = collector.geometry["sec.other"]
+    assert other["left"] == pytest.approx(0.12)
+    assert other["top"] == pytest.approx(0.40)
+    assert other["width"] == pytest.approx(0.18)  # 0.25 + 0.05 - 0.12
+    assert other["height"] == pytest.approx(0.01)
+    assert other["page"] == 1

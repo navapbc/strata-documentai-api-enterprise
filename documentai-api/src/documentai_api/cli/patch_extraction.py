@@ -180,7 +180,16 @@ def main(
     _echo("result", f"s3://{bucket}/{result_key}")
 
     # --- fetch blocks, existing result, and source PDF ---
-    blocks = json.loads(s3.get_object(Bucket=bucket, Key=blocks_key)["Body"].read())
+    try:
+        blocks = json.loads(s3.get_object(Bucket=bucket, Key=blocks_key)["Body"].read())
+    except s3.exceptions.NoSuchKey:
+        typer.echo(
+            f"No Textract blocks at s3://{bucket}/{blocks_key}.\n"
+            "This job was likely extracted from a fillable PDF (AcroForm), which has no "
+            "Textract output, so there is nothing to patch. Use a flat-form job.",
+            err=True,
+        )
+        raise typer.Exit(1) from None
     result_json = json.loads(s3.get_object(Bucket=bucket, Key=result_key)["Body"].read())
 
     file_bytes: bytes | None = None

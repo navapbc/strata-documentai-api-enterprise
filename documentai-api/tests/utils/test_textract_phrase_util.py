@@ -63,3 +63,43 @@ def test_line_start_moves_the_anchor_to_the_left_edge_of_its_line():
     )
     (hit,) = parser.find_phrase("one month?")
     assert parser.line_start(hit).left == 0.06
+
+
+def _selection(left: float, top: float, n: int) -> dict[str, Any]:
+    return {
+        "Id": f"s{n}",
+        "BlockType": "SELECTION_ELEMENT",
+        "SelectionStatus": "NOT_SELECTED",
+        "Page": 1,
+        "Geometry": {"BoundingBox": {"Left": left, "Top": top, "Width": 0.017, "Height": _H}},
+    }
+
+
+def test_line_start_stops_at_a_checkbox_between_labels():
+    """Labels that sit closer than the phrase gap are still separate when a box sits between."""
+    blocks = [
+        _word("Physical", 0.12, 0.10, 0),
+        _word("Care", 0.17, 0.10, 1),
+        _selection(0.26, 0.10, 0),
+        _word("Psychological", 0.29, 0.10, 2),
+        _word("Comfort", 0.385, 0.10, 3),
+        _selection(0.49, 0.10, 1),
+        _word("Other:", 0.52, 0.10, 4),
+    ]
+    parser = TextractResponseParser(blocks)
+    (other,) = [w for w in parser.word_sequence if w.value == "Other:"]
+    (comfort,) = [w for w in parser.word_sequence if w.value == "Comfort"]
+
+    assert parser.line_start(other, stop_at_boxes=True).left == 0.52
+    assert parser.line_start(comfort, stop_at_boxes=True).left == 0.29
+    # a question with boxes inside it still starts at its first word
+    assert parser.line_start(other).left == 0.12
+
+
+def test_starts_label_accepts_the_first_word_or_a_question_number():
+    from documentai_api.extractors.flatform.checkboxes import _starts_label
+    from documentai_api.utils.textract_response_parser import Entry
+
+    assert _starts_label(Entry("Other:", 1, 0.5, 0.1, 0.04, 0.01), "Other")
+    assert _starts_label(Entry("(2)", 1, 0.03, 0.1, 0.02, 0.01), "Employer name")
+    assert not _starts_label(Entry("Physical", 1, 0.12, 0.1, 0.05, 0.01), "Other")

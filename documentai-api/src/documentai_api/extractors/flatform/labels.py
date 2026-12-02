@@ -18,6 +18,7 @@ from documentai_api.extractors.flatform.common import (
 )
 from documentai_api.mappings.forms.types import FormDefinition
 from documentai_api.utils.form_output import parse_path
+from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.normalizers import NORMALIZERS, normalize_value
 from documentai_api.utils.strings import normalize_label
 from documentai_api.utils.textract_response_parser import (
@@ -273,7 +274,17 @@ def match_nearby(
 
         used_words.update((e.page, e.left, e.top) for e in taken)
         collector.store(schema_path, value)
+        collector.store_geometry(schema_path, taken[0].page, _union_box(taken))
         collector.add_nearby_key(p)
+
+
+def _union_box(entries: list[Entry]) -> BoundingBox:
+    """The smallest box covering all `entries`."""
+    left = min(e.left for e in entries)
+    top = min(e.top for e in entries)
+    right = max(e.left + e.width for e in entries)
+    bottom = max(e.top + e.height for e in entries)
+    return BoundingBox(Left=left, Top=top, Width=right - left, Height=bottom - top)
 
 
 def _after_edge(anchor: Entry) -> Entry:
