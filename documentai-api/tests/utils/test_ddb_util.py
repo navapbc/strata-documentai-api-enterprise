@@ -888,3 +888,98 @@ def test_write_extract_method_response_succeeds_on_non_compare_record(ddb_doc_me
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     assert ExtractMethod.TEXTRACT.value in item[DocumentMetadata.API_RESPONSES_BY_METHOD]
+
+
+# === assert_uploaded_file_exists ===
+
+
+def test_assert_uploaded_file_exists_passes_when_object_present(mocker, monkeypatch):
+    monkeypatch.setenv("DOCUMENTAI_INPUT_LOCATION", "s3://input-bucket/input")
+    mocker.patch("documentai_api.utils.s3.s3_service.head_object")
+    record = {
+        "fileName": "file.pdf",
+        "tenantId": "tenant-a",
+        "createdAt": "2020-01-01T00:00:00+00:00",
+    }
+    ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")  # should not raise
+
+
+def test_assert_uploaded_file_exists_raises_404_when_missing(mocker):
+    from botocore.exceptions import ClientError
+    from fastapi import HTTPException
+
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.head_object",
+        side_effect=ClientError(
+            {"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "HeadObject"
+        ),
+    )
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
+        return_value={"Rules": []},
+    )
+    record = {
+        "fileName": "file.pdf",
+        "tenantId": "tenant-a",
+        "createdAt": "2020-01-01T00:00:00+00:00",
+    }
+    with pytest.raises(HTTPException) as exc_info:
+        ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")
+    assert exc_info.value.status_code == 404
+    assert exc_info.value.detail == "Preview file no longer exists"
+
+
+def test_assert_uploaded_file_exists_includes_lifecycle_days_when_old_enough(mocker):
+    from botocore.exceptions import ClientError
+    from fastapi import HTTPException
+
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.head_object",
+        side_effect=ClientError(
+            {"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "HeadObject"
+        ),
+    )
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
+        return_value={
+            "Rules": [
+                {"Status": "Enabled", "Filter": {"Prefix": "input/"}, "Expiration": {"Days": 30}},
+            ]
+        },
+    )
+    record = {
+        "fileName": "file.pdf",
+        "tenantId": "tenant-a",
+        "createdAt": "2020-01-01T00:00:00+00:00",
+    }
+    with pytest.raises(HTTPException) as exc_info:
+        ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")
+    assert "30 days" in exc_info.value.detail
+
+
+def test_assert_uploaded_file_exists_omits_lifecycle_days_when_too_recent(mocker):
+    from botocore.exceptions import ClientError
+    from fastapi import HTTPException
+
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.head_object",
+        side_effect=ClientError(
+            {"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "HeadObject"
+        ),
+    )
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
+        return_value={
+            "Rules": [
+                {"Status": "Enabled", "Filter": {"Prefix": "input/"}, "Expiration": {"Days": 30}},
+            ]
+        },
+    )
+    record = {
+        "fileName": "file.pdf",
+        "tenantId": "tenant-a",
+        "createdAt": "2099-01-01T00:00:00+00:00",
+    }
+    with pytest.raises(HTTPException) as exc_info:
+        ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")
+    assert exc_info.value.detail == "Preview file no longer exists"

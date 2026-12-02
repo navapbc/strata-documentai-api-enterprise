@@ -30,10 +30,10 @@ from documentai_api.routers.documents import upload_document
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.auth import UserContext, get_user_context_with_fallback
+from documentai_api.utils.ddb import assert_uploaded_file_exists
 from documentai_api.utils.document_metadata_table import DocumentMetadataTable
 from documentai_api.utils.pagination import decode_cursor, encode_cursor
 from documentai_api.utils.s3 import (
-    assert_object_exists,
     build_s3_key,
     get_bucket_and_key,
     parse_s3_uri,
@@ -270,10 +270,13 @@ async def get_demo_document_preview(
     if not file_name:
         raise HTTPException(status_code=500, detail="Incomplete document record")
 
-    bucket, object_key = get_bucket_and_key(_get_demo_input_location(), auth.tenant_id, file_name)
+    input_location = _get_demo_input_location()
+    # record tenant == auth.tenant_id (checked above), so this key matches the one
+    # assert_uploaded_file_exists rebuilds from the record.
+    bucket, object_key = get_bucket_and_key(input_location, auth.tenant_id, file_name)
 
     try:
-        assert_object_exists(bucket, object_key)
+        assert_uploaded_file_exists(record, input_location)
     except HTTPException:
         raise
     except Exception as e:

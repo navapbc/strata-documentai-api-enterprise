@@ -265,17 +265,16 @@ def test_lifecycle_caches_rules(mocker):
     mock_fetch.assert_called_once()
 
 
-# === assert_object_exists ===
+# === object_exists ===
 
 
-def test_assert_object_exists_passes_when_object_present(mocker):
+def test_object_exists_returns_true_when_present(mocker):
     mocker.patch("documentai_api.utils.s3.s3_service.head_object")
-    s3_util.assert_object_exists("test-bucket", "input/file.pdf")  # should not raise
+    assert s3_util.object_exists("test-bucket", "input/file.pdf") is True
 
 
-def test_assert_object_exists_raises_404_on_nosuchkey(mocker):
+def test_object_exists_returns_false_on_nosuchkey(mocker):
     from botocore.exceptions import ClientError
-    from fastapi import HTTPException
 
     mocker.patch(
         "documentai_api.utils.s3.s3_service.head_object",
@@ -283,56 +282,20 @@ def test_assert_object_exists_raises_404_on_nosuchkey(mocker):
             {"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "HeadObject"
         ),
     )
-    mocker.patch(
-        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
-        return_value={"Rules": []},
-    )
-    with pytest.raises(HTTPException) as exc_info:
-        s3_util.assert_object_exists("test-bucket", "input/file.pdf")
-    assert exc_info.value.status_code == 404
+    assert s3_util.object_exists("test-bucket", "input/file.pdf") is False
 
 
-def test_assert_object_exists_raises_404_on_404_code(mocker):
+def test_object_exists_returns_false_on_404_code(mocker):
     from botocore.exceptions import ClientError
-    from fastapi import HTTPException
 
     mocker.patch(
         "documentai_api.utils.s3.s3_service.head_object",
         side_effect=ClientError({"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject"),
     )
-    mocker.patch(
-        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
-        return_value={"Rules": []},
-    )
-    with pytest.raises(HTTPException) as exc_info:
-        s3_util.assert_object_exists("test-bucket", "input/file.pdf")
-    assert exc_info.value.status_code == 404
+    assert s3_util.object_exists("test-bucket", "input/file.pdf") is False
 
 
-def test_assert_object_exists_includes_lifecycle_days_in_message(mocker):
-    from botocore.exceptions import ClientError
-    from fastapi import HTTPException
-
-    mocker.patch(
-        "documentai_api.utils.s3.s3_service.head_object",
-        side_effect=ClientError(
-            {"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "HeadObject"
-        ),
-    )
-    mocker.patch(
-        "documentai_api.utils.s3.s3_service.get_bucket_lifecycle_configuration",
-        return_value={
-            "Rules": [
-                {"Status": "Enabled", "Filter": {"Prefix": "input/"}, "Expiration": {"Days": 30}},
-            ]
-        },
-    )
-    with pytest.raises(HTTPException) as exc_info:
-        s3_util.assert_object_exists("test-bucket", "input/file.pdf")
-    assert "30 days" in exc_info.value.detail
-
-
-def test_assert_object_exists_reraises_non_404_client_error(mocker):
+def test_object_exists_reraises_non_404_client_error(mocker):
     from botocore.exceptions import ClientError
 
     mocker.patch(
@@ -340,4 +303,4 @@ def test_assert_object_exists_reraises_non_404_client_error(mocker):
         side_effect=ClientError({"Error": {"Code": "403", "Message": "Forbidden"}}, "HeadObject"),
     )
     with pytest.raises(ClientError):
-        s3_util.assert_object_exists("test-bucket", "input/file.pdf")
+        s3_util.object_exists("test-bucket", "input/file.pdf")
