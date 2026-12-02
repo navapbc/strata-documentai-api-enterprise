@@ -40,6 +40,8 @@ router = APIRouter(dependencies=[Depends(get_user_context_from_api_key)])
 MAX_UPLOAD_SIZE_BYTES = SystemDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES
 MAX_FILENAME_LENGTH = 255
 
+PRESIGNED_PREFIX = "presigned"
+
 
 def _validate_trace_id(trace_id: str | None) -> str:
     """Validate trace_id is a UUID or generate one."""
@@ -70,16 +72,17 @@ async def create_presigned_upload_url(
     """Generate a presigned POST URL for direct S3 upload.
 
     The returned URL and fields should be used to construct a multipart/form-data
-    POST request to S3. S3 enforces content-type and size limits via the POST policy.
+    POST request to S3. The file lands in preprocessing under a presigned/ prefix;
+    an EventBridge-triggered Lambda converts it if needed and moves it to input
+    for normal processing.
     """
-    if content_type not in FileValidation.NO_CONVERSION_NEEDED:
+    content_type = FileValidation.normalize(content_type)
+    if not FileValidation.is_supported(content_type):
         raise HTTPException(
             status_code=400,
             detail=(
-                f"Presigned uploads only support BDA-native formats: "
-                f"{', '.join(FileValidation.NO_CONVERSION_NEEDED)}. "
-                f"For '{content_type}', use the direct upload endpoint (POST /v1/documents) "
-                f"which handles format conversion automatically."
+                f"Unsupported file type '{content_type}'. "
+                f"Must be one of: {', '.join(FileValidation.SUPPORTED_CONTENT_TYPES)}."
             ),
         )
 
@@ -93,22 +96,21 @@ async def create_presigned_upload_url(
     increment_and_check(auth.tenant_id)
     expiry = get_app_config().presigned_url_expiry_seconds
 
-    input_location = get_env_config().documentai_input_location
+    preprocessing_location = get_env_config().documentai_preprocessing_location
 
-    if not input_location:
+    if not preprocessing_location:
         raise HTTPException(status_code=500, detail="Upload location not configured")
 
     try:
-        bucket_name, prefix = parse_s3_uri(input_location)
+        bucket_name, prefix = parse_s3_uri(preprocessing_location)
     except Exception:
         raise HTTPException(status_code=500, detail="Upload location misconfigured") from None
 
     job_id = str(uuid.uuid4())
     unique_file_name = generate_unique_filename(filename, job_id)
     ddb_key = unique_file_name
-    object_key = build_s3_key(prefix, auth.tenant_id, unique_file_name)
+    object_key = build_s3_key(prefix, auth.tenant_id, PRESIGNED_PREFIX, unique_file_name)
 
-    # Sanitize filename for S3 metadata (ASCII-only, 2KB total limit)
     safe_filename = sanitize_for_s3_metadata(filename)
 
     metadata = {
@@ -120,9 +122,6 @@ async def create_presigned_upload_url(
     if category:
         metadata["user-provided-document-category"] = category
 
-    # Generate the presigned POST before writing to DDB.
-    # Signing is local CPU work (no network call), so failure is unlikely -
-    # but if it does fail, we avoid orphaning a PENDING_UPLOAD DDB row.
     try:
         post_data = s3_service.generate_presigned_post(
             bucket=bucket_name,

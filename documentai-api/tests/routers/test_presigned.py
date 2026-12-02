@@ -102,17 +102,28 @@ def test_create_presigned_url_unsupported_content_type(api_client):
     response = api_client.post("/v1/documents/presigned-url", data=data)
 
     assert response.status_code == 400
-    assert "BDA-native formats" in response.json()["detail"]
+    assert "Unsupported file type" in response.json()["detail"]
 
 
-def test_create_presigned_url_convertible_type_rejected(api_client):
-    """Test presigned POST rejects formats that require conversion."""
-    data = {"filename": "photo.heic", "content_type": "image/heic"}
+@pytest.mark.parametrize(
+    "content_type",
+    ["image/heic", "image/heif", "image/webp", "image/bmp", "image/tiff", "image/gif"],
+)
+def test_create_presigned_url_convertible_type_accepted(api_client, mocker, content_type):
+    """Formats that require conversion are now accepted via the presigned path."""
+    mocker.patch("documentai_api.routers.presigned.insert_minimal_ddb_record")
+    mocker.patch(
+        "documentai_api.services.s3.generate_presigned_post",
+        return_value={
+            "url": "https://s3.amazonaws.com/test-bucket",
+            "fields": {"key": "preprocessing/test.heic", "Content-Type": content_type},
+        },
+    )
+
+    data = {"filename": "photo.heic", "content_type": content_type}
     response = api_client.post("/v1/documents/presigned-url", data=data)
 
-    assert response.status_code == 400
-    assert "BDA-native formats" in response.json()["detail"]
-    assert "direct upload endpoint" in response.json()["detail"]
+    assert response.status_code == 200
 
 
 def test_create_presigned_url_missing_filename(api_client):
@@ -144,11 +155,11 @@ def test_create_presigned_url_s3_error(api_client, mocker):
     assert "Failed to generate upload URL" in response.json()["detail"]
 
 
-def test_create_presigned_url_no_input_location(api_client, mocker):
-    """Test presigned POST when input location not configured."""
+def test_create_presigned_url_no_preprocessing_location(api_client, mocker):
+    """Test presigned POST when preprocessing location not configured."""
     mocker.patch(
         "documentai_api.routers.presigned.get_env_config"
-    ).return_value.documentai_input_location = None
+    ).return_value.documentai_preprocessing_location = None
 
     data = {"filename": "test.pdf", "content_type": "application/pdf"}
     response = api_client.post("/v1/documents/presigned-url", data=data)
@@ -180,20 +191,23 @@ def test_create_presigned_url_invalid_trace_id_generates_new(api_client, mocker)
 
 
 def test_create_presigned_url_tenant_in_s3_key(api_client, mocker):
-    """S3 key includes tenant_id for isolation."""
+    """S3 key targets preprocessing bucket under presigned/ prefix with tenant isolation."""
     mocker.patch("documentai_api.routers.presigned.insert_minimal_ddb_record")
     mock_generate = mocker.patch("documentai_api.services.s3.generate_presigned_post")
     mock_generate.return_value = {
         "url": "https://s3.amazonaws.com/test-bucket",
-        "fields": {"key": "input/test.pdf", "Content-Type": "application/pdf"},
+        "fields": {
+            "key": "preprocessing/test-tenant-id/presigned/test.pdf",
+            "Content-Type": "application/pdf",
+        },
     }
 
     data = {"filename": "test.pdf", "content_type": "application/pdf"}
     api_client.post("/v1/documents/presigned-url", data=data)
 
     call_kwargs = mock_generate.call_args.kwargs
-    # Key should contain the tenant_id (from disable_auth fixture: "test-tenant-id")
     assert "test-tenant-id" in call_kwargs["key"]
+    assert "presigned" in call_kwargs["key"]
 
 
 def test_s3_error_does_not_write_ddb(api_client, mocker):
@@ -439,3 +453,41 @@ def test_ai_consent_flag_false_does_not_write_ddb(api_client, mocker):
     api_client.post("/v1/documents/presigned-url", data=data)
 
     mock_insert.assert_not_called()
+
+
+def test_image_jpg_alias_normalized_to_jpeg(api_client, mocker):
+    """image/jpg is normalized to image/jpeg before validation and stored canonically."""
+    mock_insert = mocker.patch("documentai_api.routers.presigned.insert_minimal_ddb_record")
+    mocker.patch(
+        "documentai_api.services.s3.generate_presigned_post",
+        return_value={
+            "url": "https://s3.amazonaws.com/test-bucket",
+            "fields": {"key": "preprocessing/test.jpg", "Content-Type": "image/jpeg"},
+        },
+    )
+
+    data = {"filename": "photo.jpg", "content_type": "image/jpg"}
+    response = api_client.post("/v1/documents/presigned-url", data=data)
+
+    assert response.status_code == 200
+    record = mock_insert.call_args[0][0]
+    assert record.content_type == "image/jpeg"
+
+
+def test_content_type_with_params_normalized(api_client, mocker):
+    """Content-type params (e.g. charset) are stripped before validation."""
+    mock_insert = mocker.patch("documentai_api.routers.presigned.insert_minimal_ddb_record")
+    mocker.patch(
+        "documentai_api.services.s3.generate_presigned_post",
+        return_value={
+            "url": "https://s3.amazonaws.com/test-bucket",
+            "fields": {"key": "preprocessing/test.pdf", "Content-Type": "application/pdf"},
+        },
+    )
+
+    data = {"filename": "test.pdf", "content_type": "application/pdf; charset=utf-8"}
+    response = api_client.post("/v1/documents/presigned-url", data=data)
+
+    assert response.status_code == 200
+    record = mock_insert.call_args[0][0]
+    assert record.content_type == "application/pdf"

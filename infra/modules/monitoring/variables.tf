@@ -136,6 +136,12 @@ variable "ocr_mapping_queue_dlq_name" {
   default     = null
 }
 
+variable "presigned_processor_dlq_name" {
+  type        = string
+  description = "Name of the presigned-processor dead-letter queue to monitor. Null disables its metrics."
+  default     = null
+}
+
 # --- Alarm thresholds ---
 
 variable "queue_max_age_seconds" {

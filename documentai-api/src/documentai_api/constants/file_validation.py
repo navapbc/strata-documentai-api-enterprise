@@ -5,14 +5,14 @@ import filetype  # type: ignore[import-untyped]
 
 
 class FileValidation:
-    # === Office document MIME types ===
+    # Office document MIME types
     PDF_MIME = "application/pdf"
     DOC_MIME = "application/msword"
     DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
-    # === Office container detection ===
+    # Office container detection
     # ZIP local-file-header magic (all OOXML: docx/xlsx/pptx). OLE2/Compound File
     # magic covers legacy .doc/.xls AND ECMA-376-encrypted OOXML.
     ZIP_MAGIC = b"PK\x03\x04"
@@ -33,31 +33,6 @@ class FileValidation:
         "EncryptionInfo".encode("utf-16-le"),
         "EncryptedPackage".encode("utf-16-le"),
     )
-
-    @staticmethod
-    def is_office_container_magic(data: bytes) -> bool:
-        """True if bytes start with a ZIP or OLE2 signature.
-
-        These container formats (OOXML, and legacy/encrypted Office docs) can't be
-        identified from a header alone - the caller must read the full file for
-        detect_ooxml_mime / has_ooxml_encryption_markers to work. Everything else
-        is a simple magic-number format that a header probe resolves.
-        """
-        return data.startswith((FileValidation.ZIP_MAGIC, FileValidation.OLE2_MAGIC))
-
-    @staticmethod
-    def detect_ooxml_mime(member_names: Iterable[str]) -> str | None:
-        """Map an OOXML archive's member names to its MIME type, or None if not OOXML."""
-        names = list(member_names)
-        for prefix, mime in FileValidation.OOXML_MEMBER_MIME:
-            if any(name.startswith(prefix) for name in names):
-                return mime
-        return None
-
-    @staticmethod
-    def has_ooxml_encryption_markers(data: bytes) -> bool:
-        """True if bytes carry the OLE2 streams of an ECMA-376-encrypted OOXML package."""
-        return all(marker in data for marker in FileValidation.OOXML_ENCRYPTION_MARKERS)
 
     NO_CONVERSION_NEEDED = (
         PDF_MIME,
@@ -91,13 +66,47 @@ class FileValidation:
 
     ODT_CONTENT_TYPES = ("application/vnd.oasis.opendocument.text",)
 
+    _ALIASES: ClassVar[dict[str, str]] = {
+        "image/jpg": "image/jpeg",
+    }
+
+    @staticmethod
+    def is_office_container_magic(data: bytes) -> bool:
+        """True if bytes start with a ZIP or OLE2 signature.
+
+        These container formats (OOXML, and legacy/encrypted Office docs) can't be
+        identified from a header alone - the caller must read the full file for
+        detect_ooxml_mime / has_ooxml_encryption_markers to work. Everything else
+        is a simple magic-number format that a header probe resolves.
+        """
+        return data.startswith((FileValidation.ZIP_MAGIC, FileValidation.OLE2_MAGIC))
+
+    @staticmethod
+    def detect_ooxml_mime(member_names: Iterable[str]) -> str | None:
+        """Map an OOXML archive's member names to its MIME type, or None if not OOXML."""
+        names = list(member_names)
+        for prefix, mime in FileValidation.OOXML_MEMBER_MIME:
+            if any(name.startswith(prefix) for name in names):
+                return mime
+        return None
+
+    @staticmethod
+    def has_ooxml_encryption_markers(data: bytes) -> bool:
+        """True if bytes carry the OLE2 streams of an ECMA-376-encrypted OOXML package."""
+        return all(marker in data for marker in FileValidation.OOXML_ENCRYPTION_MARKERS)
+
     @staticmethod
     def is_pdf(data: bytes) -> bool:
         return data[:4] == b"%PDF"
 
     @staticmethod
+    def normalize(content_type: str) -> str:
+        ct = content_type.lower().split(";")[0].strip()
+        return FileValidation._ALIASES.get(ct, ct)
+
+    @staticmethod
     def is_pdf_content_type(content_type: str) -> bool:
-        return content_type == FileValidation.PDF_MIME
+        return FileValidation.normalize(content_type) == FileValidation.PDF_MIME
 
     @staticmethod
     def is_image(data: bytes) -> bool:
@@ -110,15 +119,15 @@ class FileValidation:
 
     @staticmethod
     def is_supported(content_type: str) -> bool:
-        return content_type in FileValidation.SUPPORTED_CONTENT_TYPES
+        return FileValidation.normalize(content_type) in FileValidation.SUPPORTED_CONTENT_TYPES
 
     @staticmethod
     def needs_conversion(content_type: str) -> bool:
-        return content_type in FileValidation.REQUIRES_CONVERSION
+        return FileValidation.normalize(content_type) in FileValidation.REQUIRES_CONVERSION
 
     @staticmethod
     def is_odt(content_type: str) -> bool:
-        return content_type in FileValidation.ODT_CONTENT_TYPES
+        return FileValidation.normalize(content_type) in FileValidation.ODT_CONTENT_TYPES
 
     CONTENT_TYPE_TO_EXT: ClassVar[dict[str, str]] = {
         PDF_MIME: "pdf",
@@ -137,8 +146,9 @@ class FileValidation:
 
     @staticmethod
     def get_extension(content_type: str, unknown: str = "bin") -> str:
-        ct = content_type.lower().split(";")[0].strip()
-        return FileValidation.CONTENT_TYPE_TO_EXT.get(ct, unknown)
+        return FileValidation.CONTENT_TYPE_TO_EXT.get(
+            FileValidation.normalize(content_type), unknown
+        )
 
 
 class TextractConfig:

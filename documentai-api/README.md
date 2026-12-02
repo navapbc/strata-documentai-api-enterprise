@@ -39,16 +39,19 @@ For the DynamoDB table structure behind the pipeline, see [data-model.md](../doc
 - **Cognito JWT auth** - Admin endpoints secured with Cognito User Pool tokens
 - **Metrics pipeline** - SQS → Lambda → S3 Parquet → Glue with partition projection
 - **Audit logging** - All admin actions recorded
-- **Multi-format** - PDF, JPEG, PNG, TIFF support
+- **Multi-format** - PDF, JPEG, PNG, TIFF support; HEIC, WebP and other non-native formats are auto-converted
 - **Async upload** - Upload returns a job ID immediately; poll `GET /v1/documents/{job_id}` for the result
 
 ## File Requirements
 
 | Format | Max Size |
 |--------|----------|
-| PDF | 500 MB |
-| JPEG, PNG, TIFF | 5 MB |
+| PDF, DOC, DOCX | 500 MB |
+| JPEG, PNG | 500 MB |
+| TIFF, HEIC, HEIF, WebP, BMP, GIF | 500 MB |
 
+- TIFF, HEIC, HEIF, WebP, BMP, and GIF are automatically converted to PNG before processing
+- Images over 5 MB are optimized before extraction; a file still too large afterwards is rejected
 - PDFs > 5 pages are trimmed to first 5 (set by `SystemDefaults.MAX_PAGES_PER_DOCUMENT` in `documentai_api/constants/defaults.py`)
 - Documents must not be password-protected
 - Minimum 50 characters of text content
