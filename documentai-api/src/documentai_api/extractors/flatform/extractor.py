@@ -27,6 +27,8 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from opentelemetry import trace
+
 from documentai_api.dtos.extraction import ExtractionResult
 from documentai_api.extractors.flatform.checkboxes import (
     match_checkboxes,
@@ -58,6 +60,8 @@ from documentai_api.utils.form_output import (
 )
 from documentai_api.utils.image import PageCache
 from documentai_api.utils.textract_response_parser import Entry, TextractResponseParser
+
+tracer = trace.get_tracer(__name__)
 
 
 def _build_result(
@@ -137,19 +141,31 @@ def match_form_output(
 
     `file_bytes` (the source PDF) is only needed to read radio circles by pixel density.
     """
-    doc = TextractResponseParser(textract_blocks, file_bytes)
-    collector = Collector(form)
-    page_cache = PageCache(file_bytes) if file_bytes is not None else None
+    with tracer.start_as_current_span("form.parse_textract"):
+        doc = TextractResponseParser(textract_blocks, file_bytes)
+        collector = Collector(form)
+        page_cache = PageCache(file_bytes) if file_bytes is not None else None
 
-    question_anchors = yes_no_anchors(form, doc)
-    anchors = match_kv_labels(form, doc, collector, question_anchors)
-    match_nearby_labels(form, doc, anchors, collector)
-    match_tables(form, doc, collector)
-    match_table_groups(form, doc, collector)
-    match_nested_table_groups(form, doc, collector)
-    match_named_rows(form, doc, collector)
-    match_yes_no(form, doc, collector, question_anchors)
-    match_radios(form, doc, anchors, collector, page_cache)
-    match_checkboxes(form, doc, anchors, collector, page_cache)
+    with tracer.start_as_current_span("form.match_yes_no_anchors"):
+        question_anchors = yes_no_anchors(form, doc)
+    with tracer.start_as_current_span("form.match_kv_labels"):
+        anchors = match_kv_labels(form, doc, collector, question_anchors)
+    with tracer.start_as_current_span("form.match_nearby_labels"):
+        match_nearby_labels(form, doc, anchors, collector)
+    with tracer.start_as_current_span("form.match_tables"):
+        match_tables(form, doc, collector)
+    with tracer.start_as_current_span("form.match_table_groups"):
+        match_table_groups(form, doc, collector)
+    with tracer.start_as_current_span("form.match_nested_table_groups"):
+        match_nested_table_groups(form, doc, collector)
+    with tracer.start_as_current_span("form.match_named_rows"):
+        match_named_rows(form, doc, collector)
+    with tracer.start_as_current_span("form.match_yes_no"):
+        match_yes_no(form, doc, collector, question_anchors)
+    with tracer.start_as_current_span("form.match_radios"):
+        match_radios(form, doc, anchors, collector, page_cache)
+    with tracer.start_as_current_span("form.match_checkboxes"):
+        match_checkboxes(form, doc, anchors, collector, page_cache)
 
-    return _build_result(form, collector, started_at, anchors, doc)
+    with tracer.start_as_current_span("form.build_result"):
+        return _build_result(form, collector, started_at, anchors, doc)

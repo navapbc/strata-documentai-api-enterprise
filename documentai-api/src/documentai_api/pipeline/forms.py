@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from opentelemetry import trace
+
 from documentai_api.classifiers.document_classification import classify_extraction_result
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import ExtractMethod
@@ -23,6 +25,7 @@ from documentai_api.services.textract import start_document_analysis
 from documentai_api.utils.ddb import get_ddb_record, set_extract_method
 
 logger = get_logger(__name__)
+tracer = trace.get_tracer(__name__)
 
 
 def run_standard_form_pipeline(
@@ -92,7 +95,8 @@ def run_standard_form_result_pipeline(
     """Called by the result-processor Lambda once Textract output is available."""
     started_at = datetime.now(UTC)
 
-    rev = match_revision(form, page_lines)
+    with tracer.start_as_current_span("form.match_revision"):
+        rev = match_revision(form, page_lines)
     if rev is None:
         sample = ""
         if page_lines:
@@ -100,19 +104,22 @@ def run_standard_form_result_pipeline(
             sample = f"; searched (page 1): first={first[:SEARCH_LINES]!r} last={first[-SEARCH_LINES:]!r}"
         raise ValueError(f"No {form.form_id!r} revision matched for {ddb_key}{sample}")
 
-    result = match_form_output(
-        apply_revision(form, rev), textract_blocks, started_at, file_bytes=file_bytes
-    )
+    with tracer.start_as_current_span("form.match_form_output"):
+        result = match_form_output(
+            apply_revision(form, rev), textract_blocks, started_at, file_bytes=file_bytes
+        )
 
-    processor_result = process_form_result(
-        ddb_key, result, tenant_id, batch_id, result_processor_started_at
-    )
-    classify_extraction_result(
-        ddb_key=ddb_key,
-        result=result,
-        output_uri=processor_result.output_uri,
-        tenant_id=tenant_id,
-        batch_id=batch_id,
-        extraction_method=ExtractMethod.TEXTRACT,
-        result_processor_started_at=result_processor_started_at,
-    )
+    with tracer.start_as_current_span("form.process_result"):
+        processor_result = process_form_result(
+            ddb_key, result, tenant_id, batch_id, result_processor_started_at
+        )
+    with tracer.start_as_current_span("form.classify"):
+        classify_extraction_result(
+            ddb_key=ddb_key,
+            result=result,
+            output_uri=processor_result.output_uri,
+            tenant_id=tenant_id,
+            batch_id=batch_id,
+            extraction_method=ExtractMethod.TEXTRACT,
+            result_processor_started_at=result_processor_started_at,
+        )

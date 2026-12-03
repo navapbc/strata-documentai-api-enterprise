@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from datetime import datetime
+from functools import lru_cache
 
 
 def _digits(value: str, length: int) -> str | None:
@@ -29,8 +30,17 @@ def normalize_phone(value: str) -> str | None:
     return digits if len(digits) == 10 else None
 
 
+# longest accepted format is "%m/%d/%Y" (10 characters)
+_MAX_DATE_LENGTH = 10
+
+
+@lru_cache(maxsize=4096)
 def normalize_date(value: str) -> str | None:
+    """Cached: nearby-label matching tests every word on the page against this, once per field."""
     text = re.sub(r"\s+", "", value)
+    # most words aren't dates; skip the four strptime attempts (each failure raises)
+    if len(text) > _MAX_DATE_LENGTH or not any(c.isdigit() for c in text):
+        return None
     for fmt in ("%m/%d/%Y", "%m-%d-%Y", "%Y-%m-%d", "%m/%d/%y"):
         try:
             return datetime.strptime(text, fmt).date().isoformat()

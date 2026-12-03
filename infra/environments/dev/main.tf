@@ -962,7 +962,11 @@ locals {
     "form-result-processor" = {
       command     = ["documentai_api.jobs.form_result_processor.handler.handler"]
       description = "Maps Textract output for standard forms to fields and classifies the result"
-      memory_size = 1024
+      # 4 GB: radio/checkbox pixel reads render pages at 300 DPI and scan for circles, which
+      # is CPU-bound. tested a sample WH-380-E document with 12 radio groups 
+      # (27 option circles on the scan fixture); with a 1024 MB (~0.6 vCPU) deployed
+      # Lambda, the match_radios application logic check took ~6.9s vs ~1s locally.
+      memory_size = 4096
     }
     "ocr-mapping-processor" = {
       command     = ["documentai_api.jobs.ocr_mapping_processor.handler.handler"]

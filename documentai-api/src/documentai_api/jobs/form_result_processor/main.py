@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from opentelemetry import trace
+
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import ExtractMethod
 from documentai_api.forms.spec.registry import get_form_definition
@@ -18,6 +20,7 @@ from documentai_api.utils.ddb import get_ddb_record
 from documentai_api.utils.s3 import get_bucket_and_key, write_extraction_output
 
 logger = get_logger(__name__)
+tracer = trace.get_tracer(__name__)
 
 
 def _get_page_lines(blocks: list[dict[str, Any]]) -> list[list[str]]:
@@ -63,7 +66,8 @@ def main(
         )
         return
 
-    blocks = get_document_analysis_blocks(job_id)
+    with tracer.start_as_current_span("form.fetch_textract_blocks"):
+        blocks = get_document_analysis_blocks(job_id)
     if not blocks:
         logger.error(f"No Textract blocks for job {job_id} ({ddb_key})")
         return
@@ -81,7 +85,8 @@ def main(
     except Exception as e:
         logger.warning(f"Could not write raw Textract blocks: {e}")
 
-    page_lines = _get_page_lines(blocks)
+    with tracer.start_as_current_span("form.page_lines"):
+        page_lines = _get_page_lines(blocks)
 
     file_bytes: bytes | None = None
     try:
