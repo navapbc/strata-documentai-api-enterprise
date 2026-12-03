@@ -7,6 +7,7 @@ from documentai_api.constants.api import V1JobStatus
 from documentai_api.constants.processing import ExtractMethod, ProcessStatus
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.extraction import ExtractionResult
+from documentai_api.forms.spec.registry import get_field_type as get_form_field_type
 from documentai_api.logging import get_logger
 from documentai_api.readers.extraction import read_output
 from documentai_api.schemas.document_metadata import DocumentMetadata
@@ -115,8 +116,11 @@ def _build_field_map(
             if include_bounding_box and field_name in field_geometry:
                 geo_data = field_geometry[field_name]
                 entry["geometry"] = geo_data["geometry"]
-                if geo_data.get("type"):
-                    entry["fieldType"] = geo_data["type"]
+                field_type = geo_data.get("type") or (
+                    get_form_field_type(document_type, field_name) if document_type else None
+                )
+                if field_type:
+                    entry["fieldType"] = field_type
 
             fields[field_name] = entry
 

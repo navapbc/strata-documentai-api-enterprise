@@ -655,6 +655,38 @@ def test_build_field_map_includes_geometry_when_requested():
     assert result["name"]["fieldType"] == "string"
 
 
+def test_build_field_map_derives_field_type_from_form_spec():
+    geo = {"geometry": [{"boundingBox": {"top": 0.1}}]}
+    names = [
+        "section_i_employer.employee_first_name",
+        "section_i_employer.date_certification_requested",
+    ]
+    result = api_response_util._build_field_map(
+        field_confidence_map_list=[{n: 0.9} for n in names],
+        field_values={n: "x" for n in names},
+        field_geometry={n: geo for n in names},
+        include_extracted_data=True,
+        include_bounding_box=True,
+        document_type="wh-380-f",
+    )
+    assert result[names[0]]["fieldType"] == "string"
+    assert result[names[1]]["fieldType"] == "date"
+
+
+def test_build_field_map_geometry_type_wins_over_form_spec():
+    name = "section_i_employer.date_certification_requested"
+    geo = {"geometry": [{"boundingBox": {"top": 0.1}}], "type": "number"}
+    result = api_response_util._build_field_map(
+        field_confidence_map_list=[{name: 0.9}],
+        field_values={name: "x"},
+        field_geometry={name: geo},
+        include_extracted_data=True,
+        include_bounding_box=True,
+        document_type="wh-380-f",
+    )
+    assert result[name]["fieldType"] == "number"
+
+
 def test_build_field_map_omits_geometry_when_not_requested():
     geo = {"geometry": [{"boundingBox": {"top": 0.1}}], "type": "string"}
     result = api_response_util._build_field_map(

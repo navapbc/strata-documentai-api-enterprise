@@ -15,6 +15,7 @@ from documentai_api.forms.spec.types import (
     FieldMappings,
     FormDefinition,
     RevisionDefinition,
+    SpecField,
 )
 from documentai_api.logging import get_logger
 
@@ -89,6 +90,35 @@ def _display_names() -> dict[str, dict[str, str]]:
             for path, name in by_path.items():
                 names.setdefault(form.form_id.lower(), {}).setdefault(path, name)
     return names
+
+
+_FORMAT_FIELD_TYPES = {"date": "date", "money": "currency"}
+
+
+def _field_type(spec_field: SpecField) -> str:
+    """The API field type (the viewer's palette key) for a spec field."""
+    if spec_field.type in ("checkbox", "radio"):
+        return "boolean"
+    return _FORMAT_FIELD_TYPES.get(spec_field.format or "", "string")
+
+
+@lru_cache(maxsize=1)
+def _field_types() -> dict[str, dict[str, str]]:
+    """{document type or form id: {field path: API field type}} for every production form."""
+    types: dict[str, dict[str, str]] = {}
+    for form in get_registry().values():
+        for rev in form.revisions:
+            key = rev.document_type or f"{form.form_id} {rev.revision}"
+            by_path = {m.path.lower(): _field_type(m) for m in rev.fields}
+            types[key.lower()] = by_path
+            for path, ftype in by_path.items():
+                types.setdefault(form.form_id.lower(), {}).setdefault(path, ftype)
+    return types
+
+
+def get_field_type(document_type: str, field_path: str) -> str | None:
+    """The API field type of a standard-form field (boolean, date, currency, string), if known."""
+    return _field_types().get(document_type.lower(), {}).get(field_path.lower())
 
 
 @lru_cache(maxsize=1)

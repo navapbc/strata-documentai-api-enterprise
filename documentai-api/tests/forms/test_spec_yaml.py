@@ -249,3 +249,18 @@ def test_form_fields_get_spec_display_names():
     # a job records the form id as its document class
     assert get_field_label("wh-380-f", path) == "Employee first name"
     assert get_section_label("wh-380-f", path) == "Section I: Employer"
+
+
+def test_get_field_type_maps_input_and_format():
+    from documentai_api.forms.spec.registry import get_field_type, get_registry
+
+    rev = get_registry()["wh-380-f"].revisions[0]
+    by_path = {f.path: f for f in rev.fields}
+    checkbox = next(p for p, f in by_path.items() if f.type in ("checkbox", "radio"))
+    date = next(p for p, f in by_path.items() if f.format == "date")
+    text = next(p for p, f in by_path.items() if f.type == "text" and not f.format)
+    assert get_field_type("wh-380-f", checkbox) == "boolean"
+    assert get_field_type("wh-380-f", date) == "date"
+    assert get_field_type("wh-380-f", text) == "string"
+    assert get_field_type("wh-380-f", "nope") is None
+    assert get_field_type("some-blueprint", date) is None
