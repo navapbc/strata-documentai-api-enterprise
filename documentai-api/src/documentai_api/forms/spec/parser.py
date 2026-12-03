@@ -42,6 +42,7 @@ _CONTAINER_KEYS = {
     "validated",
     "type",
     "label",
+    "display_name",
     "repeat",
     "pages",
     "row_numbers",
@@ -144,6 +145,7 @@ class _Walker:
         self.reader = reader
         self.out: dict[str, Any] = {}
         self.table_counts: dict[str, int] = {}
+        self.section_names: dict[str, str] = {}
 
     def field_entry(self, name: str, value: Any, where: str, line: int) -> Any:
         """A field's inline table, with labels checked."""
@@ -216,6 +218,16 @@ class _Walker:
             )
         if "label" in node:
             reader.label(node["label"], node.key_lines["label"], where)
+
+        if len(prefix) == 1:
+            name = node.get("display_name")
+            if not isinstance(name, Text) or not name.strip():
+                raise reader.fail(node.line, f"{where}: a section needs a display_name")
+            self.section_names[prefix[0]] = str(name)
+        elif "display_name" in node:
+            raise reader.fail(
+                node.key_lines["display_name"], f"{where}: display_name belongs on a section"
+            )
 
         if "repeat" in node:
             if not (len(prefix) == 2 or (len(prefix) == 3 and in_repeat)) or not isinstance(
@@ -323,4 +335,5 @@ def load_spec_parser(text: str, spec_name: str) -> tuple[dict[str, Any], dict[st
             )
         walker.container([section_id], node, {}, section_id)
 
+    meta["_section_display_names"] = walker.section_names
     return meta, {"meta": meta, **walker.out}

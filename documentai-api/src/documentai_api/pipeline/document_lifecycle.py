@@ -18,8 +18,8 @@ from documentai_api.constants.processing import ProcessStatus
 from documentai_api.dtos.classification import PreclassificationMatchResult
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
 from documentai_api.dtos.processing import InternalApiResponse, PreExtractionResult
+from documentai_api.forms.spec.registry import get_form_definition
 from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.registry import get_form_definition
 from documentai_api.models.document_record import DocumentRecord
 from documentai_api.schemas.tenants import TenantRecord
 from documentai_api.services import cloudwatch as cloudwatch_service

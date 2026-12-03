@@ -15,7 +15,7 @@ from typing import TypeVar
 from documentai_api.constants.forms import NO_CHECKBOX, YES_CHECKBOX
 from documentai_api.extractors.flatform.collector import Collector
 from documentai_api.extractors.flatform.common import normalize_field_value
-from documentai_api.mappings.forms.types import FormDefinition
+from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.utils.form_output import Levels, parse_path
 from documentai_api.utils.strings import normalize_label
 from documentai_api.utils.textract_response_parser import TableData, TextractResponseParser

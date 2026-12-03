@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from documentai_api.extractors.flatform.collector import Collector
 from documentai_api.extractors.flatform.common import normalize_field_value
+from documentai_api.forms.spec.types import FormDefinition, RadioField
 from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.types import FormDefinition, RadioField
 from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.image import PageCache
 from documentai_api.utils.radio_detection import get_checked, read_circle

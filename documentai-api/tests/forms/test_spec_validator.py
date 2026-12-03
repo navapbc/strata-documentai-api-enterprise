@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from documentai_api.mappings.forms.spec_validator import (
+from documentai_api.forms.spec.validator import (
     validate_metadata,
     validate_row_keys,
 )

@@ -1,7 +1,7 @@
 """Tests for the form_result_processor job (jobs/form_result_processor/main.py).
 
 Full end-to-end tests live in tests/e2e/test_e2e_standard_form.py.
-Spec expansion tests live in tests/mappings/test_spec_loader.py.
+Spec expansion tests live in tests/forms/test_spec_loader.py.
 Extractor unit tests live in tests/extractors/test_flatform_extractor.py.
 
     uv run pytest tests/jobs/test_standard_form_job.py -v

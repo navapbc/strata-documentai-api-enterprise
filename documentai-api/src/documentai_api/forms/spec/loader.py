@@ -12,15 +12,10 @@ from typing import Any
 from documentai_api.constants.forms import (
     YES_CHECKBOX,
 )
-from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.footer import build_footer_pattern
-from documentai_api.mappings.forms.spec_expander import expand_spec
-from documentai_api.mappings.forms.spec_parser import load_spec_parser
-from documentai_api.mappings.forms.spec_validator import (
-    validate_metadata,
-    validate_row_keys,
-)
-from documentai_api.mappings.forms.types import (
+from documentai_api.forms.spec.expander import expand_spec
+from documentai_api.forms.spec.footer import build_footer_pattern
+from documentai_api.forms.spec.parser import load_spec_parser
+from documentai_api.forms.spec.types import (
     CIRCLE_POSITIONS,
     OPTIONS_PLACEMENTS,
     VALUE_PLACEMENTS,
@@ -31,6 +26,11 @@ from documentai_api.mappings.forms.types import (
     SpecField,
     SpecMetadata,
 )
+from documentai_api.forms.spec.validator import (
+    validate_metadata,
+    validate_row_keys,
+)
+from documentai_api.logging import get_logger
 from documentai_api.utils.form_output import ParsedPath, parse_path
 
 logger = get_logger(__name__)
@@ -178,6 +178,7 @@ def _build_field_mapping(
         path=schema_path,
         label=entry.get("label", ""),
         description=entry.get("description", ""),
+        display_name=entry.get("display_name", ""),
         group_label=entry.get("group_label", ""),
         page=entry.get("page"),
         type=entry.get("type", "text"),
@@ -270,6 +271,7 @@ def load_revision(path: Path) -> tuple[SpecMetadata, RevisionDefinition]:
 
     spec_metadata = validate_metadata(spec_name, raw.get("meta", {}))
     revision = _build_revision(spec_metadata)
+    revision.section_display_names = dict(raw["meta"].get("_section_display_names", {}))
     defaults = {
         "options_placement": spec_metadata.options_placement,
         "circle_position": spec_metadata.circle_position,
@@ -291,6 +293,8 @@ def load_revision(path: Path) -> tuple[SpecMetadata, RevisionDefinition]:
         mapping = _build_field_mapping(schema_path, entry, defaults)
         if not mapping.description:
             raise ValueError(f"{spec_name}: {schema_path}: missing required 'description'")
+        if not mapping.display_name:
+            raise ValueError(f"{spec_name}: {schema_path}: missing required 'display_name'")
         revision.fields.append(mapping)
         _register_acroform(revision, mapping, schema_path)
         _register_options(spec_name, revision, mapping, schema_path)

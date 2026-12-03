@@ -7,10 +7,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 from documentai_api.dtos.extraction import ExtractionResult
+from documentai_api.forms.spec.registry import apply_revision
+from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.registry import apply_revision
-from documentai_api.mappings.forms.types import FormDefinition
-from documentai_api.utils.acro import decode_acroform_value, read_acroform_fields
+from documentai_api.utils.acro import (
+    WidgetBox,
+    decode_acroform_value,
+    read_acroform_fields,
+    read_widget_boxes,
+)
 from documentai_api.utils.extraction_timing import get_elapsed_time_seconds
 from documentai_api.utils.form_output import (
     InvalidKey,
@@ -25,10 +30,24 @@ from documentai_api.utils.normalizers import normalize_value
 logger = get_logger(__name__)
 
 
+def _pick_box(boxes: list[WidgetBox], field_obj: Any) -> WidgetBox | None:
+    """The widget a field's value sits in: for a radio group, the one whose state is selected."""
+    if len(boxes) == 1:
+        return boxes[0]
+
+    selected = str(getattr(field_obj, "value", "") or "").lstrip("/")
+    for box in boxes:
+        if selected and selected in box.states:
+            return box
+    # a text field repeated on several pages has no selected widget: its first one stands for it
+    return boxes[0] if all(not box.states for box in boxes) else None
+
+
 def _build_acroform_result(
     form: FormDefinition,
     acroform_fields: dict[str, Any],
     started_at: datetime,
+    widget_boxes: dict[str, list[WidgetBox]] | None = None,
 ) -> ExtractionResult:
     """Map AcroForm fields to output using the direct acroform_fields mapping.
 
@@ -38,6 +57,7 @@ def _build_acroform_result(
     """
     raw: dict[str, dict[Levels, dict[str, str]]] = {}
     invalid: set[InvalidKey] = set()
+    geometry: dict[str, dict[str, float | int]] = {}
 
     for pdf_name, schema_path in form.acroform_fields.items():
         field_obj = acroform_fields.get(pdf_name)
@@ -64,9 +84,26 @@ def _build_acroform_result(
 
         raw_store(raw, invalid, p, value, fmt_valid)
 
+        box = _pick_box(widget_boxes.get(pdf_name, []), field_obj) if widget_boxes else None
+        if box is not None:
+            geometry[schema_path] = {
+                "left": box.left,
+                "top": box.top,
+                "width": box.width,
+                "height": box.height,
+                "page": box.page,
+            }
+
     sections, fields_flat = collapse_raw(raw, {}, form.repeating_tables)
     completed_at = datetime.now(UTC)
-    body = json.dumps({"source": "acroform", "form": form.form_id, "sections": sections}).encode()
+    body = json.dumps(
+        {
+            "source": "acroform",
+            "form": form.form_id,
+            "sections": sections,
+            "geometry": {k: box for k, box in geometry.items() if k in fields_flat},
+        }
+    ).encode()
 
     return ExtractionResult(
         document_type=form.form_id,
@@ -110,4 +147,4 @@ def extract_acroform(
     if not fields:
         return None
     resolved = _resolve_acroform_revision(form, fields)
-    return _build_acroform_result(resolved, fields, started_at)
+    return _build_acroform_result(resolved, fields, started_at, read_widget_boxes(file_bytes))

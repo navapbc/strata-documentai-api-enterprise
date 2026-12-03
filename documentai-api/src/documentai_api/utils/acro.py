@@ -70,6 +70,109 @@ class AcroItem:
     )  # (on_state, rect, option_label)
 
 
+@dataclass
+class WidgetBox:
+    """Where one form widget sits on its page, as fractions of the displayed page."""
+
+    page: int  # 1-based
+    left: float
+    top: float
+    width: float
+    height: float
+    states: tuple[str, ...] = ()  # appearance names of its "on" states, without the slash
+
+
+def to_page_fractions(
+    rect: tuple[float, float, float, float],
+    crop: tuple[float, float, float, float],
+    rotation: int,
+) -> tuple[float, float, float, float] | None:
+    """Convert a PDF rectangle to (left, top, width, height) fractions of the displayed page.
+
+    `rect` and `crop` are (x0, y0, x1, y1) in PDF points with a bottom-left origin; `rotation` is
+    the page's /Rotate. The displayed page is the crop box turned clockwise by `rotation`, and the
+    result has a top-left origin like the page images the other extractors read. None if the crop
+    box is empty.
+    """
+    cx0, cy0, cx1, cy1 = crop
+    width, height = cx1 - cx0, cy1 - cy0
+    if width <= 0 or height <= 0:
+        return None
+
+    turns = (rotation // 90) % 4
+    xs = sorted((rect[0] - cx0, rect[2] - cx0))
+    ys = sorted((rect[1] - cy0, rect[3] - cy0))
+    # (u, v) is a point's offset from the crop box's bottom-left corner
+    corners = [(u, v) for u in xs for v in ys]
+    if turns == 0:
+        shown, page_w, page_h = [(u, height - v) for u, v in corners], width, height
+    elif turns == 1:
+        shown, page_w, page_h = [(v, u) for u, v in corners], height, width
+    elif turns == 2:
+        shown, page_w, page_h = [(width - u, v) for u, v in corners], width, height
+    else:
+        shown, page_w, page_h = [(height - v, width - u) for u, v in corners], height, width
+
+    left = min(x for x, _ in shown)
+    top = min(y for _, y in shown)
+    right = max(x for x, _ in shown)
+    bottom = max(y for _, y in shown)
+    return left / page_w, top / page_h, (right - left) / page_w, (bottom - top) / page_h
+
+
+def read_widget_boxes(file_bytes: bytes) -> dict[str, list[WidgetBox]]:
+    """Return {field name: its widgets' boxes}, in page order, for a fillable PDF.
+
+    A radio group is listed under its own name and its options each carry their on-state, so the
+    box of the selected option can be picked by its state. Empty when the PDF cannot be read.
+    """
+    try:
+        reader = PdfReader(io.BytesIO(file_bytes))
+        boxes: dict[str, list[WidgetBox]] = {}
+        for page_idx, page in enumerate(reader.pages):
+            crop_box = page.cropbox
+            crop = (
+                float(crop_box.left),
+                float(crop_box.bottom),
+                float(crop_box.right),
+                float(crop_box.top),
+            )
+            rotation = int(page.rotation) % 360
+            for annot in page.get(_ANNOTS, []):
+                obj = annot.get_object()
+                if obj.get(_SUBTYPE) != _SUBTYPE_WIDGET or obj.get(_RECT) is None:
+                    continue
+
+                fractions = to_page_fractions(
+                    tuple(float(v) for v in obj[_RECT]),  # type: ignore[arg-type]
+                    crop,
+                    rotation,
+                )
+                if fractions is None:
+                    continue
+
+                appearance = obj.get(_APPEARANCE)
+                normal = appearance.get(_APPEARANCE_NORMAL) if appearance is not None else None
+                states = (
+                    tuple(str(k).lstrip("/") for k in normal.keys() if str(k) != "/Off")  # noqa: SIM118
+                    if normal is not None and hasattr(normal, "keys")
+                    else ()
+                )
+                box = WidgetBox(page_idx + 1, *fractions, states=states)
+                names = {_full_name(obj)}
+                parent = obj.get(_PARENT)
+                if parent is not None and obj.get(_PARTIAL_NAME):
+                    # a radio option has its own name under the group's
+                    names.add(_full_name(parent.get_object()))
+                for name in names:
+                    if name:
+                        boxes.setdefault(name, []).append(box)
+        return boxes
+    except Exception as e:
+        logger.warning(f"Could not read form widget positions: {e}")
+        return {}
+
+
 def read_acroform_fields(file_bytes: bytes) -> dict[str, Any] | None:
     """Return AcroForm fields from a PDF as {name: field_object}, or None if absent."""
     try:

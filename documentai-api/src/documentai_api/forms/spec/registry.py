@@ -6,24 +6,24 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.footer import (
+from documentai_api.forms.spec.footer import (
     SEARCH_LINES,
     normalize_footer,
 )
-from documentai_api.mappings.forms.spec_loader import load_revision
-from documentai_api.mappings.forms.types import (
+from documentai_api.forms.spec.loader import load_revision
+from documentai_api.forms.spec.types import (
     FieldMappings,
     FormDefinition,
     RevisionDefinition,
 )
+from documentai_api.logging import get_logger
 
 if TYPE_CHECKING:
     from documentai_api.utils.schemas import DocumentSchema
 
 logger = get_logger(__name__)
 
-_FORMS_DIR = Path(__file__).parent.parent.parent / "forms"
+_FORMS_DIR = Path(__file__).parent.parent
 _PRODUCTION_FORMS_DIR = _FORMS_DIR / "definitions"
 
 SPEC_FILENAME = "spec.yaml"
@@ -74,6 +74,45 @@ def get_form_definition(
     if forms_dir is not None:
         return _get_registry(forms_dir).get(standard_form_id)
     return _get_registry(_PRODUCTION_FORMS_DIR).get(standard_form_id)
+
+
+@lru_cache(maxsize=1)
+def _display_names() -> dict[str, dict[str, str]]:
+    """{document type or form id: {field path: display name}} for every production form."""
+    names: dict[str, dict[str, str]] = {}
+    for form in get_registry().values():
+        for rev in form.revisions:
+            key = rev.document_type or f"{form.form_id} {rev.revision}"
+            by_path = {m.path.lower(): m.display_name for m in rev.fields}
+            names[key.lower()] = by_path
+            # jobs record the form id as their document class: any revision's names serve it
+            for path, name in by_path.items():
+                names.setdefault(form.form_id.lower(), {}).setdefault(path, name)
+    return names
+
+
+@lru_cache(maxsize=1)
+def _section_display_names() -> dict[str, dict[str, str]]:
+    """{document type or form id: {section id: display name}} for every production form."""
+    names: dict[str, dict[str, str]] = {}
+    for form in get_registry().values():
+        for rev in form.revisions:
+            key = rev.document_type or f"{form.form_id} {rev.revision}"
+            names[key.lower()] = dict(rev.section_display_names)
+            for section, name in rev.section_display_names.items():
+                names.setdefault(form.form_id.lower(), {}).setdefault(section, name)
+    return names
+
+
+def get_section_display_name(document_type: str, field_path: str) -> str | None:
+    """The spec's display name for the section a field of a standard form belongs to."""
+    section = field_path.split(".", 1)[0]
+    return _section_display_names().get(document_type.lower(), {}).get(section)
+
+
+def get_display_name(document_type: str, field_path: str) -> str | None:
+    """The spec's display name for a field of a standard form, or None if it has none."""
+    return _display_names().get(document_type.lower(), {}).get(field_path.lower())
 
 
 def get_standard_form_schemas(forms_dir: Path | None = None) -> dict[str, DocumentSchema]:

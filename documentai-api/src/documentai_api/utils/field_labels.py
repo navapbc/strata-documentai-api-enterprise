@@ -91,8 +91,14 @@ def get_valid_fields(document_type: str) -> dict[str, str] | None:
 
 
 def get_field_label(document_type: str | None, field_name: str) -> str:
-    """Look up display name for a field. Falls back to auto-generated label."""
+    """Look up display name for a field: the form spec, then the label file, then auto-generated."""
     if document_type:
+        from documentai_api.forms.spec.registry import get_display_name
+
+        spec_name = get_display_name(document_type, field_name)
+        if spec_name:
+            return spec_name
+
         labels = _load_labels(document_type)
         label = labels.get(field_name.lower())
 
@@ -100,3 +106,13 @@ def get_field_label(document_type: str | None, field_name: str) -> str:
             return label
 
     return _to_human_label(field_name)
+
+
+def get_section_label(document_type: str | None, field_name: str) -> str | None:
+    """The spec's display name for the section a standard-form field belongs to, if it has one."""
+    if not document_type:
+        return None
+
+    from documentai_api.forms.spec.registry import get_section_display_name
+
+    return get_section_display_name(document_type, field_name)

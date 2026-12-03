@@ -17,8 +17,8 @@ from documentai_api.extractors.flatform.common import (
     normalize_field_value,
     row_sort_key,
 )
+from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.types import FormDefinition
 from documentai_api.utils.form_output import parse_path
 from documentai_api.utils.geometry import BoundingBox
 from documentai_api.utils.image import PageCache

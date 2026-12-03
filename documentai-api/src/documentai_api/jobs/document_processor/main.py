@@ -41,7 +41,7 @@ from documentai_api.dtos.processing import (
     OptimizationResult,
     PreExtractionResult,
 )
-from documentai_api.mappings.forms.registry import get_form_definition
+from documentai_api.forms.spec.registry import get_form_definition
 from documentai_api.pipeline.document_lifecycle import (
     set_bda_processing_status_started,
     set_processing_status_started,

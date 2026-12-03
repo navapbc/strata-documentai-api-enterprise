@@ -1,6 +1,6 @@
 """Verify the default form registry resolves to the real forms directory."""
 
-from documentai_api.mappings.forms.registry import (
+from documentai_api.forms.spec.registry import (
     _PRODUCTION_FORMS_DIR,
     get_registry,
 )

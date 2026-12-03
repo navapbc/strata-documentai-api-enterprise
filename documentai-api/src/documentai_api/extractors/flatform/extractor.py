@@ -47,7 +47,7 @@ from documentai_api.extractors.flatform.tables import (
     match_table_groups,
     match_tables,
 )
-from documentai_api.mappings.forms.types import FormDefinition
+from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.utils.extraction_timing import get_elapsed_time_seconds
 from documentai_api.utils.form_output import (
     collapse_raw,

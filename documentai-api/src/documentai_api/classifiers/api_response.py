@@ -12,7 +12,7 @@ from documentai_api.readers.extraction import read_output
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.utils.ddb import _execute_ddb_update, get_ddb_record
 from documentai_api.utils.extraction_rules import apply_extraction_rules
-from documentai_api.utils.field_labels import get_field_label
+from documentai_api.utils.field_labels import get_field_label, get_section_label
 from documentai_api.utils.response_codes import ResponseCodes
 from documentai_api.utils.ssm import is_missing_geo_included_with_missing_fields
 
@@ -107,6 +107,10 @@ def _build_field_map(
                 "value": field_values.get(field_name) if include_extracted_data else "<redacted>",
                 "displayName": get_field_label(document_type, field_name),
             }
+
+            section_name = get_section_label(document_type, field_name)
+            if section_name:
+                entry["sectionDisplayName"] = section_name
 
             if include_bounding_box and field_name in field_geometry:
                 geo_data = field_geometry[field_name]

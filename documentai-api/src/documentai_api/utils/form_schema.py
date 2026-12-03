@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from documentai_api.utils.form_output import collapse_raw, parse_path, raw_store
 
 if TYPE_CHECKING:
-    from documentai_api.mappings.forms.types import RevisionDefinition, SpecField
+    from documentai_api.forms.spec.types import RevisionDefinition, SpecField
 
 # Appended to a field's instruction so the model returns what the normalizers emit.
 _FORMAT_HINTS = {"date": "YYYY-MM-DD format.", "sex": "M or F."}

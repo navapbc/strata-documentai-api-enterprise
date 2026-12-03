@@ -10,13 +10,13 @@ from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import ExtractMethod
 from documentai_api.extractors.acroform import extract_acroform
 from documentai_api.extractors.flatform import match_form_output
-from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.footer import SEARCH_LINES
-from documentai_api.mappings.forms.registry import (
+from documentai_api.forms.spec.footer import SEARCH_LINES
+from documentai_api.forms.spec.registry import (
     apply_revision,
     match_revision,
 )
-from documentai_api.mappings.forms.types import FormDefinition
+from documentai_api.forms.spec.types import FormDefinition
+from documentai_api.logging import get_logger
 from documentai_api.processors.forms import process_form_result
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services.textract import start_document_analysis

@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 from documentai_api.config.env import get_app_config, get_env_config
 from documentai_api.extractors.flatform.extractor import match_form_output
-from documentai_api.mappings.forms.registry import (
+from documentai_api.forms.spec.registry import (
     apply_revision,
     get_form_definition,
     match_revision,

@@ -15,7 +15,7 @@ from typing import Annotated
 import typer
 
 from documentai_api.extractors.acroform import extract_acroform
-from documentai_api.mappings.forms.registry import get_form_definition
+from documentai_api.forms.spec.registry import get_form_definition
 
 app = typer.Typer()
 

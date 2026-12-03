@@ -12,21 +12,24 @@ meta:
   revision: "1"
 sections:
   sec:
+    display_name: "sec"
     page: 1
     fields:
-      name: {label: "Name", description: "Description for Name"}
+      name: {label: "Name", description: "Description for Name", display_name: "Description for Name"}
       bills:
         type: checkbox_yes_no
         label: "Unpaid bills?"
         description: "Description for Unpaid bills?"
+        display_name: "Description for Unpaid bills?"
       people:
         repeat: 2
         fields:
-          who: {label: "Who", description: "Description for Who"}
+          who: {label: "Who", description: "Description for Who", display_name: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
             description: "Description for Flag?"
+            display_name: "Description for Flag?"
 """
 
 
@@ -83,22 +86,25 @@ meta:
   revision: "1"
 sections:
   sec:
+    display_name: "sec"
     page: 1
     fields:
-      name: {label: "Name", description: "Description for Name"}
+      name: {label: "Name", description: "Description for Name", display_name: "Description for Name"}
       people:
         repeat: 3
         pages: [1, 2, 2]
         fields:
-          who: {label: "Who", description: "Description for Who"}
+          who: {label: "Who", description: "Description for Who", display_name: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
             description: "Description for Flag?"
+            display_name: "Description for Flag?"
   other:
+    display_name: "other"
     page: 2
     fields:
-      note: {label: "Note", description: "Description for Note"}
+      note: {label: "Note", description: "Description for Note", display_name: "Description for Note"}
 """
 
 
@@ -133,8 +139,8 @@ def test_keys_are_sorted_and_pages_sort_in_page_order(tmp_path):
     spec = tmp_path / "paged.yaml"
     spec.write_text(
         PAGED
-        + '  zebra:\n    page: 10\n    fields:\n      z: {label: "Z", description: "Description for Z"}\n'
-        + '  alpha:\n    page: 10\n    fields:\n      a: {label: "A", description: "Description for A"}\n'
+        + '  zebra:\n    display_name: "zebra"\n    page: 10\n    fields:\n      z: {label: "Z", description: "Description for Z", display_name: "Description for Z"}\n'
+        + '  alpha:\n    display_name: "alpha"\n    page: 10\n    fields:\n      a: {label: "A", description: "Description for A", display_name: "Description for A"}\n'
     )
     body = json.loads(runner.invoke(app, [str(spec)]).output)
     assert list(body["pages"]) == ["01", "02", "10"]

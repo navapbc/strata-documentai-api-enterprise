@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from documentai_api.constants.forms import REMOVE_IF_MISSING_KEY
-from documentai_api.mappings.forms.types import FOOTER_POSITIONS, TEXTRACT_FEATURES, SpecMetadata
+from documentai_api.forms.spec.types import FOOTER_POSITIONS, TEXTRACT_FEATURES, SpecMetadata
 from documentai_api.utils.form_output import parse_path
 
 
@@ -40,7 +40,7 @@ def validate_metadata(spec_name: str, meta: dict[str, Any]) -> SpecMetadata:
             )
         textract_features = list(raw_features)
     else:
-        from documentai_api.mappings.forms.types import _DEFAULT_TEXTRACT_FEATURES
+        from documentai_api.forms.spec.types import _DEFAULT_TEXTRACT_FEATURES
 
         textract_features = list(_DEFAULT_TEXTRACT_FEATURES)
 

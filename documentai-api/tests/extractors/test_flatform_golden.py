@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from documentai_api.extractors.flatform import match_form_output
-from documentai_api.mappings.forms.registry import (
+from documentai_api.forms.spec.registry import (
     apply_revision,
     get_form_definition,
 )

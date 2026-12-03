@@ -13,7 +13,7 @@ from pathlib import Path
 
 import typer
 
-from documentai_api.mappings.forms.registry import (
+from documentai_api.forms.spec.registry import (
     _PRODUCTION_FORMS_DIR,
     get_registry,
     get_standard_form_schemas,

@@ -8,8 +8,8 @@ from typing import Any, cast
 
 import pytest
 
-from documentai_api.mappings.forms.registry import apply_revision
-from documentai_api.mappings.forms.types import (
+from documentai_api.forms.spec.registry import apply_revision
+from documentai_api.forms.spec.types import (
     FormDefinition,
     RevisionDefinition,
 )
@@ -19,8 +19,8 @@ from documentai_api.utils.textract_response_parser import Entry, TextractRespons
 
 
 def _load_spec(yaml_body: str) -> RevisionDefinition:
-    from documentai_api.mappings.forms.spec_loader import load_revision
-    from documentai_api.mappings.forms.spec_parser import load_spec_parser
+    from documentai_api.forms.spec.loader import load_revision
+    from documentai_api.forms.spec.parser import load_spec_parser
 
     text = 'meta:\n  form_slug: "x"\n  revision: "1"\n' + yaml_body
     load_spec_parser(text, "test/spec.yaml")
@@ -32,13 +32,13 @@ def _load_spec(yaml_body: str) -> RevisionDefinition:
 
 def _named_rows_form() -> tuple[FormDefinition, RevisionDefinition]:
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      costs:\n"
         '        each: {rent: "Rent", tel: "Telephone"}\n'
         "        fields:\n"
-        '          paid: {label: "Paid", description: "Description for Paid", type: checkbox, page: 1}\n'
-        '          amount: {label: "Amount", description: "Description for Amount", page: 1, format: money}\n'
-        '          who: {label: "Who Pays?", description: "Description for Who Pays?", page: 1}\n',
+        '          paid: {label: "Paid", description: "Description for Paid", display_name: "Description for Paid", type: checkbox, page: 1}\n'
+        '          amount: {label: "Amount", description: "Description for Amount", display_name: "Description for Amount", page: 1, format: money}\n'
+        '          who: {label: "Who Pays?", description: "Description for Who Pays?", display_name: "Description for Who Pays?", page: 1}\n',
     )
     return apply_revision(FormDefinition(form_id="x"), rev), rev
 
@@ -106,12 +106,12 @@ def test_nested_repeat_rows_are_read_from_one_table_per_parent_in_side_by_side_b
     from documentai_api.utils.textract_response_parser import TableData
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      pol:\n        repeat: 2\n        fields:\n"
-        '          holder: {label: "Holder", description: "Description for Holder", page: 1}\n'
+        '          holder: {label: "Holder", description: "Description for Holder", display_name: "Description for Holder", page: 1}\n'
         "          kid:\n            repeat: 4\n            fields:\n"
-        '              name: {label: "Member", description: "Description for Member", page: 1}\n'
-        '              rel: {label: "Relationship", description: "Description for Relationship", page: 1}\n',
+        '              name: {label: "Member", description: "Description for Member", display_name: "Description for Member", page: 1}\n'
+        '              rel: {label: "Relationship", description: "Description for Relationship", display_name: "Description for Relationship", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     header = ["Member", "Relationship", "Member", "Relationship"]
@@ -149,8 +149,8 @@ def test_a_wrapped_label_anchors_through_the_word_run_when_no_line_matches():
     from documentai_api.utils.textract_response_parser import KeyValues, TextractResponseParser
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Name of person requesting an accommodation:", description: "Description for Name of person requesting an accommodation:", value_placement: after, page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      who: {label: "Name of person requesting an accommodation:", description: "Description for Name of person requesting an accommodation:", display_name: "Description for Name of person requesting an accommodation:", value_placement: after, page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
 
@@ -223,8 +223,8 @@ def test_text_fragment_after_ends_a_text_value_at_the_printed_text_after_it():
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Name:", description: "Description for Name:", value_placement: after, text_fragment_after: "Phone:", page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      who: {label: "Name:", description: "Description for Name:", display_name: "Description for Name:", value_placement: after, text_fragment_after: "Phone:", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     doc = TextractResponseParser(
@@ -254,8 +254,8 @@ def test_text_fragment_after_leaves_an_empty_blank_empty():
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      last: {label: "last approximately", description: "Description for last approximately", value_placement: after, text_fragment_after: "(hours / days)", page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      last: {label: "last approximately", description: "Description for last approximately", display_name: "Description for last approximately", value_placement: after, text_fragment_after: "(hours / days)", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     words = [
@@ -291,8 +291,8 @@ def test_text_fragment_after_eol_runs_to_the_end_of_the_row(row_words, expected)
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      seen: {label: "seen on", description: "Description for seen on", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      seen: {label: "seen on", description: "Description for seen on", display_name: "Description for seen on", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     words = [("seen", 0.05, 0.20), ("on", 0.10, 0.20), *row_words, ("printed", 0.05, 0.24)]
@@ -315,10 +315,10 @@ def test_before_value_placement_reads_the_value_printed_before_its_caption():
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      hours: {label: "(hours per day)", description: "Description for (hours per day)", value_placement: before, page: 1}\n'
-        '      days: {label: "(days per week)", description: "Description for (days per week)", value_placement: before, page: 1}\n'
-        '      start: {label: "Start", description: "Description for Start", value_placement: before, format: date, page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      hours: {label: "(hours per day)", description: "Description for (hours per day)", display_name: "Description for (hours per day)", value_placement: before, page: 1}\n'
+        '      days: {label: "(days per week)", description: "Description for (days per week)", display_name: "Description for (days per week)", value_placement: before, page: 1}\n'
+        '      start: {label: "Start", description: "Description for Start", display_name: "Description for Start", value_placement: before, format: date, page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     doc = TextractResponseParser(
@@ -351,8 +351,8 @@ def test_before_value_placement_reads_the_value_printed_before_its_caption():
 
 def test_before_is_an_accepted_value_placement():
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      who: {label: "Hours", description: "Description for Hours", value_placement: before, page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      who: {label: "Hours", description: "Description for Hours", display_name: "Description for Hours", value_placement: before, page: 1}\n',
     )
     assert rev.value_placements["sec.who"] == "before"
 
@@ -360,8 +360,8 @@ def test_before_is_an_accepted_value_placement():
 def test_text_fragment_after_requires_an_after_value_placement():
     with pytest.raises(ValueError, match="text_fragment_after needs value_placement: after"):
         _load_spec(
-            "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", description: "Description for Name:", text_fragment_after: "Phone:", page: 1}\n',
+            "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+            '      who: {label: "Name:", description: "Description for Name:", display_name: "Description for Name:", text_fragment_after: "Phone:", page: 1}\n',
         )
 
 
@@ -370,10 +370,11 @@ def test_text_fragment_above_anchors_a_below_field_on_the_matching_line():
     from documentai_api.extractors.flatform.labels import Target, anchor_on_line
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      dates:\n"
         '        label: "seen on the following date(s)"\n'
         '        description: "Description for seen on the following date(s)"\n'
+        '        display_name: "Description for seen on the following date(s)"\n'
         "        value_placement: below\n"
         '        text_fragment_above: "seen on the following date(s)"\n'
         "        page: 1\n",
@@ -399,8 +400,8 @@ def test_text_fragment_above_anchors_a_below_field_on_the_matching_line():
 def test_text_fragment_above_requires_a_below_value_placement():
     with pytest.raises(ValueError, match="text_fragment_above needs value_placement: below"):
         _load_spec(
-            "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", description: "Description for Name:", text_fragment_above: "Name:", page: 1}\n',
+            "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+            '      who: {label: "Name:", description: "Description for Name:", display_name: "Description for Name:", text_fragment_above: "Name:", page: 1}\n',
         )
 
 
@@ -411,10 +412,11 @@ def test_text_fragment_below_stops_line_search_before_the_stop_line():
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      dates:\n"
         '        label: "seen on the following date(s)"\n'
         '        description: "Description for seen on the following date(s)"\n'
+        '        display_name: "Description for seen on the following date(s)"\n'
         "        value_placement: below\n"
         '        text_fragment_above: "seen on the following date(s)"\n'
         '        text_fragment_below: "Next section"\n'
@@ -451,10 +453,11 @@ def test_text_fragment_below_treats_a_split_row_as_the_stop_row(value_lines, exp
     from documentai_api.utils.form_output import parse_path
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      dates:\n"
         '        label: "seen on the following date(s)"\n'
         '        description: "Description for seen on the following date(s)"\n'
+        '        display_name: "Description for seen on the following date(s)"\n'
         "        value_placement: below\n"
         '        text_fragment_above: "seen on the following date(s)"\n'
         '        text_fragment_below: "The condition ("\n'
@@ -485,12 +488,12 @@ def test_text_fragment_below_treats_a_split_row_as_the_stop_row(value_lines, exp
 def test_text_fragment_below_requires_a_below_value_placement():
     with pytest.raises(ValueError, match="text_fragment_below needs value_placement: below"):
         _load_spec(
-            "sections:\n  sec:\n    page: 1\n    fields:\n"
-            '      who: {label: "Name:", description: "Description for Name:", text_fragment_below: "Next:", page: 1}\n',
+            "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+            '      who: {label: "Name:", description: "Description for Name:", display_name: "Description for Name:", text_fragment_below: "Next:", page: 1}\n',
         )
 
 
-def _circle_image(marked_at: float | None):
+def _circle_image(marked_at: float | None) -> Any:
     """A page with two circles at x=0.28 and x=0.48 (y=0.30); the one at `marked_at` is filled."""
     from PIL import Image, ImageDraw
 
@@ -519,10 +522,11 @@ def test_a_radio_group_is_boxed_on_its_marked_circle():
     from documentai_api.extractors.flatform.radios import read_radios
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
         "      choice:\n"
         '        label: "Choose"\n'
         '        description: "Description for Choose"\n'
+        '        display_name: "Description for Choose"\n'
         "        type: radio\n"
         '        options: [{ value: "y", label: "yes" }, { value: "n", label: "no" }]\n'
         "        page: 1\n",
@@ -533,9 +537,9 @@ def test_a_radio_group_is_boxed_on_its_marked_circle():
     )
     anchor = Entry("Choose", 1, 0.10, 0.30, 0.05, 0.012)
     cache = type("Cache", (), {"get": lambda self, page: _circle_image(0.48)})()
-    boxes: dict = {}
+    boxes: dict[str, tuple[int, BoundingBox]] = {}
 
-    values, _ = read_radios(form, doc, {"sec.choice": anchor}, cache, boxes)  # type: ignore[arg-type]
+    values, _ = read_radios(form, doc, {"sec.choice": anchor}, cache, boxes)
 
     assert values == {"sec.choice": "n"}
     page, box = boxes["sec.choice"]
@@ -595,9 +599,9 @@ def test_nearby_values_record_the_box_of_the_words_they_read():
     from documentai_api.extractors.flatform.labels import match_nearby
 
     rev = _load_spec(
-        "sections:\n  sec:\n    page: 1\n    fields:\n"
-        '      when: {label: "Date:", description: "Description for Date:", value_placement: after, format: date, page: 1}\n'
-        '      other: {label: "Other:", description: "Description for Other:", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
+        "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n"
+        '      when: {label: "Date:", description: "Description for Date:", display_name: "Description for Date:", value_placement: after, format: date, page: 1}\n'
+        '      other: {label: "Other:", description: "Description for Other:", display_name: "Description for Other:", value_placement: after, text_fragment_after: "EOL", page: 1}\n',
     )
     form = apply_revision(FormDefinition(form_id="x"), rev)
     doc = TextractResponseParser(

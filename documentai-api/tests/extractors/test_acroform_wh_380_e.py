@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from documentai_api.extractors.acroform import extract_acroform
-from documentai_api.mappings.forms.registry import get_form_definition
+from documentai_api.forms.spec.registry import get_form_definition
 
 FIXTURES = (
     Path(__file__).parent.parent / "helpers/fixtures/test-documents/standard-forms/wh-380-e/6-2020"
@@ -78,3 +78,28 @@ def test_every_radio_option_is_exercised_by_a_fixture():
         if (path, option.value) not in seen
     ]
     assert not missing, f"radio options with no fixture coverage: {missing}"
+
+
+def test_filled_fields_carry_the_box_of_their_widget():
+    form = get_form_definition("wh-380-e")
+    assert form is not None
+    pdf = (FIXTURES / "wh-380-e-6-2020-full-fillable.pdf").read_bytes()
+
+    result = extract_acroform(form, pdf, datetime.now(UTC))
+
+    assert result is not None
+    assert result.body is not None
+    body = json.loads(result.body)
+    geometry = body["geometry"]
+    values = _flatten(body["sections"])
+    boxed = set(geometry) & set(values)
+    # a signature's value is a dictionary and every other filled field has a widget on the page
+    assert len(boxed) >= len(values) - 2
+    for box in geometry.values():
+        assert box["page"] >= 1
+        assert 0 <= box["left"] <= 1
+        assert 0 <= box["top"] <= 1
+        assert 0 < box["width"] <= 1
+        assert 0 < box["height"] <= 1
+        assert box["left"] + box["width"] <= 1.001
+        assert box["top"] + box["height"] <= 1.001

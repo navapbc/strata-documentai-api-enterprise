@@ -12,9 +12,10 @@ Source, chosen by the PDF:
     radio group, with acroform / acroform_values (and options for radios). No Textract needed.
   - Otherwise the Textract snapshot (textract.json.gz or textract.json, next to the PDF).
 
-Every entry has page, label, description, and type; acroform and acroform_values are included for
-fillable PDFs. The description starts as a copy of the label: rewrite it as the plain-language
-meaning of the field, since the loader requires one and the API returns it.
+Every entry has page, label, description, display_name, and type; acroform and acroform_values are included for
+fillable PDFs. The description and display_name start as copies of the label: rewrite the description as the
+plain-language meaning of the field and the display_name as the short name UIs show; the loader
+requires both and the API returns them.
 
 Field rules (Textract snapshot):
   - KEY_VALUE key with empty/text value            -> text field
@@ -547,6 +548,10 @@ def _write_yaml(
     for section, groups in sections.items():
         page = section_pages[section]
         lines.append(f"  {section}:")
+        title = next((e.section_title for e in entries if e.path.split(".")[0] == section), "")
+        lines.append(
+            f"    display_name: {_yaml_str(title or section.replace('_', ' ').capitalize())}"
+        )
         lines.append(f"    page: {page}")
         lines.append("    fields:")
 
@@ -559,7 +564,7 @@ def _write_yaml(
                     slug = e.path.split(".")[-1].removesuffix("_checkbox")
                     lines.append(
                         f"          {slug}: {{label: {_yaml_str(e.label)}, "
-                        f"description: {_yaml_str(e.label)}}}"
+                        f"description: {_yaml_str(e.label)}, display_name: {_yaml_str(e.label)}}}"
                     )
             else:
                 for e in group_entries:
@@ -572,12 +577,13 @@ def _write_yaml(
                     ):
                         lines.append(
                             f"      {slug}: {{label: {_yaml_str(e.label)}, "
-                            f"description: {_yaml_str(e.label)}}}"
+                            f"description: {_yaml_str(e.label)}, display_name: {_yaml_str(e.label)}}}"
                         )
                     else:
                         lines.append(f"      {slug}:")
                         lines.append(f"        label: {_yaml_str(e.label)}")
                         lines.append(f"        description: {_yaml_str(e.label)}")
+                        lines.append(f"        display_name: {_yaml_str(e.label)}")
                         if e.type != "text":
                             lines.append(f"        type: {e.type}")
                         if e.options:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from documentai_api.mappings.forms.types import FormDefinition
+from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.utils.form_output import parse_path
 from documentai_api.utils.normalizers import normalize_value
 from documentai_api.utils.textract_response_parser import (

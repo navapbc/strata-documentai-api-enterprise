@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from documentai_api.cli.forms.generate_draft_spec import app
-from documentai_api.mappings.forms.spec_parser import load_spec_parser
+from documentai_api.forms.spec.parser import load_spec_parser
 
 runner = CliRunner()
 
@@ -78,7 +78,7 @@ def test_no_duplicate_field_paths(generated):
 
 def test_generated_spec_loads_with_every_field_described(tmp_path):
     """The generator's output must pass the loader, which requires a description on every field."""
-    from documentai_api.mappings.forms.spec_loader import load_revision
+    from documentai_api.forms.spec.loader import load_revision
 
     result = runner.invoke(app, [str(_FORM_DIR / "blank.pdf"), "--dry-run"])
     assert result.exit_code == 0, result.output

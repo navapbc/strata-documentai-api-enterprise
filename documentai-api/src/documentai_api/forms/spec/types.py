@@ -53,6 +53,7 @@ class SpecField:
     path: str
     label: str = ""
     description: str = ""  # human-facing API description; required on every field
+    display_name: str = ""  # short name the API and UIs show for the field; required
     group_label: str = ""  # the question a yes/no pair answers; extraction ignores it
     page: int | None = None  # printed page, for people and tools; extraction ignores it
     type: str = "text"  # how the answer is marked on the page: text | checkbox | radio
@@ -153,6 +154,7 @@ class RevisionDefinition(FieldMappings):
         "bottom"  # "top" or "bottom"; which edge of each page to search; required in spec.yaml
     )
     fields: list[SpecField] = field(default_factory=list)
+    section_display_names: dict[str, str] = field(default_factory=dict)  # section id -> name
 
 
 @dataclass

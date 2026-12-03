@@ -12,9 +12,9 @@ from typing import Annotated
 
 import typer
 
-from documentai_api.mappings.forms.registry import get_form_definition
-from documentai_api.mappings.forms.spec_loader import load_revision
-from documentai_api.mappings.forms.types import RevisionDefinition
+from documentai_api.forms.spec.loader import load_revision
+from documentai_api.forms.spec.registry import get_form_definition
+from documentai_api.forms.spec.types import RevisionDefinition
 from documentai_api.utils.form_schema import Values, sample_response, sample_response_by_page
 
 app = typer.Typer()

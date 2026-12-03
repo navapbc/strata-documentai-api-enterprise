@@ -8,8 +8,8 @@ from typing import Any
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import ExtractMethod
+from documentai_api.forms.spec.registry import get_form_definition
 from documentai_api.logging import get_logger
-from documentai_api.mappings.forms.registry import get_form_definition
 from documentai_api.pipeline.forms import run_standard_form_result_pipeline
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import s3 as s3_service

@@ -13,25 +13,29 @@ meta:
   title: "Demo form"
 sections:
   sec:
+    display_name: "sec"
     page: 1
     fields:
-      name: {label: "Name", description: "Description for Name"}
+      name: {label: "Name", description: "Description for Name", display_name: "Description for Name"}
       dob:
         label: "Date of birth"
         description: "Description for Date of birth"
+        display_name: "Description for Date of birth"
         format: date
       bills:
         type: checkbox_yes_no
         label: "Unpaid bills?"
         description: "Description for Unpaid bills?"
+        display_name: "Description for Unpaid bills?"
       people:
         repeat: 2
         fields:
-          who: {label: "Who", description: "Description for Who"}
+          who: {label: "Who", description: "Description for Who", display_name: "Description for Who"}
           flag:
             type: checkbox_yes_no
             label: "Flag?"
             description: "Description for Flag?"
+            display_name: "Description for Flag?"
 """
 
 
