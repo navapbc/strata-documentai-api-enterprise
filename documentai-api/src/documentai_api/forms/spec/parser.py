@@ -148,11 +148,11 @@ class _Walker:
         self.section_names: dict[str, str] = {}
 
     def field_entry(self, name: str, value: Any, where: str, line: int) -> Any:
-        """A field's inline table, with labels checked."""
+        """A field's inline mapping, with labels checked."""
         reader = self.reader
         if not isinstance(value, Node):
             raise reader.fail(
-                line, f"{where}.{name}: a field is an inline table with a label and a description"
+                line, f"{where}.{name}: a field is an inline mapping with a label and a description"
             )
 
         entry: dict[str, Any] = {}

@@ -78,3 +78,71 @@ def test_source_pdf_is_fetched_from_the_tenant_scoped_input_key(monkeypatch):
 
     assert fetched == {"bucket": "b", "key": "in/t1/doc.pdf"}
     assert pipeline_args["file_bytes"] == b"pdf-bytes"
+
+
+def _sns_event(status: str, message: str | None = None) -> dict[str, object]:
+    import json
+
+    body = {"Status": status, "JobId": "textract-1", "JobTag": "doc-uuid"}
+    if message:
+        body["StatusMessage"] = message
+    return {"Records": [{"Sns": {"Message": json.dumps(body)}}]}
+
+
+def _patch_handler(monkeypatch, main_fn):
+    """Patch the handler's collaborators; returns the classify_as_failed calls."""
+    from documentai_api.jobs.form_result_processor import handler as mod
+    from documentai_api.schemas.document_metadata import DocumentMetadata
+
+    failed: list[dict[str, object]] = []
+    monkeypatch.setattr(mod, "setup_otel", lambda: None, raising=False)
+    monkeypatch.setattr(
+        mod, "get_ddb_by_job_id", lambda _id: {DocumentMetadata.FILE_NAME: "doc.pdf"}
+    )
+    monkeypatch.setattr(
+        mod, "get_ddb_record", lambda _key: {DocumentMetadata.BATCH_ID: "test-batch-id"}
+    )
+    monkeypatch.setattr(mod, "classify_as_failed", lambda **kw: failed.append(kw))
+    monkeypatch.setattr(mod, "main", main_fn)
+    return mod, failed
+
+
+def test_failed_textract_notification_marks_the_document_failed(monkeypatch):
+    """A FAILED job used to be ignored, leaving the document stuck in processing."""
+    ran: list[str] = []
+    mod, failed = _patch_handler(monkeypatch, lambda **kw: ran.append("main"))
+
+    result = mod.handler(_sns_event("FAILED", "Unsupported document"), None)
+
+    assert result == {"statusCode": 200}  # not raised: a retry can't fix a failed Textract job
+    assert ran == []
+    assert len(failed) == 1
+    assert failed[0]["object_key"] == "doc.pdf"
+    assert failed[0]["batch_id"] == "test-batch-id"
+    assert "FAILED" in failed[0]["error_message"]
+    assert "Unsupported document" in failed[0]["error_message"]
+
+
+def test_succeeded_textract_notification_runs_the_job(monkeypatch):
+    ran: list[dict[str, object]] = []
+    mod, failed = _patch_handler(monkeypatch, lambda **kw: ran.append(kw))
+
+    assert mod.handler(_sns_event("SUCCEEDED"), None) == {"statusCode": 200}
+
+    assert [r["ddb_key"] for r in ran] == ["doc.pdf"]
+    assert failed == []
+
+
+def test_job_error_marks_the_document_failed_and_still_raises(monkeypatch):
+    import pytest
+
+    def boom(**_kw):
+        raise ValueError("no revision matched")
+
+    mod, failed = _patch_handler(monkeypatch, boom)
+
+    with pytest.raises(ValueError, match="no revision matched"):
+        mod.handler(_sns_event("SUCCEEDED"), None)
+
+    assert len(failed) == 1
+    assert failed[0]["error_message"] == "no revision matched"

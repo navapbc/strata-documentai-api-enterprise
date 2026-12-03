@@ -43,7 +43,7 @@ meta:
 
 `form_slug` and `revision` are required. `meta` may also set `value_placement`, `options_placement` and `circle_position` as defaults for every field.
 
-`sections` holds the fields, grouped by where they sit on the form. Each section has a `page` and a `fields` table; every field is an inline table with a `label` and a `description`:
+`sections` holds the fields, grouped by where they sit on the form. Each section has a `page` and a `fields` mapping; every field is an inline mapping with a `label` and a `description`:
 
 ```yaml
 sections:
@@ -83,7 +83,7 @@ A field's schema path is `<section>.<field>`; groups and repeating rows add leve
 
 `required` and `validated` are accepted on sections and fields for the people checking the spec. The engine does not read them.
 
-The loader rejects a field with no `description`, and a bare `name: "Label"` string is not a field: every field is an inline table.
+The loader rejects a field with no `description`, and a bare `name: "Label"` string is not a field: every field is an inline mapping.
 
 - **Copy `acroform` names exactly.** PDF field names can contain typographic characters, such as a curly apostrophe (`’`), and a straight one will not match. `uv run form dump-acroform-fields <slug>` prints the names as the PDF has them.
 - `acroform_values` maps raw states to output values. With no `acroform` key, each key is the name of a separate named-button PDF field (checkbox groups whose field name is the value).

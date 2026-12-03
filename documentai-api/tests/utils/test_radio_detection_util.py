@@ -5,7 +5,9 @@ from unittest.mock import MagicMock, patch
 from documentai_api.utils.image import PageCache
 from documentai_api.utils.radio_detection import DENSITY_THRESHOLD, MARK_CONTRAST, get_checked
 
-# --- get_checked ---
+# =============================================================================
+# get_checked
+# =============================================================================
 
 
 def test_get_checked_single_above_threshold():
@@ -44,7 +46,9 @@ def test_get_checked_selected_wins_over_density_both_ambiguous():
     assert ambiguous
 
 
-# --- PageCache ---
+# =============================================================================
+# PageCache
+# =============================================================================
 
 
 def test_page_cache_renders_once():

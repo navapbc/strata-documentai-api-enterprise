@@ -51,15 +51,22 @@ def _detect_standard_form(
     category: str | None,
     blueprint_match_category: str | None = None,
 ) -> tuple[bool, str | None]:
-    """Return (is_standard_form, matched_form_id) for the given category.
+    """Return (is_standard_form, matched_form_id).
 
-    Checks user_provided_document_category first, then falls back to the
-    blueprint classifier's matched category (which is set to the form_id
-    for standard form schema entries).
+    The classifier's blueprint match decides: it is set to the form_id for standard form schema
+    entries, and a match to anything else (a driver's license) is not a form. The
+    user-provided category is only a fallback for when the classifier produced no match, so
+    user input never overrides what the classifier saw in the document.
     """
-    for candidate in (category, blueprint_match_category):
-        if candidate and get_form_definition(candidate):
-            return True, candidate
+    if blueprint_match_category:
+        if get_form_definition(blueprint_match_category):
+            return True, blueprint_match_category
+
+        return False, None
+
+    if category and get_form_definition(category):
+        return True, category
+
     return False, None
 
 

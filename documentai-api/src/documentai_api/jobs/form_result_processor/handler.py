@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -20,11 +21,23 @@ logger = get_logger(__name__)
 setup_otel()
 
 
-def _parse_sns_event(event: dict[str, Any]) -> tuple[str, str] | None:
-    """Extract (textract_job_id, ddb_key) from an SNS-wrapped Textract notification.
+_SUCCEEDED = "SUCCEEDED"
+
+
+@dataclass(frozen=True)
+class _TextractNotification:
+    status: str
+    textract_job_id: str
+    ddb_key: str
+    status_message: str | None = None
+
+
+def _parse_sns_event(event: dict[str, Any]) -> _TextractNotification | None:
+    """Extract the Textract job and its document from an SNS-wrapped notification.
 
     JobTag carries the document UUID (system jobId), used to look up the DDB
-    record via the jobId GSI. Returns None if Status != SUCCEEDED.
+    record via the jobId GSI. Returns None if the message can't be tied to a document.
+    The status is returned as sent: the caller decides what to do with a failed job.
     """
     try:
         message = json.loads(event["Records"][0]["Sns"]["Message"])
@@ -32,16 +45,12 @@ def _parse_sns_event(event: dict[str, Any]) -> tuple[str, str] | None:
         logger.error(f"Failed to parse SNS message: {e}")
         return None
 
-    status = message.get("Status")
-    if status != "SUCCEEDED":
-        logger.info(f"Ignoring Textract job with status {status!r}")
-        return None
-
+    status: str | None = message.get("Status")
     textract_job_id: str | None = message.get("JobId")
     doc_uuid: str | None = message.get("JobTag")
 
-    if not textract_job_id or not doc_uuid:
-        logger.error(f"Missing JobId or JobTag in Textract notification: {message}")
+    if not status or not textract_job_id or not doc_uuid:
+        logger.error(f"Missing Status, JobId or JobTag in Textract notification: {message}")
         return None
 
     record = get_ddb_by_job_id(doc_uuid)
@@ -54,7 +63,30 @@ def _parse_sns_event(event: dict[str, Any]) -> tuple[str, str] | None:
         logger.error(f"DDB record for UUID {doc_uuid} has no fileName")
         return None
 
-    return textract_job_id, ddb_key
+    return _TextractNotification(
+        status=status,
+        textract_job_id=textract_job_id,
+        ddb_key=ddb_key,
+        status_message=message.get("StatusMessage"),
+    )
+
+
+def _mark_failed(
+    ddb_key: str, error_message: str, additional_info: str, result_processor_started_at: str
+) -> None:
+    """Mark the document failed. Never raises: a DDB error here must not mask the original one."""
+    try:
+        record = get_ddb_record(ddb_key)
+        batch_id = record.get(DocumentMetadata.BATCH_ID) if record else None
+        classify_as_failed(
+            object_key=ddb_key,
+            error_message=error_message,
+            data=ClassificationData(additional_info=additional_info),
+            result_processor_started_at=result_processor_started_at,
+            batch_id=batch_id,
+        )
+    except Exception as ddb_err:
+        logger.error(f"Failed to mark document as failed in DDB: {ddb_err}")
 
 
 @handle_lambda_errors
@@ -62,11 +94,26 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     result_processor_started_at = datetime.now(UTC).isoformat()
 
     with init(__package__):
-        parsed = _parse_sns_event(event)
-        if parsed is None:
+        notification = _parse_sns_event(event)
+        if notification is None:
             return {"statusCode": 200}
 
-        job_id, ddb_key = parsed
+        job_id, ddb_key = notification.textract_job_id, notification.ddb_key
+
+        if notification.status != _SUCCEEDED:
+            # Textract gave up; retrying this notification can't help, so don't raise.
+            logger.error(
+                f"Textract job {job_id} ended with status {notification.status!r} for {ddb_key}: "
+                f"{notification.status_message}"
+            )
+            _mark_failed(
+                ddb_key,
+                f"Textract job {notification.status}: {notification.status_message or 'no message'}",
+                "Textract form analysis did not complete",
+                result_processor_started_at,
+            )
+            return {"statusCode": 200}
+
         logger.info(f"Processing Textract form completion: job={job_id} ddb_key={ddb_key}")
 
         try:
@@ -77,20 +124,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             )
         except Exception as e:
             logger.error(f"Form result processing failed for job {job_id}: {e}")
-            try:
-                record = get_ddb_record(ddb_key)
-                batch_id = record.get(DocumentMetadata.BATCH_ID) if record else None
-                classify_as_failed(
-                    object_key=ddb_key,
-                    error_message=str(e),
-                    data=ClassificationData(
-                        additional_info="Unhandled error in form result processor"
-                    ),
-                    result_processor_started_at=result_processor_started_at,
-                    batch_id=batch_id,
-                )
-            except Exception as ddb_err:
-                logger.error(f"Failed to mark document as failed in DDB: {ddb_err}")
+            _mark_failed(
+                ddb_key,
+                str(e),
+                "Unhandled error in form result processor",
+                result_processor_started_at,
+            )
             raise
 
     return {"statusCode": 200}

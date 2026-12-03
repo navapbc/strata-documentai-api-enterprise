@@ -90,11 +90,12 @@ def test_wh_380_e_full_flat_geometry_is_stored() -> None:
     assert box["page"] == 1
 
 
-@pytest.mark.parametrize(("flat", "expected_name"), WH_380_E_FLAT_CASES)
-def test_wh_380_e_flat_matches_expected(flat: str, expected_name: str) -> None:
-    """The offline stand-in for the e2e field check: every field in expected.json must match."""
-    expected = json.loads((FIXTURES / f"{WH_380_E}-{expected_name}.expected.json").read_text())
-    actual = _flatten(_extract("wh-380-e", "6/2020", f"{WH_380_E}-{flat}")["sections"])
+def _assert_flat_matches_expected(
+    form_id: str, stem: str, expected_file: str, *, revision: str = "6/2020"
+) -> None:
+    """Every field in the expected.json must match the offline extraction."""
+    expected = json.loads((FIXTURES / expected_file).read_text())
+    actual = _flatten(_extract(form_id, revision, stem)["sections"])
     mismatches = [
         f"  {path}: expected={value!r}, actual={actual.get(path)!r}"
         for path, value in expected.items()
@@ -103,3 +104,32 @@ def test_wh_380_e_flat_matches_expected(flat: str, expected_name: str) -> None:
         and actual.get(path) not in (value if isinstance(value, list) else [value])
     ]
     assert not mismatches, "field mismatches:\n" + "\n".join(mismatches)
+
+
+@pytest.mark.parametrize(("flat", "expected_name"), WH_380_E_FLAT_CASES)
+def test_wh_380_e_flat_matches_expected(flat: str, expected_name: str) -> None:
+    """The offline stand-in for the e2e field check."""
+    _assert_flat_matches_expected(
+        "wh-380-e", f"{WH_380_E}-{flat}", f"{WH_380_E}-{expected_name}.expected.json"
+    )
+
+
+WH_380_F = "wh-380-f/6-2020/wh-380-f-6-2020"
+
+# the Textract output is a deployed e2e run of each flattened fillable. F's flat expected files
+# list the radios the fillable one omits (its PDF shares radio names between questions); the
+# sparse flat run shares the fillable's.
+WH_380_F_FLAT_CASES = [
+    pytest.param("full-flat", "full-flat", id="full"),
+    pytest.param("first-options-flat", "first-options-flat", id="first-options"),
+    pytest.param("last-options-flat", "last-options-flat", id="last-options"),
+    pytest.param("sparse-flat", "sparse", id="sparse"),
+]
+
+
+@pytest.mark.parametrize(("flat", "expected_name"), WH_380_F_FLAT_CASES)
+def test_wh_380_f_flat_matches_expected(flat: str, expected_name: str) -> None:
+    """The offline stand-in for the e2e field check, for WH-380-F."""
+    _assert_flat_matches_expected(
+        "wh-380-f", f"{WH_380_F}-{flat}", f"{WH_380_F}-{expected_name}.expected.json"
+    )

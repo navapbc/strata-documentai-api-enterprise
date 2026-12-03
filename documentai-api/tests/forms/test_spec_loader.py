@@ -357,7 +357,7 @@ def test_follow_up_on_a_non_yes_no_field_rejected():
 
 
 def test_fields_checkbox_yes_no_bad_override_rejected():
-    with pytest.raises(ValueError, match="inline tables"):
+    with pytest.raises(ValueError, match="inline mappings"):
         _load_spec(
             'sections:\n  sec:\n    display_name: "sec"\n    page: 1\n    fields:\n      x: {label: "X", description: "Description for X", display_name: "Description for X", type: checkbox_yes_no, yes: "no"}\n',
         )
@@ -381,7 +381,7 @@ def test_fields_shorthand_feeds_each_and_repeat():
         ),
         (
             "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n      g:\n        fields:\n          a: 3\n",
-            "inline table",
+            "inline mapping",
         ),
         (
             "sections:\n  sec:\n    display_name: sec\n    page: 1\n    fields:\n      g:\n        fields:\n"
@@ -537,7 +537,7 @@ def test_field_without_description_is_rejected():
 
 
 def test_bare_label_string_is_rejected():
-    with pytest.raises(ValueError, match="a field is an inline table"):
+    with pytest.raises(ValueError, match="a field is an inline mapping"):
         _load_spec(
             'sections:\n  sec:\n    display_name: "sec"\n    page: 1\n    fields:\n      name: "Name"\n'
         )

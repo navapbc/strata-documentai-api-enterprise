@@ -123,8 +123,8 @@ sections:
         ('a: {label: " padded "}', "leading/trailing"),
         ("a: {label: }", "non-empty"),
         ("a: {label: 5}", "non-empty"),
-        ('a: "Name"', "inline table"),
-        ("a: 5", "inline table"),
+        ('a: "Name"', "inline mapping"),
+        ("a: 5", "inline mapping"),
         ("a: {type: text}", "no label"),
     ],
 )

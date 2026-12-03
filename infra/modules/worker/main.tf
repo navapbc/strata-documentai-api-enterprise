@@ -180,6 +180,62 @@ resource "aws_sns_topic_subscription" "lambda" {
   })
 }
 
+# --- DLQ queue policy ---
+# SNS and EventBridge can only write undeliverable messages to the DLQ if its resource policy
+# lets them; without this they are dropped silently. Each statement is scoped to its own source.
+
+data "aws_iam_policy_document" "dlq" {
+  count = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+
+  dynamic "statement" {
+    for_each = var.sns_trigger != null ? [1] : []
+    content {
+      sid       = "AllowSNSDeadLetter"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.dlq[0].arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["sns.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = [var.sns_trigger.topic_arn]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.s3_trigger != null ? [1] : []
+    content {
+      sid       = "AllowEventBridgeDeadLetter"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.dlq[0].arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["events.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = [aws_cloudwatch_event_rule.s3_trigger[0].arn]
+      }
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "dlq" {
+  count     = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+  queue_url = aws_sqs_queue.dlq[0].id
+  policy    = data.aws_iam_policy_document.dlq[0].json
+}
+
 # --- SQS Event Source Mapping ---
 
 resource "aws_lambda_event_source_mapping" "sqs" {

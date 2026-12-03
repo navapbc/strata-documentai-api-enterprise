@@ -95,7 +95,7 @@ def _yes_no_pair(
     for name, label in ((YES_CHECKBOX, "Yes"), (NO_CHECKBOX, "No")):
         overrides = entry.get(label.lower(), {})
         if not isinstance(overrides, dict):
-            raise ValueError(f"{spec_name}: {key}: yes/no overrides must be inline tables")
+            raise ValueError(f"{spec_name}: {key}: yes/no overrides must be inline mappings")
         pair.append((f"{group}.{name}", {**base, "label": label, **overrides}))
     return pair
 
@@ -138,7 +138,7 @@ def _expand_yes_no_children(
     expanded = _yes_no_pair(spec_name, key, group, merged)
     for child, child_value in children.items():
         if not isinstance(child_value, dict):
-            raise ValueError(f"{spec_name}: {key}: {name}.{child} must be an inline table")
+            raise ValueError(f"{spec_name}: {key}: {name}.{child} must be an inline mapping")
         child_entry = {k: v for k, v in defaults.items() if k != "type"}
         expanded.append((f"{group}.{child}", {**child_entry, **child_value}))
     return expanded
@@ -162,7 +162,7 @@ def _expand_fields(spec_name: str, data: dict[str, Any]) -> dict[str, Any]:
             defaults, fields = _extract_field_defaults(spec_name, key, entry)
             for name, value in fields.items():
                 if not isinstance(value, dict):
-                    raise ValueError(f"{spec_name}: {key}: {name} must be an inline table")
+                    raise ValueError(f"{spec_name}: {key}: {name} must be an inline mapping")
                 if value.get("type") == CHECKBOX_GROUP_TYPE:
                     raise ValueError(
                         f"{spec_name}: {key}: {name}: a single field can't be a "
@@ -181,7 +181,7 @@ def _expand_fields(spec_name: str, data: dict[str, Any]) -> dict[str, Any]:
                         )
                     if not isinstance(given, dict):
                         raise ValueError(
-                            f"{spec_name}: {key}: {name}: {follow_up} must be a table of fields"
+                            f"{spec_name}: {key}: {name}: {follow_up} must be a mapping of fields"
                         )
                     children.update(given)
                 for follow_up in FOLLOW_UPS:
@@ -236,7 +236,7 @@ def _expand_yes_no(spec_name: str, data: dict[str, Any]) -> dict[str, Any]:
             (NO_CHECKBOX, "No", entry.get("no", {})),
         ):
             if not isinstance(overrides, dict):
-                raise ValueError(f"{spec_name}: {key}: yes/no overrides must be inline tables")
+                raise ValueError(f"{spec_name}: {key}: yes/no overrides must be inline mappings")
             new_key = f"{prefix}.{name}"
             if new_key in data or new_key in out:
                 raise ValueError(
