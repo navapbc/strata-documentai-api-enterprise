@@ -11,6 +11,7 @@
 import * as DocumentsService from "../services/documents.js";
 import * as Helpers from "../utils/helpers.js";
 import * as Session from "../../../shared/utils/session.js";
+import { relativeTime } from "../../../shared/utils/dates.js";
 import * as pdfjsLib from "pdfjs-dist";
 import { isPresentationMode } from "../../../shared/utils/presentation-mode.js";
 import { h } from "../utils/dom.js";
@@ -127,7 +128,12 @@ export function mount(root) {
         "data-job-id": doc.jobId,
       },
       h("div", { className: "doc-list-name" }, doc.fileName || doc.jobId?.slice(0, 8) || "-"),
-      ...(badge ? [badge] : []),
+      h(
+        "div",
+        { className: "doc-list-meta" },
+        ...(badge ? [badge] : []),
+        h("span", { className: "doc-list-time" }, relativeTime(doc.createdAt)),
+      ),
     );
     li.addEventListener("click", () => {
       activeJobId = doc.jobId;
