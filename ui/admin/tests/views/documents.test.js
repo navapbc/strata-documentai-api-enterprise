@@ -143,6 +143,19 @@ describe("documents view", () => {
     expect(root.querySelector("#no-documents").classList.contains("hidden")).toBe(true);
   });
 
+  it("shows a relative time on each list item", async () => {
+    mockGetTenantId.mockReturnValue("tenant-a");
+    const fiveMinAgo = new Date(Date.now() - 5 * 60000).toISOString();
+    mockList.mockResolvedValue({
+      documents: [doc({ jobId: "j-1", fileName: "first.pdf", createdAt: fiveMinAgo })],
+    });
+
+    DocumentsView.mount(root);
+    await flush();
+
+    expect(root.querySelector(".doc-list-item .doc-list-time").textContent).toBe("5m ago");
+  });
+
   it("passes status to list when status filter changes", async () => {
     mockGetTenantId.mockReturnValue("tenant-a");
     mockList.mockResolvedValue({ documents: [doc()] });

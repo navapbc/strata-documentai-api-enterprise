@@ -108,7 +108,7 @@
 .bbox-overlay rect.bbox-highlight {
   fill: rgba(255, 214, 0, 0.35);
   stroke: #f5c000;
-  stroke-width: 0.006;
+  stroke-width: 2.5px; /* px: strokes are non-scaling */
 }
 
 .bbox-tooltip {

@@ -46,6 +46,9 @@ function fitWidth(container) {
   );
 }
 
+const BBOX_PAD_PX = 2;
+const BBOX_STROKE_PX = "1.5";
+
 const TYPE_COLORS = {
   string: "#44aaff",
   number: "#ff8c00",
@@ -55,7 +58,8 @@ const TYPE_COLORS = {
   currency: "#44cc44",
   array: "#ff44aa",
   object: "#ff44aa",
-  unknown: "#ff4444",
+  // Neutral: geometry without a fieldType (e.g. standard forms) is not an error.
+  unknown: "#4db6ac",
   merged: "#888888",
 };
 
@@ -246,13 +250,19 @@ function _buildOverlayWrap(merged, width, height, rotation) {
         ? TYPE_COLORS.merged
         : TYPE_COLORS[box.fields[0].fieldType] || TYPE_COLORS.unknown;
     const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("x", box.left);
-    rect.setAttribute("y", box.top);
-    rect.setAttribute("width", box.width);
-    rect.setAttribute("height", box.height);
+    // Pad by a fixed pixel amount (the viewBox is stretched non-uniformly, so
+    // a single normalized value would pad x and y differently).
+    const padX = width ? BBOX_PAD_PX / width : 0;
+    const padY = height ? BBOX_PAD_PX / height : 0;
+    rect.setAttribute("x", box.left - padX);
+    rect.setAttribute("y", box.top - padY);
+    rect.setAttribute("width", box.width + 2 * padX);
+    rect.setAttribute("height", box.height + 2 * padY);
     rect.setAttribute("fill", "none");
     rect.setAttribute("stroke", color);
-    rect.setAttribute("stroke-width", "0.003");
+    // Non-scaling: constant pixel width regardless of the stretched viewBox.
+    rect.setAttribute("vector-effect", "non-scaling-stroke");
+    rect.setAttribute("stroke-width", BBOX_STROKE_PX);
     rect.dataset.field = box.fields
       .map((f) => f.displayName || f.fieldName)
       .join("\n");
