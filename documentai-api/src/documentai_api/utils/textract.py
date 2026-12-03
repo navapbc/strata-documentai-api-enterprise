@@ -23,10 +23,6 @@ def is_word(block: dict[str, Any]) -> bool:
     return block.get("BlockType") == BLOCK_TYPE_WORD
 
 
-def is_line(block: dict[str, Any]) -> bool:
-    return block.get("BlockType") == BLOCK_TYPE_LINE
-
-
 def is_page(block: dict[str, Any]) -> bool:
     return block.get("BlockType") == BLOCK_TYPE_PAGE
 

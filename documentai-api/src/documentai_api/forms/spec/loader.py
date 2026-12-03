@@ -72,7 +72,7 @@ def _register_options(
 
 
 def _register_named_row(
-    rev: RevisionDefinition, mapping: SpecField, schema_path: str, parsed: ParsedPath | None
+    rev: RevisionDefinition, mapping: SpecField, parsed: ParsedPath | None
 ) -> None:
     """Add this field to its NamedRows group when it carries a row_label from an _each expansion."""
     if not mapping.row_label:
@@ -240,7 +240,7 @@ def _register_field_metadata(
             )
         rev.text_fragment_below[schema_path] = mapping.text_fragment_below
 
-    _register_named_row(rev, mapping, schema_path, parsed)
+    _register_named_row(rev, mapping, parsed)
     _register_yes_no(rev, mapping, schema_path, declared_tables, parsed)
     _register_kv_lookup(rev, mapping, schema_path)
     _register_table_groups(spec_name, rev, mapping, schema_path, declared_tables, parsed)

@@ -9,7 +9,6 @@ from documentai_api.utils.form_output import (
     InvalidKey,
     Levels,
     ParsedPath,
-    make_is_repeating,
     parse_path,
     raw_store,
 )
@@ -33,7 +32,6 @@ class Collector:
         self.table_max_idx: dict[tuple[str, str], int] = {}
         # boxes found by pixel (checkbox and radio marks), keyed by schema path
         self.geometry: dict[str, dict[str, float | int]] = {}
-        self._is_repeating = make_is_repeating(self.table_max_idx, form.repeating_tables)
         self._seed_table_max_idx(form)
 
     def _seed_table_max_idx(self, form: FormDefinition) -> None:

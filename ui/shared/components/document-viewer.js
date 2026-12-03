@@ -346,7 +346,8 @@ export function renderExtractedData(
       const bHasGeo = b.page !== Infinity;
       if (aHasGeo && bHasGeo) {
         if (a.page !== b.page) return a.page - b.page;
-        if (Math.abs(a.top - b.top) < READING_ORDER_ROW_TOLERANCE) return a.left - b.left;
+        if (Math.abs(a.top - b.top) < READING_ORDER_ROW_TOLERANCE)
+          return a.left - b.left;
         return a.top - b.top;
       }
       if (aHasGeo !== bHasGeo) return aHasGeo ? -1 : 1;

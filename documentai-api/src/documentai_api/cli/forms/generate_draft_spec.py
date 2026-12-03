@@ -152,11 +152,8 @@ class _Entry:
     path: str
     type: str
     page: int
-    textract_key: str
     generated: str = "auto"
     section_title: str = ""
-    textract_source: str = "kv"
-    textract_column: int | None = None  # 1-based, set when textract_source == "table"
     options: list[tuple[str, str]] = field(default_factory=list)  # radio: (value, label)
     acroform: str | None = None  # AcroForm field name, when the PDF is fillable
     acroform_values: dict[str, str] = field(default_factory=dict)  # output value -> widget state
@@ -461,9 +458,7 @@ def _extract_page(
             path = _unique(f"{section}.{slug}")
             field_type = "text"
 
-        entries.append(
-            _Entry(label=key_text, path=path, type=field_type, page=page_num, textract_key=key_text)
-        )
+        entries.append(_Entry(label=key_text, path=path, type=field_type, page=page_num))
 
     notes: list[str] = []
 
@@ -698,7 +693,6 @@ def _acroform_entries(widgets: dict[int, list[AcroItem]], skip_pages: set[int]) 
                 path=path,
                 type="text",
                 page=page,
-                textract_key="",
                 generated=generated,
                 acroform=item.full_name,
             )

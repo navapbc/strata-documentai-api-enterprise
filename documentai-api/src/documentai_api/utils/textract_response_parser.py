@@ -9,11 +9,8 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 import trp  # type: ignore[import-untyped]
-from PIL import Image
 
 from documentai_api.logging import get_logger
-from documentai_api.utils.geometry import BoundingBox
-from documentai_api.utils.image import measure_bbox_density, render_page
 from documentai_api.utils.strings import normalize_label
 from documentai_api.utils.textract import is_page, is_selection_element, is_word
 
@@ -470,35 +467,3 @@ class TextractResponseParser:
             if -0.5 <= gap <= 3.0 and (best is None or gap < best[0]):
                 best = (gap, e)
         return best[1] if best else None
-
-    def resolve_checkboxes(self) -> dict[str, bool]:
-        """Return {block_id: is_checked} for every SELECTION_ELEMENT block."""
-        from documentai_api.utils.radio_detection import DENSITY_THRESHOLD
-
-        if self._file_bytes is None:
-            raise ValueError("file_bytes required for resolve_checkboxes")
-
-        page_images: dict[int, Image.Image] = {}
-        result: dict[str, bool] = {}
-
-        for block in self._selection_blocks:
-            page_num = block.get("Page", 1)
-            if page_num not in page_images:
-                page_images[page_num] = render_page(self._file_bytes, page_num - 1)
-
-            bbox_dict = block.get("Geometry", {}).get("BoundingBox", {})
-            if not bbox_dict:
-                result[block["Id"]] = False
-                continue
-
-            bbox = BoundingBox(
-                Left=bbox_dict["Left"],
-                Top=bbox_dict["Top"],
-                Width=bbox_dict["Width"],
-                Height=bbox_dict["Height"],
-            )
-            result[block["Id"]] = (
-                measure_bbox_density(page_images[page_num], bbox) > DENSITY_THRESHOLD
-            )
-
-        return result
