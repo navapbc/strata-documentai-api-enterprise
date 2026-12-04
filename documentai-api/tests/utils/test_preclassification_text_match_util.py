@@ -1,6 +1,6 @@
 """Tests for try_text_match_standard_form.
 
-All tests use real fixture files or synthetic PDFs — no network calls.
+All tests use real fixture files or synthetic PDFs - no network calls.
 """
 
 import io

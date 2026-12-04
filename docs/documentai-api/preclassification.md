@@ -2,7 +2,7 @@
 
 Before a document reaches BDA for extraction, the platform runs preclassification to determine the document type and route it appropriately. Preclassification runs in the document processor Lambda, concurrently with blur detection and bounding-box detection.
 
-For known standard forms, preclassification first attempts a fast text-match against the extracted PDF text. If that succeeds, Bedrock is skipped entirely. Otherwise, a Bedrock vision model inspects the document to determine type, multi-document presence, multipage consistency, and BDA blueprint routing. Supports PDF, JPEG, PNG, GIF, and WebP; images over 5MB are skipped.
+For known standard forms, preclassification first attempts a fast text-match against the PDF's text (including OCR text embedded at upload for image-only PDFs). If that succeeds, Bedrock is skipped entirely. Image uploads are matched after Bedrock has already started and gain no latency or cost saving. Otherwise, a Bedrock vision model inspects the document to determine type, multi-document presence, multipage consistency, and BDA blueprint routing. Supports PDF, JPEG, PNG, GIF, and WebP; images over 5MB are skipped.
 
 ![Preclassification pipeline](media/diagrams/preclassification.svg)
 
@@ -10,9 +10,13 @@ For known standard forms, preclassification first attempts a fast text-match aga
 
 For standard forms with known text content (e.g. WH-380-E, WH-380-F), the platform attempts to identify the form by matching key phrases extracted directly from the PDF text before invoking Bedrock. This runs concurrently with blur and bounding-box detection and takes ~100–130ms on a typical 4-page digital PDF.
 
-Key phrases are defined per-page in the form's `spec.yaml`. A form is identified if all phrases in at least one page group are present in the document text. If the form is identified but some page groups have no matching phrases, those page numbers are recorded as missing and returned in the `missingPages` response field (response code `107`). On a text-match hit, Bedrock classification is skipped entirely (~5.5s saved). On a miss, processing falls through to the normal Bedrock path.
+**Image-only PDFs** have no text layer, so they are OCR'd at upload: each page (up to the page limit) is rendered to a size-capped JPEG, sent to sync Textract `DetectDocumentText`, and the resulting lines are embedded as invisible text in the copy written to the input prefix. The original stays in the preprocessing prefix. This adds roughly 3–4s to the upload and a Textract charge per page for every image-only PDF, forms or not. Any failure (including a missing permission) falls back to the original bytes and the Bedrock path. A PDF that has text on any page is not converted.
 
-Text matching normalizes typographic characters (e.g. curly quotes) to plain ASCII before comparison.
+**Image uploads** (PNG, JPEG) are matched after the fact: the blur step's OCR lines are text-matched once vision finishes, and a hit replaces a non-terminal vision outcome. Both Bedrock calls have already run, so routing is correct but there is no saving. See the [ADR](../decisions/2026-12-04-text-match-preclassification.md).
+
+Key phrases are defined per-page in the form's `spec.yaml`. A form is identified if all phrases in at least one page group are present in the document text. If the form is identified but some page groups have no matching phrases, those page numbers are recorded as missing and returned in the `missingPages` response field (response code `107`). On a text-match hit for a PDF, Bedrock classification is skipped entirely (~5.5s saved on a digital PDF). On a miss, processing falls through to the normal Bedrock path.
+
+Text matching normalizes typographic characters (e.g. curly quotes) to plain ASCII and collapses internal whitespace before comparison. Phrases are matched as whole lines, so a phrase must read the same from pypdf and from Textract LINE blocks; section headers do, page footers do not.
 
 ## Two parallel AWS Bedrock calls
 

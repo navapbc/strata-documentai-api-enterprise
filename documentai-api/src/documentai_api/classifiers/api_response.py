@@ -356,7 +356,8 @@ def build_v1_api_response(
 
         missing_pages = ddb_record.get(DocumentMetadata.PRECLASSIFICATION_MISSING_PAGES)
         if missing_pages:
-            base_response["missingPages"] = missing_pages
+            # DynamoDB returns numbers as Decimal, which json.dumps cannot serialize
+            base_response["missingPages"] = [int(page) for page in missing_pages]
 
         response_code, below_floor = _resolve_response_code(
             job_status, ddb_record, missing_required
