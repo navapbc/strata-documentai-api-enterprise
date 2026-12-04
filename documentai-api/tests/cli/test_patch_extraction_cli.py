@@ -25,7 +25,7 @@ def test_help():
         ("wh-380-f-6-2020", "wh-380-f"),
         ("wh-380-e-6-2020", "wh-380-e"),
         ("ds-5540-09-2019", "ds-5540"),
-        # no revision suffix — returned as-is
+        # no revision suffix - returned as-is
         ("sample-form", "sample-form"),
     ],
 )
@@ -51,7 +51,7 @@ def test_parse_s3_uri(uri, expected):
             "processed/tenant/file.pdf/textract/result.json",
             "processed/tenant/file.pdf/textract/blocks.json",
         ),
-        # result.json appears in the middle of the path — only the last component is replaced
+        # result.json appears in the middle of the path - only the last component is replaced
         ("result.json/textract/result.json", "result.json/textract/blocks.json"),
         # no parent directory
         ("result.json", "blocks.json"),

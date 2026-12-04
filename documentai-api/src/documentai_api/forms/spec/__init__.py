@@ -43,10 +43,10 @@ as defaults (see forms/README.md).
 Detection is a dict lookup: form_id -> FormDefinition.
 
 Submodules:
-  types          — dataclasses and constants (FormDefinition, RevisionDefinition, SpecField, ...)
-  registry       — registry loading and lookup (get_registry, get_form_definition, match_revision, ...)
-  spec_parser    — low-level YAML loader (load_spec_parser)
-  spec_expander  — shorthand expansion passes (expand_spec, RepeatExpansion)
-  spec_validator — structural validation (validate_metadata, validate_row_keys)
-  spec_loader    — field registration and revision assembly (load_revision)
+  types          - dataclasses and constants (FormDefinition, RevisionDefinition, SpecField, ...)
+  registry       - registry loading and lookup (get_registry, get_form_definition, match_revision, ...)
+  spec_parser    - low-level YAML loader (load_spec_parser)
+  spec_expander  - shorthand expansion passes (expand_spec, RepeatExpansion)
+  spec_validator - structural validation (validate_metadata, validate_row_keys)
+  spec_loader    - field registration and revision assembly (load_revision)
 """

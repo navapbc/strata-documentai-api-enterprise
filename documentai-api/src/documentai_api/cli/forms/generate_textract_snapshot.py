@@ -189,12 +189,12 @@ def main(
     )
     typer.echo(f"Output:    {output}")
 
-    # Pre-render on main thread — pdfium is not thread-safe.
+    # Pre-render on main thread - pdfium is not thread-safe.
     typer.echo("  Rendering pages...")
     page_images: dict[int, bytes] = {i: _render_page_png(doc, i) for i in page_indices}
     if not page_images:
         typer.echo(
-            typer.style("  ERROR: all pages are skipped — nothing to send.", fg=typer.colors.RED),
+            typer.style("  ERROR: all pages are skipped - nothing to send.", fg=typer.colors.RED),
             err=True,
         )
         raise typer.Exit(1)
@@ -244,7 +244,7 @@ def main(
                 errors[page_idx] = f"{type(e).__name__}: {e}"
                 typer.echo(
                     typer.style(
-                        f"  [{completed}/{len(page_indices)}] Page {page_idx + 1}: FAILED — {errors[page_idx]}",
+                        f"  [{completed}/{len(page_indices)}] Page {page_idx + 1}: FAILED - {errors[page_idx]}",
                         fg=typer.colors.RED,
                     )
                 )
@@ -252,7 +252,7 @@ def main(
     if errors:
         typer.echo(
             typer.style(
-                f"  ERROR: {len(errors)} page(s) failed — not writing output to avoid partial snapshot.",
+                f"  ERROR: {len(errors)} page(s) failed - not writing output to avoid partial snapshot.",
                 fg=typer.colors.RED,
             ),
             err=True,

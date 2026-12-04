@@ -38,7 +38,7 @@ const BBOX_ROTATE = {
 
 export const PREVIEWABLE_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
-/** Width of container minus its horizontal padding — the space content should fill. */
+/** Width of container minus its horizontal padding - the space content should fill. */
 function fitWidth(container) {
   const cs = getComputedStyle(container);
   return (

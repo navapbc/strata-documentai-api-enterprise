@@ -139,7 +139,7 @@ def test_standard_form_upload(filename, kind, client, e2e_tenant_id, reset_env):
 
     job_id = _upload(client, file_path)
 
-    # flat files go through async Textract — give them more time
+    # flat files go through async Textract - give them more time
     timeout = 300 if kind == "flat" else 75
 
     deadline = time.monotonic() + timeout

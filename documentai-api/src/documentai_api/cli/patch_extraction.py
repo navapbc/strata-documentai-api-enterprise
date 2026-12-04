@@ -1,4 +1,4 @@
-"""Rerun extraction locally and patch result.json in S3 — no Lambda invocation needed.
+"""Rerun extraction locally and patch result.json in S3 - no Lambda invocation needed.
 
 Fetches blocks.json from S3 and reruns match_form_output with the current code. By default it
 updates only the geometry key inside result.json, leaving all other fields untouched. With

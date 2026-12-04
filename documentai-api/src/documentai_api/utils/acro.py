@@ -262,9 +262,9 @@ def _nearest_text(
 ) -> str:
     """Find the nearest printed text to a widget rect.
 
-    prefer='right'  — checkboxes and radio kids
-    prefer='left'   — text widgets
-    prefer='above'  — radio group label
+    prefer='right'  - checkboxes and radio kids
+    prefer='left'   - text widgets
+    prefer='above'  - radio group label
     """
     x0, y0, x1, y1 = rect
     cy = (y0 + y1) / 2

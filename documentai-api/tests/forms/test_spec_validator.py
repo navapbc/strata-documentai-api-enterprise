@@ -89,7 +89,7 @@ def test_validate_metadata_textract_features_invalid():
         validate_metadata(
             "test", {"form_slug": "x", "revision": "1", "textract_features": ["FORMS", "QUERIES"]}
         )
-    # footer_position alone (no footer text) is allowed — no error
+    # footer_position alone (no footer text) is allowed - no error
     meta = validate_metadata(
         "test", {"form_slug": "wh-380-e", "revision": "8-23", "footer_position": "top"}
     )

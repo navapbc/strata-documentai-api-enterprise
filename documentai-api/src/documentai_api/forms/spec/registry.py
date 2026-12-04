@@ -50,7 +50,7 @@ def _load_registry(forms_dir: Path) -> dict[str, FormDefinition]:
             form_id, FormDefinition(form_id=form_id, title=meta.title or form_id)
         )
         defn.revisions.append(rev)
-        # union built from revisions only — never seeded with the default
+        # union built from revisions only - never seeded with the default
         defn.form_textract_features = sorted(
             set(defn.form_textract_features) | set(rev.textract_features)
         )

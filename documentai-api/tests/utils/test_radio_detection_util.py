@@ -39,7 +39,7 @@ def test_get_checked_two_circles_equal_density():
 def test_get_checked_selected_wins_over_density_both_ambiguous():
     light = 0.10
     dark = light + MARK_CONTRAST + 0.01
-    # Textract-selected "no" and density-marked "yes" both qualify — selected comes first so
+    # Textract-selected "no" and density-marked "yes" both qualify - selected comes first so
     # "no" wins, but two candidates make it ambiguous.
     value, ambiguous = get_checked([(light, "no"), (dark, "yes")], ["no"])
     assert value == "no"  # selected comes first

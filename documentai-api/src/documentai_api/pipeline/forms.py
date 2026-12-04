@@ -41,7 +41,7 @@ def run_standard_form_pipeline(
     """Run standard form extraction.
 
     Returns True if extraction completed synchronously (AcroForm path) and the
-    document is fully classified.  Returns False if async Textract was started —
+    document is fully classified.  Returns False if async Textract was started -
     the result-processor Lambda will finish the pipeline.
     """
     started_at = datetime.now(UTC)
