@@ -568,7 +568,7 @@ def test_is_selected_for_processing(
 ):
     if bda_percentage is not None:
         mocker.patch(
-            "documentai_api.utils.document_categories.get_processing_percentage",
+            f"{_LIFECYCLE_MODULE}.get_processing_percentage",
             return_value=bda_percentage,
         )
     if random_val is not None:
@@ -811,3 +811,35 @@ def test_upsert_initial_ddb_record_blueprint_not_disabled_proceeds(
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
     assert item[DocumentMetadata.PROCESS_STATUS] == ProcessStatus.NOT_STARTED
+
+
+# =============================================================================
+# _detect_standard_form: the classifier's match beats the user's category
+# =============================================================================
+
+
+def test_detect_standard_form_uses_the_classifier_match():
+    from documentai_api.pipeline.document_lifecycle import _detect_standard_form
+
+    assert _detect_standard_form(None, "wh-380-e") == (True, "wh-380-e")
+
+
+def test_detect_standard_form_ignores_a_form_category_when_the_classifier_saw_something_else():
+    """A driver's license (classifier: identity) tagged with a form id stays out of the form path."""
+    from documentai_api.pipeline.document_lifecycle import _detect_standard_form
+
+    assert _detect_standard_form("wh-380-e", "identity") == (False, None)
+
+
+def test_detect_standard_form_classifier_form_wins_over_a_different_user_form():
+    from documentai_api.pipeline.document_lifecycle import _detect_standard_form
+
+    assert _detect_standard_form("wh-380-f", "wh-380-e") == (True, "wh-380-e")
+
+
+def test_detect_standard_form_falls_back_to_user_category_only_without_a_classifier_match():
+    from documentai_api.pipeline.document_lifecycle import _detect_standard_form
+
+    assert _detect_standard_form("wh-380-e", None) == (True, "wh-380-e")
+    assert _detect_standard_form("not-a-form", None) == (False, None)
+    assert _detect_standard_form(None, None) == (False, None)

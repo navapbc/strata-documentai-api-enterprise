@@ -5,6 +5,7 @@
 	api-key-deactivate \
 	api-key-list \
 	diagrams \
+	format-yaml \
 	generate-categories \
 	generate-env-names \
 	generate-geometry-candidates \
@@ -14,6 +15,7 @@
 	build \
 	check \
 	check-blueprint-schemas \
+	check-forms \
 	clean \
 	clean-volumes \
 	env-from-aws \
@@ -26,11 +28,13 @@
 	lint-ruff \
 	lint-imports \
 	lint-uv \
+	lint-yaml \
 	login \
 	openapi-spec \
 	postman \
 	pull-blueprint-fields \
 	pull-blueprint-schemas \
+	pull-forms \
 	release-build \
 	run-logs \
 	setup-env \
@@ -41,6 +45,7 @@
 	test-smoke \
 	test-e2e \
 	test-e2e-routing \
+	test-e2e-forms \
 	run-extraction-compare-fixtures \
 	regen-extraction-compare-summary \
 	extraction-compare-charts \
@@ -196,20 +201,24 @@ pip-audit: ## Run pip-audit dependency vulnerability scan
 test-integration: ## Run integration tests
 	$(PY_RUN_CMD) pytest -m "integration" $(args)
 
-test-smoke: .env.e2e
 test-smoke: ## Run IAM and worker smoke tests
+test-smoke: .env.e2e
 	@set -a && . ./.env.e2e && set +a && E2E_WIPE_TENANT=1 uv run --frozen pytest tests/e2e/test_smoke_iam.py tests/e2e/test_smoke_workers.py -m e2e -v $(args)
 
 test-regression: ## Re-run the document-type regression suite against canned BDA results (mocked AWS via moto)
 	$(PY_RUN_CMD) pytest -m "regression" $(args)
 
-test-e2e: .env.e2e
 test-e2e: ## Run e2e tests
+test-e2e: .env.e2e
 	@set -a && . ./.env.e2e && set +a && uv run --frozen pytest tests/e2e -m "e2e and not e2e_routing" -n 4 $(args)
 
-test-e2e-routing: .env.e2e
 test-e2e-routing: ## Run e2e routing tests
+test-e2e-routing: .env.e2e
 	@set -a && . ./.env.e2e && set +a && uv run --frozen pytest tests/e2e -m e2e_routing $(args)
+
+test-e2e-forms: ## Run form e2e tests
+test-e2e-forms: .env.e2e
+	@set -a && . ./.env.e2e && set +a && E2E_WIPE_TENANT=1 uv run --frozen pytest tests/e2e/test_e2e_standard_form.py -m e2e -n 4 $(args)
 
 run-extraction-compare-fixtures: .env.e2e
 run-extraction-compare-fixtures: ## Run BDA vs LLM extraction compare for all fixture documents
@@ -301,8 +310,11 @@ env-from-aws: _require-jq ## Append real dev AWS resource identifiers to .env fo
 format: ## Format code
 	$(PY_RUN_CMD) ruff format $(FMT_ARGS) . $(POSTMAN_DIR) $(TRAILER_DIR)
 
+format-yaml: ## Format YAML spec files with prettier (requires node/npx)
+	npx prettier --write src/documentai_api/forms/
+
 lint: ## Run all linters
-lint: lint-ruff lint-uv lint-mypy lint-imports
+lint: lint-ruff lint-uv lint-mypy lint-imports lint-yaml
 
 lint-ruff: ## Lint Python code with ruff
 	$(PY_RUN_CMD) ruff check $(LINT_ARGS) . $(POSTMAN_DIR) $(TRAILER_DIR)
@@ -315,6 +327,9 @@ lint-imports: ## Check import layer boundaries
 
 lint-uv: ## Check uv lockfile is up-to-date
 	$(RUN_CMD) uv lock --check
+
+lint-yaml: ## Lint YAML files
+	$(PY_RUN_CMD) yamllint src/documentai_api/forms/
 
 ##################################################
 # Miscellaneous Utilities
@@ -359,6 +374,10 @@ tenant-deactivate: ## Deactivate a tenant (TENANT=tenant-id).
 	@:$(call check_defined, TENANT, tenant ID, e.g. TENANT=my-tenant)
 	$(AWS_RUN_CMD) tenants deactivate --tenant-id "$(TENANT)"
 
+patch-extraction: ## Rerun extraction locally and patch geometry in S3 (JOB_ID=<jobId> required; add VALUES=1 to also patch values and scores, dev only; APPLY=1 to write, YES=1 to skip confirmation)
+	@:$(call check_defined, JOB_ID, document job ID, e.g. JOB_ID=abc-123)
+	$(AWS_RUN_CMD) patch-extraction $(if $(VALUES),--values,) $(if $(APPLY),--apply,) $(if $(YES),--yes,) $(if $(AWS_PROFILE),--profile "$(AWS_PROFILE)",) "$(JOB_ID)"
+
 pull-blueprint-fields: ## Write blueprint field labels (ARN=project-arn required)
 	@:$(call check_defined, ARN, BDA project ARN, e.g. ARN=arn:aws:bedrock:us-east-1:123:data-automation-project/abc)
 	$(AWS_RUN_CMD) pull-blueprint-fields --project-arn "$(ARN)"
@@ -367,8 +386,14 @@ pull-blueprint-schemas: ## Preload BDA blueprint schemas into the static schemas
 	@test -f .env || (echo ".env not found - run 'make setup-env' and 'make env-from-aws' first" && exit 1)
 	@set -a && . ./.env && set +a && $(AWS_RUN_CMD) pull-blueprint-schemas write
 
-check-blueprint-schemas: ## Verify blueprint_schemas_generated.json matches infra/document-types/ custom blueprints (no AWS creds needed)
+pull-forms: ## Write forms_generated.json (committed; regenerate whenever spec.yaml files change)
+	$(AWS_RUN_CMD) pull-blueprint-schemas pull-forms
+
+check-blueprint-schemas: ## Verify blueprint_schemas.json matches infra/document-types/ and accounts for standard forms
 	$(AWS_RUN_CMD) pull-blueprint-schemas check
+
+check-forms: ## Verify forms_generated.json is in sync with the production form specs
+	$(AWS_RUN_CMD) pull-blueprint-schemas check-forms
 
 generate-categories: ## Regenerate the PreclassificationCategory enum from infra/document-types/ folder names
 	$(AWS_RUN_CMD) generate-categories
@@ -423,6 +448,6 @@ $(APP_DOCS_DIR)/media/diagrams/%.svg: $(APP_DOCS_DIR)/diagrams/%.mmd $(APP_DOCS_
 	--iconPacks '/data/icons/aws'
 
 help: ## Show help
-	@grep -Eh '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@grep -Eh '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "APP_NAME=$(APP_NAME)"

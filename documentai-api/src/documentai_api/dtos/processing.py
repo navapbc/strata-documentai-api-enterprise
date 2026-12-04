@@ -144,3 +144,4 @@ class PreExtractionResult:
 
     bbox_future: Future[Any] | None
     is_identity_document: bool = False
+    matched_standard_form_id: str | None = None

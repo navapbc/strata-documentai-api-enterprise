@@ -86,6 +86,65 @@ locals {
   gsi_api_keys_tenant_index = "TenantApiKeyNameIndex"
 }
 
+# --- SNS topic for Textract async job completion ---
+
+resource "aws_sns_topic" "textract_form_completion" {
+  name = "${local.service_name}-textract-form-completion"
+}
+
+resource "aws_sns_topic_policy" "textract_form_completion" {
+  arn = aws_sns_topic.textract_form_completion.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowAccountOwner"
+        Effect    = "Allow"
+        Principal = { AWS = "*" }
+        Action    = ["SNS:Publish", "SNS:Subscribe", "SNS:GetTopicAttributes"]
+        Resource  = aws_sns_topic.textract_form_completion.arn
+        Condition = { StringEquals = { "AWS:SourceOwner" = local.account_id } }
+      },
+      {
+        Sid       = "AllowTextract"
+        Effect    = "Allow"
+        Principal = { Service = "textract.amazonaws.com" }
+        Action    = "SNS:Publish"
+        Resource  = aws_sns_topic.textract_form_completion.arn
+      }
+    ]
+  })
+}
+
+# IAM role that Textract assumes to publish to the SNS topic.
+data "aws_iam_policy_document" "textract_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["textract.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "textract_sns" {
+  name               = "${local.service_name}-textract-sns"
+  assume_role_policy = data.aws_iam_policy_document.textract_assume_role.json
+}
+
+resource "aws_iam_role_policy" "textract_sns_publish" {
+  name = "sns-publish"
+  role = aws_iam_role.textract_sns.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "sns:Publish"
+      Resource = aws_sns_topic.textract_form_completion.arn
+    }]
+  })
+}
+
 # --- ECR ---
 
 module "ecr" {
@@ -698,6 +757,8 @@ locals {
       OTEL_AWS_APPLICATION_SIGNALS_ENABLED           = tostring(var.otel_enabled)
       OTEL_METRICS_EXPORTER                          = "awsemf"
       OTEL_EXPORTER_OTLP_LOGS_HEADERS                = "x-aws-metric-namespace=${var.otel_service_name}"
+      TEXTRACT_FORM_COMPLETION_TOPIC_ARN             = aws_sns_topic.textract_form_completion.arn
+      TEXTRACT_SNS_ROLE_ARN                          = aws_iam_role.textract_sns.arn
   })
 
   # API Lambda env: the shared worker map, minus the Athena/Glue vars that only
@@ -746,6 +807,12 @@ locals {
       ddb      = aws_iam_policy.ddb_access_workers.arn
       s3       = aws_iam_policy.s3_document_read_write.arn
       bedrock  = aws_iam_policy.bda_result_processor.arn
+      pipeline = aws_iam_policy.metrics_producer.arn
+    }
+    "form-result-processor" = {
+      ddb      = aws_iam_policy.ddb_access_workers.arn
+      s3       = aws_iam_policy.s3_document_read_write.arn
+      textract = aws_iam_policy.form_result_processor.arn
       pipeline = aws_iam_policy.metrics_producer.arn
     }
     "ocr-mapping-processor" = {
@@ -810,6 +877,12 @@ module "monitoring" {
     }
     "BDA Result Processor" = {
       function_name   = module.workers["bda-result-processor"].function_name
+      timeout_seconds = local.worker_timeout_seconds
+      pipeline        = true
+      scheduled       = false
+    }
+    "Form Result Processor" = {
+      function_name   = module.workers["form-result-processor"].function_name
       timeout_seconds = local.worker_timeout_seconds
       pipeline        = true
       scheduled       = false
@@ -886,6 +959,15 @@ locals {
       description = "Processes BDA output and updates document metadata"
       memory_size = 1024
     }
+    "form-result-processor" = {
+      command     = ["documentai_api.jobs.form_result_processor.handler.handler"]
+      description = "Maps Textract output for standard forms to fields and classifies the result"
+      # 4 GB: radio/checkbox pixel reads render pages at 300 DPI and scan for circles, which
+      # is CPU-bound. tested a sample WH-380-E document with 12 radio groups 
+      # (27 option circles on the scan fixture); with a 1024 MB (~0.6 vCPU) deployed
+      # Lambda, the match_radios application logic check took ~6.9s vs ~1s locally.
+      memory_size = 4096
+    }
     "ocr-mapping-processor" = {
       command     = ["documentai_api.jobs.ocr_mapping_processor.handler.handler"]
       description = "Maps OCR word blocks to extracted fields via Nova"
@@ -936,6 +1018,10 @@ module "workers" {
     "document-processor"   = { source_bucket = module.input_bucket.bucket_name, path_prefix = "input/" }
     "bda-result-processor" = { source_bucket = module.output_bucket.bucket_name, path_prefix = "processed/", path_suffix = "job_metadata.json" }
     "presigned-processor"  = { source_bucket = module.input_bucket.bucket_name, path_prefix = "preprocessing/", path_suffix = "/presigned/*" }
+  }, each.key, null)
+
+  sns_trigger = lookup({
+    "form-result-processor" = { topic_arn = aws_sns_topic.textract_form_completion.arn }
   }, each.key, null)
 
   sqs_trigger = lookup({

@@ -52,6 +52,7 @@ async def list_schemas(
         raise HTTPException(
             status_code=503, detail="Unable to retrieve dictionary schemas"
         ) from None
+
     return DictionarySchemaListResponse(
         schemas=sorted(
             [
@@ -63,7 +64,7 @@ async def list_schemas(
                 )
                 for doc_type, schema in schemas.items()
             ],
-            key=lambda s: s.document_type,
+            key=lambda s: s.document_type.lower(),
         )
     )
 

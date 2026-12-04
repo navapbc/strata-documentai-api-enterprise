@@ -12,6 +12,24 @@ from documentai_api.utils.dates import strip_time
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
 
+# Textract block types
+BLOCK_TYPE_WORD = "WORD"
+BLOCK_TYPE_LINE = "LINE"
+BLOCK_TYPE_PAGE = "PAGE"
+BLOCK_TYPE_SELECTION_ELEMENT = "SELECTION_ELEMENT"
+
+
+def is_word(block: dict[str, Any]) -> bool:
+    return block.get("BlockType") == BLOCK_TYPE_WORD
+
+
+def is_page(block: dict[str, Any]) -> bool:
+    return block.get("BlockType") == BLOCK_TYPE_PAGE
+
+
+def is_selection_element(block: dict[str, Any]) -> bool:
+    return block.get("BlockType") == BLOCK_TYPE_SELECTION_ELEMENT
+
 
 def extract_fields_from_analyze_id(
     response: Mapping[str, Any], field_map: dict[str, str]

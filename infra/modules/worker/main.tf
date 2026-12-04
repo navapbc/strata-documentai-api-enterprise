@@ -103,7 +103,7 @@ resource "aws_lambda_function" "this" {
 # --- DLQ for failed EventBridge invocations ---
 
 resource "aws_sqs_queue" "dlq" {
-  count = var.s3_trigger != null ? 1 : 0
+  count = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
   name  = "${var.function_name}-dlq"
 
   message_retention_seconds = 1209600 # 14 days
@@ -156,6 +156,84 @@ resource "aws_lambda_permission" "eventbridge_s3" {
   function_name = aws_lambda_function.this.function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.s3_trigger[0].arn
+}
+
+# --- SNS → Lambda subscription ---
+
+resource "aws_lambda_permission" "sns_trigger" {
+  count         = var.sns_trigger != null ? 1 : 0
+  statement_id  = "AllowSNSInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.this.function_name
+  principal     = "sns.amazonaws.com"
+  source_arn    = var.sns_trigger.topic_arn
+}
+
+resource "aws_sns_topic_subscription" "lambda" {
+  count     = var.sns_trigger != null ? 1 : 0
+  topic_arn = var.sns_trigger.topic_arn
+  protocol  = "lambda"
+  endpoint  = aws_lambda_function.this.arn
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dlq[0].arn
+  })
+}
+
+# --- DLQ queue policy ---
+# SNS and EventBridge can only write undeliverable messages to the DLQ if its resource policy
+# lets them; without this they are dropped silently. Each statement is scoped to its own source.
+
+data "aws_iam_policy_document" "dlq" {
+  count = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+
+  dynamic "statement" {
+    for_each = var.sns_trigger != null ? [1] : []
+    content {
+      sid       = "AllowSNSDeadLetter"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.dlq[0].arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["sns.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = [var.sns_trigger.topic_arn]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.s3_trigger != null ? [1] : []
+    content {
+      sid       = "AllowEventBridgeDeadLetter"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.dlq[0].arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["events.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = [aws_cloudwatch_event_rule.s3_trigger[0].arn]
+      }
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "dlq" {
+  count     = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+  queue_url = aws_sqs_queue.dlq[0].id
+  policy    = data.aws_iam_policy_document.dlq[0].json
 }
 
 # --- SQS Event Source Mapping ---

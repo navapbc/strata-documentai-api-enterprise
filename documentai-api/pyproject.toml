@@ -25,14 +25,20 @@ dependencies = [
   "opentelemetry-sdk>=1.20.0",
   "opentelemetry-exporter-otlp-proto-grpc>=1.20.0",
   "opentelemetry-instrumentation-fastapi>=0.41b0",
+  "numpy>=2.4.6",
+  "amazon-textract-response-parser>=1.0.3",
   "instructor>=1.0.0",
   "pypdfium2>=4.0.0",
   "jinja2>=3.1.0",
+  "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
 cli-geo = [
   "pytesseract>=0.3.10",
+]
+cli-textract = [
+  "amazon-textract-textractor>=1.10.0",
 ]
 dev = [
   "pytest>=7.0.0",
@@ -49,6 +55,8 @@ dev = [
   "mypy>=1.20.0",
   "import-linter>=2.0",
   "boto3-stubs[s3,dynamodb,bedrock,bedrock-runtime,bedrock-data-automation,bedrock-data-automation-runtime,sqs,athena,ssm,cognito-idp,cloudwatch,textract,ses]>=1.38.0",
+  "types-PyYAML>=6.0",
+  "yamllint>=1.35.0",
 ]
 
 [project.scripts]
@@ -66,10 +74,13 @@ pull-blueprint-schemas = "documentai_api.cli.pull_blueprint_schemas:app"
 preclassify = "documentai_api.cli.preclassify:app"
 generate-categories = "documentai_api.cli.generate_categories:app"
 generate-env-names = "documentai_api.cli.generate_env_names:app"
+form = "documentai_api.cli.forms:app"
 generate-geometry-candidates = "documentai_api.cli.generate_geometry_candidates:app"
 run-extraction-compare-file = "documentai_api.cli.run_extraction_compare:file_app"
 run-extraction-compare-fixtures = "documentai_api.cli.run_extraction_compare:fixtures_app"
 build-aws-icon-pack = "documentai_api.cli.build_aws_icon_pack:app"
+patch-extraction = "documentai_api.cli.patch_extraction:app"
+
 
 [tool.mypy]
 pretty = true
@@ -86,6 +97,8 @@ strict_bytes = true
 module = "tests.*"
 disallow_untyped_defs = false
 disallow_untyped_decorators = false
+disallow_untyped_calls = false
+warn_return_any = false
 
 [[tool.mypy.overrides]]
 # pypdfium2 and pytesseract ship no stubs; ignore missing imports only in this module
@@ -94,8 +107,9 @@ ignore_missing_imports = true
 warn_unused_ignores = false
 
 [[tool.mypy.overrides]]
-module = ["pypdfium2", "pytesseract"]
+module = ["pypdfium2", "pytesseract", "yaml"]
 ignore_missing_imports = true
+warn_unused_ignores = false
 
 [tool.ruff]
 line-length = 100
@@ -207,6 +221,7 @@ allow_indirect_imports = true
 # All S3 writes go through utils.s3. TODO: wrap get_object in utils.s3 to fully enforce.
 ignore_imports = [
     "documentai_api.jobs.document_processor.main -> documentai_api.services.s3",
+    "documentai_api.jobs.form_result_processor.main -> documentai_api.services.s3",
     "documentai_api.jobs.metrics_processor.main -> documentai_api.services.s3",
 ]
 

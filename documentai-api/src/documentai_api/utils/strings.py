@@ -3,6 +3,21 @@
 import re
 
 
+def consolidate_whitespace(text: str) -> str:
+    """Replace runs of whitespace with a single space."""
+    return re.sub(r"\s+", " ", text)
+
+
+def remove_punct(text: str) -> str:
+    """Remove all non-word, non-whitespace characters."""
+    return re.sub(r"[^\w\s]", "", text)
+
+
+def normalize_label(text: str) -> str:
+    """Lowercase, remove punctuation, and collapse whitespace."""
+    return consolidate_whitespace(remove_punct(text.lower())).strip()
+
+
 def snake_to_camel(snake_str: str) -> str:
     """Convert snake_case to camelCase."""
     components = snake_str.split("_")

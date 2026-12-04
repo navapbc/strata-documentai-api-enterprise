@@ -62,6 +62,7 @@ def _check(tmp_path: Path, schemas_entries: dict[str, Any] | None) -> Result:
             "documentai_api.cli.pull_blueprint_schemas._INFRA_DOCUMENT_TYPES",
             tmp_path / "document-types",
         ),
+        patch("documentai_api.cli.pull_blueprint_schemas.SCHEMAS_FILE", schemas_file),
         patch("documentai_api.utils.schemas.SCHEMAS_FILE", schemas_file),
     ):
         return runner.invoke(app, ["check"])

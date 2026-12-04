@@ -27,6 +27,7 @@ class DocumentMetadata:
     API_KEY_NAME = "apiKeyName"
     IS_DEMO = "isDemo"
     IS_TEST_RUN = "isTestRun"
+    IS_STANDARD_FORM = "isStandardForm"
     V1_API_RESPONSE_JSON = "v1ApiResponseJson"
     CREATED_AT = "createdAt"
     UPDATED_AT = "updatedAt"
@@ -49,6 +50,9 @@ class DocumentMetadata:
     )
     PRECLASSIFICATION_BLUEPRINT_MATCH_CATEGORY = "preclassificationBlueprintMatchCategory"
     PRECLASSIFICATION_MAX_DOCUMENT_COUNT_ON_PAGE = "preclassificationMaxDocumentCountOnPage"
+
+    # standard form preclassification match
+    PRECLASSIFICATION_MATCHED_STANDARD_FORM_ID = "preclassificationMatchedStandardFormId"
 
     # image optimization fields
     CROP_BOUNDING_BOX = "cropBoundingBox"

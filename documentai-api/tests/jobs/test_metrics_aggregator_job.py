@@ -618,7 +618,7 @@ def test_main_multi_tenant_daily_and_monthly(s3_client, s3_bucket, mock_metrics_
     assert result["recordsProcessed"] == 3
 
     def read(key: str) -> dict[str, Any]:
-        return json.loads(  # type: ignore[no-any-return]
+        return json.loads(
             s3_client.get_object(Bucket="test-bucket", Key=key)["Body"].read().decode()
         )
 

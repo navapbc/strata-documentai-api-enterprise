@@ -13,22 +13,40 @@ from pathlib import Path
 
 import typer
 
-from documentai_api.utils.schemas import DocumentSchema
+from documentai_api.forms.spec.registry import (
+    _PRODUCTION_FORMS_DIR,
+    get_registry,
+    get_standard_form_schemas,
+)
+from documentai_api.utils.schemas import (
+    FORMS_FILE,
+    SCHEMAS_FILE,
+    DocumentSchema,
+    SchemaField,
+    extract_fields,
+    fetch_schemas_from_bda,
+)
 
 app = typer.Typer()
 
 _INFRA_DOCUMENT_TYPES = Path(__file__).resolve().parents[4] / "infra" / "document-types"
 
 
+def _write_schemas(schemas: dict[str, DocumentSchema], path: Path) -> None:
+    data = {doc_type: dataclasses.asdict(schema) for doc_type, schema in schemas.items()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+
 @app.command()
 def write() -> None:
-    """Fetch all blueprint schemas from BDA and write them to the static schemas file."""
-    from documentai_api.utils.schemas import SCHEMAS_FILE, fetch_schemas_from_bda
+    """Fetch all blueprint schemas from BDA and write to blueprint_schemas.json."""
 
     def report_progress(category: str, category_schemas: dict[str, DocumentSchema]) -> None:
         if category_schemas:
-            names = ", ".join(sorted(category_schemas))
-            typer.echo(f"  {category}: {len(category_schemas)} ({names})")
+            typer.echo(
+                f"  {category}: {len(category_schemas)} ({', '.join(sorted(category_schemas))})"
+            )
         else:
             typer.echo(f"  {category}: failed - see logs")
 
@@ -39,12 +57,52 @@ def write() -> None:
         typer.echo("Error: no schemas fetched from BDA.", err=True)
         raise typer.Exit(code=1)
 
-    data = {doc_type: dataclasses.asdict(schema) for doc_type, schema in schemas.items()}
-
-    SCHEMAS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SCHEMAS_FILE.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-
+    _write_schemas(schemas, SCHEMAS_FILE)
     typer.echo(f"Wrote {len(schemas)} schemas to {SCHEMAS_FILE}")
+
+
+@app.command()
+def pull_forms() -> None:
+    """Write form schemas to forms_generated.json."""
+    prod_schemas = get_standard_form_schemas()
+    _write_schemas(prod_schemas, FORMS_FILE)
+    typer.echo(f"Wrote {len(prod_schemas)} form schemas to {FORMS_FILE}")
+    if prod_schemas:
+        typer.echo(f"  ({', '.join(sorted(prod_schemas))})")
+
+
+@app.command()
+def check_forms() -> None:
+    """Verify forms_generated.json is in sync with the production form specs.
+
+    Regenerates form schemas from the spec.yaml files and compares against the
+    committed forms_generated.json. Run in CI to catch a spec.yaml edit without a
+    corresponding `pull-forms` re-run.
+    """
+    if not FORMS_FILE.exists():
+        typer.echo(
+            f"Error: {FORMS_FILE} not found - run 'make pull-forms' and commit the result.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    committed = json.loads(FORMS_FILE.read_text())
+    current = {
+        doc_type: dataclasses.asdict(schema)
+        for doc_type, schema in get_standard_form_schemas().items()
+    }
+
+    committed_sorted = json.dumps(committed, indent=2, sort_keys=True)
+    current_sorted = json.dumps(current, indent=2, sort_keys=True)
+
+    if committed_sorted != current_sorted:
+        typer.echo(
+            f"Error: {FORMS_FILE.name} is out of sync with the production form specs.", err=True
+        )
+        typer.echo("Run 'make pull-forms' and commit the result.", err=True)
+        raise typer.Exit(code=1)
+
+    typer.echo(f"{FORMS_FILE.name} is in sync with the production form specs.")
 
 
 @app.command()
@@ -66,8 +124,6 @@ def check() -> None:
     Run in CI to catch a blueprint change committed without a corresponding
     `pull-blueprint-schemas write` re-run.
     """
-    from documentai_api.utils.schemas import SCHEMAS_FILE, SchemaField, extract_fields
-
     if not SCHEMAS_FILE.exists():
         typer.echo(
             f"Error: {SCHEMAS_FILE} not found - run 'pull-blueprint-schemas write'.", err=True
@@ -143,7 +199,13 @@ def check() -> None:
                 "pull-blueprint-schemas"
             )
 
-    orphaned_categories = {entry["category"] for entry in committed.values()} - current_categories
+    # Form categories (e.g. "wh-380-e") have no infra/document-types/ dir.
+    # Exclude them from the orphan check.
+    form_categories = set(get_registry(_PRODUCTION_FORMS_DIR).keys())
+
+    orphaned_categories = (
+        {entry["category"] for entry in committed.values()} - current_categories - form_categories
+    )
     problems.extend(
         f"{category}: no longer exists under infra/document-types/, but "
         f"{SCHEMAS_FILE.name} still has entries tagged with it"

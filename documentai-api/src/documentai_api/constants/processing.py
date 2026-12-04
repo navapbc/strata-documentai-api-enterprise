@@ -180,6 +180,14 @@ class DocumentBuildStatus(StrEnum):
     COMPLETED = "completed"
 
 
+class ExtractPipeline(StrEnum):
+    """Which processing pipeline routed the document (determines S3 output path)."""
+
+    BDA = "bda"
+    TEXTRACT_IDENTITY = "textract-identity"
+    FORM = "form"
+
+
 class ExtractMethod(StrEnum):
     """Which extraction engine produced the result."""
 

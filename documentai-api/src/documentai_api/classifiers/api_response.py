@@ -7,12 +7,13 @@ from documentai_api.constants.api import V1JobStatus
 from documentai_api.constants.processing import ExtractMethod, ProcessStatus
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.extraction import ExtractionResult
+from documentai_api.forms.spec.registry import get_field_type as get_form_field_type
 from documentai_api.logging import get_logger
 from documentai_api.readers.extraction import read_output
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.utils.ddb import _execute_ddb_update, get_ddb_record
 from documentai_api.utils.extraction_rules import apply_extraction_rules
-from documentai_api.utils.field_labels import get_field_label
+from documentai_api.utils.field_labels import get_field_label, get_section_label
 from documentai_api.utils.response_codes import ResponseCodes
 from documentai_api.utils.ssm import is_missing_geo_included_with_missing_fields
 
@@ -108,11 +109,18 @@ def _build_field_map(
                 "displayName": get_field_label(document_type, field_name),
             }
 
+            section_name = get_section_label(document_type, field_name)
+            if section_name:
+                entry["sectionDisplayName"] = section_name
+
             if include_bounding_box and field_name in field_geometry:
                 geo_data = field_geometry[field_name]
                 entry["geometry"] = geo_data["geometry"]
-                if geo_data.get("type"):
-                    entry["fieldType"] = geo_data["type"]
+                field_type = geo_data.get("type") or (
+                    get_form_field_type(document_type, field_name) if document_type else None
+                )
+                if field_type:
+                    entry["fieldType"] = field_type
 
             fields[field_name] = entry
 

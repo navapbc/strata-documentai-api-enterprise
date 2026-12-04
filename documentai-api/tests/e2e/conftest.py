@@ -31,8 +31,13 @@ class SmokeTestIds:
 
 
 @pytest.fixture(scope="session")
-def smoke_test_ids() -> SmokeTestIds:
-    suffix = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+def smoke_test_ids(worker_id: str) -> SmokeTestIds:
+    """Per-worker smoke names, so parallel xdist workers don't create the same tenant.
+
+    Workers starting in the same second would otherwise pick the same name and collide on create
+    (409), or delete each other's tenant at teardown.
+    """
+    suffix = f"{worker_id}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
     return SmokeTestIds(
         suffix=suffix,
         tenant_id=f"smoke-tenant-{suffix}",
@@ -131,7 +136,7 @@ def _make_client(base_url: str, api_key: str) -> Any:
             while time.monotonic() < deadline:
                 body = self("GET", f"/v1/documents/{job_id}").json()
                 if body.get("responseCode") is not None:
-                    return body  # type: ignore[no-any-return]
+                    return body
                 time.sleep(interval)
 
             pytest.fail(f"job {job_id} did not complete within {timeout}s")
@@ -328,7 +333,7 @@ def lambda_client(reset_env):
 def ephemeral_cognito_user(jwt_client, reset_env):
     """Create a bare (no group) Cognito user for write-permission tests, delete on teardown.
 
-    Uses the runner's credentials directly — the API has no user-creation endpoint.
+    Uses the runner's credentials directly - the API has no user-creation endpoint.
     Named e2e-ephemeral-* so _sweep_stale_e2e_users won't touch it (different prefix).
     """
     user_pool_id = reset_env.get("COGNITO_USER_POOL_ID")
