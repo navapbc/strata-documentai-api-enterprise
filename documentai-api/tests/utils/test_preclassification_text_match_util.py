@@ -16,6 +16,8 @@ from tests.helpers.fixtures.paths import (
     WH_380_E_6_2020_FULL_FILLABLE,
     WH_380_E_6_2020_FULL_FLAT,
     WH_380_F_6_2020_FULL_FILLABLE,
+    WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY,
+    WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY_PAGE1,
     WH_380_F_6_2020_SPARSE_FILLABLE,
 )
 
@@ -82,6 +84,24 @@ def test_text_match_returns_none_for_images(path):
     assert result is None
 
 
+def test_text_match_image_only_form_pdf_returns_none_without_ocr():
+    """A real form rendered to page images has no text layer, so only OCR lines can match it."""
+    result = try_text_match_standard_form(
+        WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY.read_bytes(), "application/pdf"
+    )
+
+    assert result is None
+
+
+def test_text_match_form_png_returns_none_without_ocr():
+    """A form uploaded as an image matches only when the caller supplies OCR lines."""
+    result = try_text_match_standard_form(
+        WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY_PAGE1.read_bytes(), "image/png"
+    )
+
+    assert result is None
+
+
 def test_text_match_partial_form_returns_missing_pages():
     """A single-page upload of a multi-page form matches but reports the missing pages."""
     full_pdf = WH_380_E_6_2020_FULL_FILLABLE.read_bytes()
@@ -108,9 +128,12 @@ def test_text_match_partial_form_returns_missing_pages():
 
 def test_text_match_ocr_fallback_matches_standard_form():
     """When pypdf finds no text, ocr_lines from LINE blocks match multi-word phrases."""
+    # Textract returns the footer as two lines and prints the section headers as written
     ocr_lines = _make_lines(
-        "Form WH-380-E, Revised June 2020 Page 1 of 4",
+        "Form WH-380-E, Revised June 2020",
+        "Page 1 of 4",
         "Employee's Serious Health Condition",
+        "SECTION I - EMPLOYER",
         "SECTION II - HEALTH CARE PROVIDER",
         "PART C: Essential Job Functions",
         "Some other line on the page",
@@ -123,6 +146,7 @@ def test_text_match_ocr_fallback_matches_standard_form():
     assert result.matched_document_type == "wh-380-e-6-2020"
     assert result.category == "wh-380-e"
     assert result.confidence == 1.0
+    assert result.missing_pages == []
 
 
 def test_text_match_ocr_fallback_no_match_returns_none():

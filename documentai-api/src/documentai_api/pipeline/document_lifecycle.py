@@ -482,6 +482,8 @@ def upsert_initial_ddb_record(
     content_type: str | None = None,
     file_size_bytes: int | None = None,
     s3_fetch_duration_seconds: Decimal | None = None,
+    s3_input_written_at: str | None = None,
+    s3_preprocessing_written_at: str | None = None,
 ) -> PreExtractionResult | None:
     """Run preclassification on the S3 object and upsert its DDB record.
 
@@ -492,6 +494,10 @@ def upsert_initial_ddb_record(
     file_bytes, content_type, and file_size_bytes may be passed in when the
     caller already has them (e.g. from a get_object response), avoiding
     redundant S3 round trips.
+
+    s3_input_written_at is when the source object was written (its LastModified when not
+    given). s3_preprocessing_written_at is when the original upload landed in preprocessing,
+    the start of the total-time measure; absent for objects that never passed through it.
     """
     with tracer.start_as_current_span("document.process") as span:
         span.set_attribute("document.key", ddb_key)
@@ -515,13 +521,13 @@ def upsert_initial_ddb_record(
         if file_bytes is None:
             file_bytes = s3_service.get_file_bytes(source_bucket_name, source_object_key)
 
-        s3_written_at: str | None = None
-        try:
-            s3_written_at = s3_service.get_last_modified_at(
-                source_bucket_name, source_object_key
-            ).isoformat()
-        except Exception as e:
-            logger.warning(f"Failed to read S3 LastModified for {source_object_key}: {e}")
+        if s3_input_written_at is None:
+            try:
+                s3_input_written_at = s3_service.get_last_modified_at(
+                    source_bucket_name, source_object_key
+                ).isoformat()
+            except Exception as e:
+                logger.warning(f"Failed to read S3 LastModified for {source_object_key}: {e}")
 
         response_code = ResponseCodes.SUCCESS
         internal_api_response: InternalApiResponse | None = None
@@ -673,7 +679,8 @@ def upsert_initial_ddb_record(
                 processing_percentage=processing_percentage,
                 processing_assigned_value=processing_assigned_value,
                 s3_fetch_duration_seconds=s3_fetch_duration_seconds,
-                s3_written_at=s3_written_at,
+                s3_input_written_at=s3_input_written_at,
+                s3_preprocessing_written_at=s3_preprocessing_written_at,
                 traceparent=traceparent,
                 is_standard_form=is_standard_form,
                 matched_standard_form_id=matched_standard_form_id,

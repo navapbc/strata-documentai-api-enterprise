@@ -39,6 +39,7 @@ class BlurResult:
     blur_reason_text: str | None = None
     duration_seconds: Decimal | None = None
 
+
 _EMPTY_QUADRANT_PROMPT = (
     "This cropped region is from a document that has dense text in other areas, "
     "but OCR detected NO text in this region. "

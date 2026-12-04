@@ -96,6 +96,8 @@ def _preclassify(
     job_id: str | None,
     trace_id: str | None,
     batch_id: str | None,
+    s3_input_written_at: str | None = None,
+    s3_preprocessing_written_at: str | None = None,
 ) -> _PreclassifyResult:
     """Run preclassification if needed and return the post-preclassification state."""
     tenant_id = existing_record.get(DocumentMetadata.TENANT_ID) if existing_record else None
@@ -145,6 +147,8 @@ def _preclassify(
         content_type=s3_content_type,
         file_size_bytes=s3_file_size_bytes,
         s3_fetch_duration_seconds=s3_fetch_duration,
+        s3_input_written_at=s3_input_written_at,
+        s3_preprocessing_written_at=s3_preprocessing_written_at,
     )
     updated_record = get_ddb_record(ddb_key)
 
@@ -640,6 +644,13 @@ def main(
     s3_file_bytes: bytes = bytes(s3_response["Body"].read())
     s3_fetch_duration = Decimal(str(round(time.monotonic() - s3_fetch_start, 3)))
 
+    # the input write is this object's own; the preprocessing write rides in its metadata
+    # (absent for objects that never passed through preprocessing)
+    s3_input_written_at = (
+        s3_response["LastModified"].isoformat() if s3_response.get("LastModified") else None
+    )
+    s3_preprocessing_written_at = metadata.get(S3MetadataKeys.PREPROCESSING_WRITTEN_AT)
+
     original_file_name = metadata.get(S3MetadataKeys.ORIGINAL_FILE_NAME)
     if not original_file_name:
         logger.warning("Original file name not present in S3 metadata")
@@ -677,6 +688,8 @@ def main(
         job_id=job_id,
         trace_id=trace_id,
         batch_id=batch_id,
+        s3_input_written_at=s3_input_written_at,
+        s3_preprocessing_written_at=s3_preprocessing_written_at,
     )
 
     existing_record = preclassify_result.existing_record

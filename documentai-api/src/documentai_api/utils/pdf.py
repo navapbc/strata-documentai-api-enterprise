@@ -1,11 +1,12 @@
 """PDF and document manipulation utilities."""
 
 import io
-from typing import Any
+from typing import Any, cast
 
 import pypdfium2 as pdfium
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
 
 from documentai_api.constants.defaults import SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
@@ -178,6 +179,79 @@ def compress_pdf_for_classification(pdf_bytes: bytes, max_dimension_px: int) -> 
 def truncate_pdf_to_pages(pdf_bytes: bytes, max_pages: int) -> bytes:
     """Return a new PDF containing only the first *max_pages* pages."""
     return _chunk_pdf(pdf_bytes, max_pages, stop_after_first=True)[0]
+
+
+def _has_text_layer(pdf_bytes: bytes) -> bool:
+    """Return True if any page in the PDF has extractable text."""
+    try:
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        return any(
+            (page.extract_text() or "").strip()
+            for page in reader.pages[: int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)]
+        )
+    except Exception:
+        return False
+
+
+def embed_ocr_text(pdf_bytes: bytes, lines_per_page: list[list[str]]) -> bytes:
+    """Embed OCR text as invisible content streams into each PDF page.
+
+    lines_per_page[i] is the list of LINE strings for page i. Pages beyond
+    the list length are left unchanged. Returns new PDF bytes.
+    """
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    writer = PdfWriter()
+    writer.append(reader)
+
+    for i, page in enumerate(writer.pages):
+        if i >= len(lines_per_page) or not lines_per_page[i]:
+            continue
+
+        font_dict = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
+        font_ref = writer._add_object(font_dict)
+
+        resources = page.get("/Resources")
+        if resources is None:
+            page[NameObject("/Resources")] = DictionaryObject()
+            resources = page["/Resources"]
+        resources_obj = resources.get_object()
+        if not isinstance(resources_obj, DictionaryObject):
+            continue
+        if "/Font" not in resources_obj:
+            resources_obj[NameObject("/Font")] = DictionaryObject()
+        cast(DictionaryObject, resources_obj["/Font"])[NameObject("/F1")] = font_ref
+
+        # Emit one Tj per line so pypdf.extract_text() splits them back into
+        # separate lines (it splits on T* / Td / Tm operators). Render invisible
+        # with Tr=3. TL sets the leading so T* advances by one line height.
+        def _esc(s: str) -> str:
+            return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+        line_ops = "\nT* ".join(f"({_esc(ln)}) Tj" for ln in lines_per_page[i])
+        content = f"BT /F1 12 Tf 3 Tr 14 TL 10 700 Td {line_ops} ET".encode()
+        stream = DecodedStreamObject()
+        stream.set_data(content)
+        stream_ref = writer._add_object(stream)
+
+        existing = page.get("/Contents")
+        if existing is None:
+            page[NameObject("/Contents")] = stream_ref
+        else:
+            existing_obj = existing.get_object()
+            if isinstance(existing_obj, ArrayObject):
+                existing_obj.append(stream_ref)
+            else:
+                page[NameObject("/Contents")] = ArrayObject([existing, stream_ref])
+
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
 
 
 def _add_pdf_pages(writer: PdfWriter, pdf_bytes: bytes) -> None:

@@ -31,7 +31,10 @@ class DocumentMetadata:
     V1_API_RESPONSE_JSON = "v1ApiResponseJson"
     CREATED_AT = "createdAt"
     UPDATED_AT = "updatedAt"
-    S3_WRITTEN_AT = "s3WrittenAt"
+    # when the input object was written (what the processor reads)
+    S3_INPUT_WRITTEN_AT = "s3InputWrittenAt"
+    # when the original upload landed in preprocessing; the start of total processing time
+    S3_PREPROCESSING_WRITTEN_AT = "s3PreprocessingWrittenAt"
     TIME_TO_LIVE = "ttl"
 
     # preclassification fields

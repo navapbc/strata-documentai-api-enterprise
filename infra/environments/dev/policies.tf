@@ -386,6 +386,20 @@ resource "aws_iam_policy" "bda_result_processor" {
 # form-result-processor: read Textract output from S3 only.
 # No Textract API calls needed - output is already written to S3 by the time
 # the EventBridge trigger fires.
+# Synchronous OCR for scanned PDFs, run by whichever Lambda writes the PDF to the input bucket
+# (presigned-processor and the API's direct upload path) to embed a text layer.
+data "aws_iam_policy_document" "textract_detect_text" {
+  statement {
+    actions   = ["textract:DetectDocumentText"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "textract_detect_text" {
+  name   = "${local.service_name}-textract-detect-text"
+  policy = data.aws_iam_policy_document.textract_detect_text.json
+}
+
 data "aws_iam_policy_document" "form_result_processor" {
   statement {
     actions   = ["textract:GetDocumentAnalysis"]

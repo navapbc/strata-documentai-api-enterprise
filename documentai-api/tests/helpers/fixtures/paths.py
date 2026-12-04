@@ -35,3 +35,11 @@ WH_380_F_6_2020_FIRST_OPTIONS_FILLABLE = (
 WH_380_F_6_2020_LAST_OPTIONS_FILLABLE = (
     _STANDARD_FORMS_DIR / "wh-380-f/6-2020/wh-380-f-6-2020-last-options-fillable.pdf"
 )
+
+# the full-flat F rendered to images: no text layer, so text-match cannot read it without OCR
+WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY = (
+    _STANDARD_FORMS_DIR / "wh-380-f/6-2020/wh-380-f-6-2020-full-flat-image-only.pdf"
+)
+WH_380_F_6_2020_FULL_FLAT_IMAGE_ONLY_PAGE1 = (
+    _STANDARD_FORMS_DIR / "wh-380-f/6-2020/wh-380-f-6-2020-full-flat-image-only-page1.png"
+)

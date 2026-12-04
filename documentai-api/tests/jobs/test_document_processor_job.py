@@ -1,6 +1,7 @@
 """Tests for jobs/document_processor/main.py."""
 
 import time
+from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import ANY, Mock
 
@@ -615,6 +616,50 @@ def test_s3_fetch_duration_arithmetic(mocker):
     main("input/f.pdf", "bucket")
 
     assert mock_upsert.call_args.kwargs["s3_fetch_duration_seconds"] == Decimal("5.123")
+
+
+@pytest.mark.parametrize(
+    ("extra_metadata", "expected_preprocessing"),
+    [
+        ({"preprocessing-written-at": "2026-01-01T11:59:00+00:00"}, "2026-01-01T11:59:00+00:00"),
+        # objects that never passed through preprocessing have none
+        ({}, None),
+    ],
+)
+def test_s3_write_times_come_from_object_last_modified_and_metadata(
+    mocker, extra_metadata, expected_preprocessing
+):
+    mock_body = Mock()
+    mock_body.read.return_value = b"%PDF-1.4"
+    mocker.patch(
+        f"{_MAIN_MODULE}.s3_service.get_object",
+        return_value={
+            "Body": mock_body,
+            "ContentType": "application/pdf",
+            "ContentLength": 8,
+            "LastModified": datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
+            "Metadata": {
+                "job-id": "test-job-id",
+                "trace-id": "test-trace-id",
+                "original-file-name": "test-file-name.pdf",
+                "user-provided-document-category": "income",
+                **extra_metadata,
+            },
+        },
+    )
+    mock_upsert = mocker.patch(f"{_MAIN_MODULE}.upsert_initial_ddb_record")
+    mocker.patch(
+        f"{_MAIN_MODULE}.get_ddb_record",
+        side_effect=[
+            None,
+            {DocumentMetadata.PROCESS_STATUS: ProcessStatus.SUCCESS.value},
+        ],
+    )
+
+    main("input/f.pdf", "bucket")
+
+    assert mock_upsert.call_args.kwargs["s3_input_written_at"] == "2026-01-01T12:00:00+00:00"
+    assert mock_upsert.call_args.kwargs["s3_preprocessing_written_at"] == expected_preprocessing
 
 
 # =============================================================================

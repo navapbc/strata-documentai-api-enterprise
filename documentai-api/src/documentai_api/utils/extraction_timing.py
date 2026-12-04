@@ -29,8 +29,11 @@ def calculate_processing_times(
     """
     timing_data = ProcessingTimes()
 
-    file_created_at_str = ddb_record.get(DocumentMetadata.S3_WRITTEN_AT) or ddb_record.get(
-        DocumentMetadata.CREATED_AT
+    # the clock starts when the original landed in preprocessing, so conversion is counted
+    file_created_at_str = (
+        ddb_record.get(DocumentMetadata.S3_PREPROCESSING_WRITTEN_AT)
+        or ddb_record.get(DocumentMetadata.S3_INPUT_WRITTEN_AT)
+        or ddb_record.get(DocumentMetadata.CREATED_AT)
     )
     extraction_started_at_str = ddb_record.get(
         DocumentMetadata.EXTRACTION_STARTED_AT
