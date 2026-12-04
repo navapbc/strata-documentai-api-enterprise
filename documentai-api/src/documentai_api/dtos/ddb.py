@@ -107,6 +107,10 @@ class PreClassificationDdbFields(BaseModel):
             "preclassificationHasMultipageInconsistencyReason", ":pcpmir"
         ),
     )
+    missing_pages: list[int] | None = Field(
+        default=None,
+        json_schema_extra=_ddb_metadata_map("preclassificationMissingPages", ":pcmp"),
+    )
 
     @classmethod
     def from_results(

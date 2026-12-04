@@ -14,6 +14,14 @@ _DEFAULT_TEXTRACT_FEATURES = ["FORMS", "TABLES"]
 
 
 @dataclass
+class KeyPhraseGroup:
+    """A set of phrases that must all appear in the document, associated with a specific page."""
+
+    page: int
+    phrases: list[str]
+
+
+@dataclass
 class SpecMetadata:
     """Validated and typed fields extracted from a spec's [meta] table."""
 
@@ -27,6 +35,7 @@ class SpecMetadata:
     value_placement: str | None
     title: str
     textract_features: list[str]
+    key_phrases: list[KeyPhraseGroup]
 
 
 @dataclass
@@ -153,6 +162,9 @@ class RevisionDefinition(FieldMappings):
     footer_position: str = (
         "bottom"  # "top" or "bottom"; which edge of each page to search; required in spec.yaml
     )
+    key_phrases: list[KeyPhraseGroup] = field(
+        default_factory=list
+    )  # per-page phrase groups that uniquely identify this revision
     fields: list[SpecField] = field(default_factory=list)
     section_display_names: dict[str, str] = field(default_factory=dict)  # section id -> name
 

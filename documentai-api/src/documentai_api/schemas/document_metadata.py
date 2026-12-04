@@ -54,6 +54,7 @@ class DocumentMetadata:
 
     # standard form preclassification match
     PRECLASSIFICATION_MATCHED_STANDARD_FORM_ID = "preclassificationMatchedStandardFormId"
+    PRECLASSIFICATION_MISSING_PAGES = "preclassificationMissingPages"
 
     # image optimization fields
     CROP_BOUNDING_BOX = "cropBoundingBox"

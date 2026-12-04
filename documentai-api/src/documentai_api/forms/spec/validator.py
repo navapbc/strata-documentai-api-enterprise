@@ -9,7 +9,12 @@ from __future__ import annotations
 from typing import Any
 
 from documentai_api.constants.forms import REMOVE_IF_MISSING_KEY
-from documentai_api.forms.spec.types import FOOTER_POSITIONS, TEXTRACT_FEATURES, SpecMetadata
+from documentai_api.forms.spec.types import (
+    FOOTER_POSITIONS,
+    TEXTRACT_FEATURES,
+    KeyPhraseGroup,
+    SpecMetadata,
+)
 from documentai_api.utils.form_output import parse_path
 
 
@@ -44,6 +49,29 @@ def validate_metadata(spec_name: str, meta: dict[str, Any]) -> SpecMetadata:
 
         textract_features = list(_DEFAULT_TEXTRACT_FEATURES)
 
+    raw_phrases = meta.get("key_phrases")
+    key_phrases: list[KeyPhraseGroup] = []
+    if raw_phrases is not None:
+        if not isinstance(raw_phrases, list):
+            raise ValueError(f"{spec_name}: [meta] key_phrases must be a list")
+
+        for item in raw_phrases:
+            if not isinstance(item, dict) or "page" not in item or "phrases" not in item:
+                raise ValueError(
+                    f"{spec_name}: [meta] each key_phrases entry must have 'page' and 'phrases'"
+                )
+
+            if not isinstance(item["phrases"], list) or not all(
+                isinstance(p, str) for p in item["phrases"]
+            ):
+                raise ValueError(
+                    f"{spec_name}: [meta] key_phrases[page={item['page']}].phrases must be a list of strings"
+                )
+
+            key_phrases.append(
+                KeyPhraseGroup(page=int(item["page"]), phrases=list(item["phrases"]))
+            )
+
     return SpecMetadata(
         form_slug=str(meta["form_slug"]),
         revision=str(meta["revision"]),
@@ -55,6 +83,7 @@ def validate_metadata(spec_name: str, meta: dict[str, Any]) -> SpecMetadata:
         value_placement=meta.get("value_placement"),
         title=str(meta.get("title", "")),
         textract_features=textract_features,
+        key_phrases=key_phrases,
     )
 
 

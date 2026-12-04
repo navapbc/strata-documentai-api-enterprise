@@ -1,6 +1,6 @@
 """DTOs for document classification operations."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Self
 
@@ -63,6 +63,7 @@ class PreclassificationMatchResult:
     matched_document_type: str | None = None
     confidence: float = 0.0
     category: str | None = None
+    missing_pages: list[int] = field(default_factory=list)
     input_tokens: int | None = None
     output_tokens: int | None = None
     duration_seconds: Decimal | None = None

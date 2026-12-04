@@ -7,6 +7,14 @@ meta:
   footer: "Form WH-380-F, Revised June 2020"
   footer_position: "bottom"
   textract_features: ["FORMS"]
+  key_phrases:
+    - page: 1
+      phrases:
+        - "Family Member's Serious Health Condition"
+        - "SECTION II - EMPLOYEE"
+    - page: 2
+      phrases:
+        - "SECTION III - HEALTH CARE PROVIDER"
 
 sections:
 

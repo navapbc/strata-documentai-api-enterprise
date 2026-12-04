@@ -258,6 +258,7 @@ def _build_revision(spec_metadata: SpecMetadata) -> RevisionDefinition:
         document_type=spec_metadata.document_type,
         footer_pattern=build_footer_pattern(spec_metadata.footer) if spec_metadata.footer else None,
         footer_position=spec_metadata.footer_position,
+        key_phrases=spec_metadata.key_phrases,
     )
     rev.circle_position = spec_metadata.circle_position
     rev.textract_features = spec_metadata.textract_features

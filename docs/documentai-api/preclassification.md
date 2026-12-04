@@ -1,8 +1,18 @@
 # Preclassification
 
-Before a document reaches BDA for extraction, the platform runs preclassification using a Bedrock vision model to inspect the document. The model determines the document type, whether it contains multiple documents, whether a multipage PDF is internally consistent, and which BDA blueprint it should be routed to. Supports PDF, JPEG, PNG, GIF, and WebP; images over 5MB are skipped. Preclassification runs in the document processor Lambda, concurrently with blur detection and bounding-box detection.
+Before a document reaches BDA for extraction, the platform runs preclassification to determine the document type and route it appropriately. Preclassification runs in the document processor Lambda, concurrently with blur detection and bounding-box detection.
+
+For known standard forms, preclassification first attempts a fast text-match against the extracted PDF text. If that succeeds, Bedrock is skipped entirely. Otherwise, a Bedrock vision model inspects the document to determine type, multi-document presence, multipage consistency, and BDA blueprint routing. Supports PDF, JPEG, PNG, GIF, and WebP; images over 5MB are skipped.
 
 ![Preclassification pipeline](media/diagrams/preclassification.svg)
+
+## Text-match preclassification
+
+For standard forms with known text content (e.g. WH-380-E, WH-380-F), the platform attempts to identify the form by matching key phrases extracted directly from the PDF text before invoking Bedrock. This runs concurrently with blur and bounding-box detection and takes ~100–130ms on a typical 4-page digital PDF.
+
+Key phrases are defined per-page in the form's `spec.yaml`. A form is identified if all phrases in at least one page group are present in the document text. If the form is identified but some page groups have no matching phrases, those page numbers are recorded as missing and returned in the `missingPages` response field (response code `107`). On a text-match hit, Bedrock classification is skipped entirely (~5.5s saved). On a miss, processing falls through to the normal Bedrock path.
+
+Text matching normalizes typographic characters (e.g. curly quotes) to plain ASCII before comparison.
 
 ## Two parallel AWS Bedrock calls
 
@@ -31,7 +41,9 @@ Blueprint matching always uses only the first window since it identifies form ty
 
 ## Routing
 
-After both calls complete, these rules are applied in order - first match wins:
+Text-match is attempted first. If it succeeds, Bedrock is skipped and the document proceeds directly to extraction. If it fails, the two Bedrock calls run and their results are used for routing.
+
+After both Bedrock calls complete, these rules are applied in order - first match wins:
 
 | Condition | Outcome |
 |---|---|

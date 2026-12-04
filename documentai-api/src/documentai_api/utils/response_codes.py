@@ -12,6 +12,7 @@ class ResponseCodes:
     BLURRY_DOCUMENT_DETECTED = "104"
     LOW_EXTRACTION_CONFIDENCE = "105"
     PASSWORD_PROTECTED = "106"
+    FEWER_PAGES_THAN_EXPECTED = "107"
     MULTIPLE_DOCUMENTS_ON_SINGLE_PAGE = "400"
     MULTIPLE_DOCUMENTS_IN_MULTIPAGE = "401"
     INTERNAL_PROCESSING_ERROR = "999"
@@ -30,6 +31,7 @@ class ResponseCodes:
             cls.MISCATEGORIZED: "Document category mismatch",
             cls.LOW_EXTRACTION_CONFIDENCE: "Average field confidence below tenant threshold",
             cls.PASSWORD_PROTECTED: "Password protected document",
+            cls.FEWER_PAGES_THAN_EXPECTED: "Fewer pages received than expected",
             cls.NO_DOCUMENT_DETECTED: "No document detected",
             cls.BLURRY_DOCUMENT_DETECTED: "Document is blurry",
             cls.MULTIPLE_DOCUMENTS_ON_SINGLE_PAGE: "Multiple documents detected on single page",
