@@ -1,5 +1,6 @@
 """Document preclassification using Bedrock vision models."""
 
+import io
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +9,7 @@ from typing import Any
 
 from opentelemetry import trace
 from pydantic import BaseModel, ConfigDict, ValidationError
+from pypdf import PdfReader
 
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
@@ -15,8 +17,10 @@ from documentai_api.dtos.classification import (
     BedrockClassificationResult,
     PreclassificationMatchResult,
 )
+from documentai_api.forms.spec.registry import get_registry
 from documentai_api.logging import get_logger
 from documentai_api.services.bedrock import invoke_model
+from documentai_api.services.textract import TextractLine
 from documentai_api.utils.otel_context import submit_with_otel_context
 from documentai_api.utils.pdf import chunk_pdf, truncate_pdf_to_pages
 from documentai_api.utils.schemas import DocumentSchema
@@ -26,6 +30,7 @@ logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
 
 SUPPORTED_CLASSIFICATION_TYPES = PreClassificationDefaults.SUPPORTED_CONTENT_TYPES
+_QUOTE_NORMALIZE = str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")
 
 
 class _PreclassificationResponse(BaseModel):
@@ -258,6 +263,92 @@ def preclassify_document(
                 document_type="other_document", confidence=0.0, max_document_count_on_page=1
             )
         return result
+
+
+def _extract_pdf_page_lines(pdf_bytes: bytes) -> list[list[str]]:
+    """Extract embedded text lines per page from a digital PDF without any network call.
+
+    Reads at most MAX_PAGES_PER_DOCUMENT pages. Returns an empty list for
+    scanned/image-only PDFs or on any parse error.
+    """
+    try:
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        result: list[list[str]] = []
+        for page in reader.pages[: int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)]:
+            text = page.extract_text() or ""
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            result.append(lines)
+        return result
+    except Exception as e:
+        logger.debug(f"PDF text extraction failed, falling through to vision: {e}")
+        return []
+
+
+def _normalize(text: str) -> str:
+    """Normalize typographic quotes to ASCII and collapse whitespace for phrase matching."""
+    return re.sub(r"\s+", " ", text.translate(_QUOTE_NORMALIZE))
+
+
+def try_text_match_standard_form(
+    file_bytes: bytes,
+    content_type: str,
+    ocr_lines: list[TextractLine] | None = None,
+) -> PreclassificationMatchResult | None:
+    """Attempt a cheap text-only standard-form match before invoking vision models.
+
+    Extracts embedded text from the PDF and checks each revision's key_phrase groups.
+    For scanned PDFs or images, falls back to ocr_lines (Textract LINE blocks) if provided.
+    A revision matches if all phrases in at least one page group are present in the doc.
+    Returns a result with missing_pages populated when some but not all groups matched.
+    Returns None when no text is available or no form matches.
+    """
+    doc_lines: set[str] = set()
+
+    if FileValidation.is_pdf_content_type(content_type):
+        page_lines = _extract_pdf_page_lines(file_bytes)
+        if page_lines:
+            doc_lines = {_normalize(line) for page in page_lines for line in page}
+
+    if not doc_lines and ocr_lines:
+        doc_lines = {_normalize(ln.text) for ln in ocr_lines}
+
+    if not doc_lines:
+        return None
+
+    for form_id, form in get_registry().items():
+        for rev in form.revisions:
+            if not rev.key_phrases:
+                continue
+
+            matched_pages = [
+                group.page
+                for group in rev.key_phrases
+                if all(_normalize(phrase) in doc_lines for phrase in group.phrases)
+            ]
+
+            if not matched_pages:
+                continue
+
+            all_pages = [group.page for group in rev.key_phrases]
+            missing_pages = sorted(set(all_pages) - set(matched_pages))
+
+            document_type = rev.document_type or f"{form_id} {rev.revision}"
+            if missing_pages:
+                logger.info(
+                    f"Text-based partial standard form match: {document_type!r} "
+                    f"(missing pages: {missing_pages})"
+                )
+            else:
+                logger.info(f"Text-based standard form match: {document_type!r} (skipping vision)")
+
+            return PreclassificationMatchResult(
+                matched_document_type=document_type,
+                confidence=1.0,
+                category=form_id,
+                missing_pages=missing_pages,
+            )
+
+    return None
 
 
 def _build_blueprint_prompt(schemas: dict[str, DocumentSchema]) -> str:

@@ -21,6 +21,7 @@ import pytest
 import requests
 
 from documentai_api.schemas.document_metadata import DocumentMetadata
+from documentai_api.services import ddb as ddb_service
 from documentai_api.utils.s3 import parse_s3_uri
 
 FIXTURES_DIR = Path(__file__).parent.parent / "helpers/fixtures/test-documents/standard-forms"
@@ -79,6 +80,10 @@ _CASES = [
     (f"{_WH_380_F}-first-options-flat.pdf", "flat"),
     (f"{_WH_380_F}-last-options-flat.pdf", "flat"),
     (f"{_WH_380_F}-sparse-flat.pdf", "flat"),
+    # image-only variants: scanned PDF exercises convert_scanned_pdf + text-match;
+    # PNG exercises the OCR retry path in _get_blur_outcome
+    (f"{_WH_380_F}-full-flat-image-only.pdf", "flat"),
+    (f"{_WH_380_F}-full-flat-image-only-page1.png", "flat"),
 ]
 
 
@@ -130,8 +135,9 @@ def _expected_path(filename: str) -> Path:
 @pytest.mark.flaky(reruns=0)
 @pytest.mark.parametrize(("filename", "kind"), _CASES)
 def test_standard_form_upload(filename, kind, client, e2e_tenant_id, reset_env):
+    # intentionally using lazy imports to avoid pulling in AWS-dependent config
+    # at collection time
     from documentai_api.config.env import get_env_config
-    from documentai_api.services import ddb as ddb_service
 
     file_path = FIXTURES_DIR / filename
     if not file_path.exists():

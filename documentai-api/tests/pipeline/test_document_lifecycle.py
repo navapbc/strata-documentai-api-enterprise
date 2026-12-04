@@ -847,22 +847,41 @@ def test_detect_standard_form_falls_back_to_user_category_only_without_a_classif
     assert _detect_standard_form(None, None) == (False, None)
 
 
-def test_upsert_initial_ddb_record_writes_s3_written_at(
+def test_upsert_initial_ddb_record_writes_s3_input_written_at(
     ddb_doc_metadata_table, s3_bucket, lifecycle_mocks
 ):
-    """s3WrittenAt is populated from the S3 object's LastModified timestamp."""
+    """s3InputWrittenAt is populated from the S3 object's LastModified timestamp."""
     with freeze_time("2026-01-01 12:00:00+00:00"):
         _upsert(s3_bucket)
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
-    s3_written_at = item[DocumentMetadata.S3_WRITTEN_AT]
+    s3_written_at = item[DocumentMetadata.S3_INPUT_WRITTEN_AT]
     assert datetime.fromisoformat(s3_written_at) == datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+    assert DocumentMetadata.S3_PREPROCESSING_WRITTEN_AT not in item
 
 
-def test_upsert_initial_ddb_record_s3_written_at_missing_when_head_object_fails(
+def test_upsert_initial_ddb_record_writes_both_s3_times_when_passed(
     ddb_doc_metadata_table, s3_bucket, lifecycle_mocks, mocker
 ):
-    """When get_last_modified_at raises, the record is still written without s3WrittenAt."""
+    """Caller-supplied write times are stored as given and skip the head_object lookup."""
+    mock_head = mocker.patch(f"{_LIFECYCLE_MODULE}.s3_service.get_last_modified_at")
+
+    _upsert(
+        s3_bucket,
+        s3_input_written_at="2026-01-01T12:00:30+00:00",
+        s3_preprocessing_written_at="2026-01-01T11:59:58+00:00",
+    )
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
+    assert item[DocumentMetadata.S3_INPUT_WRITTEN_AT] == "2026-01-01T12:00:30+00:00"
+    assert item[DocumentMetadata.S3_PREPROCESSING_WRITTEN_AT] == "2026-01-01T11:59:58+00:00"
+    mock_head.assert_not_called()
+
+
+def test_upsert_initial_ddb_record_s3_input_written_at_missing_when_head_object_fails(
+    ddb_doc_metadata_table, s3_bucket, lifecycle_mocks, mocker
+):
+    """When get_last_modified_at raises, the record is still written without s3InputWrittenAt."""
     mocker.patch(
         f"{_LIFECYCLE_MODULE}.s3_service.get_last_modified_at",
         side_effect=Exception("head_object failed"),
@@ -872,4 +891,4 @@ def test_upsert_initial_ddb_record_s3_written_at_missing_when_head_object_fails(
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
     assert item[DocumentMetadata.PROCESS_STATUS] == ProcessStatus.NOT_STARTED
-    assert DocumentMetadata.S3_WRITTEN_AT not in item
+    assert DocumentMetadata.S3_INPUT_WRITTEN_AT not in item

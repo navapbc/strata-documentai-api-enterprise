@@ -225,3 +225,5 @@ class S3MetadataKeys:
     ORIGINAL_FILE_NAME = "original-file-name"
     BATCH_ID = "batch-id"
     BUILD_ID = "build-id"
+    # ISO time the original upload landed in preprocessing; start of the total-time measure
+    PREPROCESSING_WRITTEN_AT = "preprocessing-written-at"

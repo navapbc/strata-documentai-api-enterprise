@@ -195,6 +195,9 @@ def _resolve_response_code(
         if category_match is False:
             return ResponseCodes.MISCATEGORIZED, below_floor
 
+        if ddb_record.get(DocumentMetadata.PRECLASSIFICATION_MISSING_PAGES):
+            return ResponseCodes.FEWER_PAGES_THAN_EXPECTED, below_floor
+
         if below_floor:
             return ResponseCodes.LOW_EXTRACTION_CONFIDENCE, below_floor
 
@@ -350,6 +353,11 @@ def build_v1_api_response(
 
         if missing_required:
             base_response["missingRequiredFieldList"] = missing_required
+
+        missing_pages = ddb_record.get(DocumentMetadata.PRECLASSIFICATION_MISSING_PAGES)
+        if missing_pages:
+            # DynamoDB returns numbers as Decimal, which json.dumps cannot serialize
+            base_response["missingPages"] = [int(page) for page in missing_pages]
 
         response_code, below_floor = _resolve_response_code(
             job_status, ddb_record, missing_required

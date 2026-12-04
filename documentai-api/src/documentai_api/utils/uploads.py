@@ -5,11 +5,13 @@ import os
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any, BinaryIO
 
 import filetype  # type: ignore[import-untyped]
 from fastapi import HTTPException, UploadFile
+from opentelemetry import trace
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.defaults import SystemDefaults
@@ -18,7 +20,7 @@ from documentai_api.constants.processing import S3MetadataKeys
 from documentai_api.logging import get_logger
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.document_categories import auto_register_category
-from documentai_api.utils.file_conversion import convert_file
+from documentai_api.utils.file_conversion import convert_file, convert_scanned_pdf
 from documentai_api.utils.s3 import (
     get_bucket_and_key,
     get_truncated_object_key,
@@ -27,6 +29,7 @@ from documentai_api.utils.s3 import (
 )
 
 logger = get_logger(__name__)
+tracer = trace.get_tracer(__name__)
 
 # Simple magic-number formats (PDF, images, legacy Office) are identifiable from
 # a small header; filetype needs only ~261 bytes and 4096 gives ample margin.
@@ -259,12 +262,14 @@ async def validate_upload(file: UploadFile) -> str:
 
 def _save_original_to_preprocessing(
     file_bytes: bytes, object_key: str, content_type: str, tenant_id: str
-) -> None:
+) -> str:
     """Save original file to preprocessing location for audit trail.
 
     Stored under the owning tenant's prefix (mirroring the input layout) so
     preprocessing artifacts are tenant-scoped. ``object_key`` is the bare
     filename; the tenant prefix is added here.
+
+    Returns the ISO time of the write.
 
     Raises if DOCUMENTAI_PREPROCESSING_LOCATION is unset or the write fails -
     the upload must not proceed without a guaranteed original backup.
@@ -277,8 +282,11 @@ def _save_original_to_preprocessing(
         )
 
     bucket, key = get_bucket_and_key(preprocessing_location, tenant_id, object_key)
+    # S3 stamps an object with when its write began, so take the time before uploading
+    written_at = datetime.now(UTC).isoformat()
     s3_service.upload_file(bucket, key, BytesIO(file_bytes), content_type)
     logger.info(f"Original file saved to preprocessing: {key}")
+    return written_at
 
 
 def move_presigned_to_input(
@@ -291,10 +299,16 @@ def move_presigned_to_input(
     Called by the presigned_processor Lambda after a file lands in preprocessing.
     Returns (final_content_type, input_s3_uri) for logging.
     """
-    s3_response = s3_service.get_object(src_bucket, src_key)
-    metadata: dict[str, str] = s3_response.get("Metadata", {})
-    content_type: str = str(s3_response.get("ContentType", "application/octet-stream"))
-    file_bytes: bytes = s3_response["Body"].read()
+    with tracer.start_as_current_span("presigned.read_original") as span:
+        s3_response = s3_service.get_object(src_bucket, src_key)
+        # carry when the client's upload landed in preprocessing, so total time includes conversion
+        metadata: dict[str, str] = {
+            **s3_response.get("Metadata", {}),
+            S3MetadataKeys.PREPROCESSING_WRITTEN_AT: s3_response["LastModified"].isoformat(),
+        }
+        content_type: str = str(s3_response.get("ContentType", "application/octet-stream"))
+        file_bytes: bytes = s3_response["Body"].read()
+        span.set_attribute("document.size_bytes", len(file_bytes))
 
     if FileValidation.needs_conversion(content_type):
         try:
@@ -302,10 +316,16 @@ def move_presigned_to_input(
         except ValueError as e:
             raise ImageConversionError(str(e)) from e
 
+    if FileValidation.is_pdf_content_type(content_type):
+        with tracer.start_as_current_span("presigned.convert_scanned_pdf"):
+            file_bytes = convert_scanned_pdf(file_bytes)
+
     filename = os.path.basename(src_key)
     input_location = get_env_config().input_location
     bucket, key = get_bucket_and_key(input_location, tenant_id, filename)
-    s3_service.upload_file(bucket, key, BytesIO(file_bytes), content_type, metadata)
+    with tracer.start_as_current_span("presigned.write_input") as span:
+        span.set_attribute("document.size_bytes", len(file_bytes))
+        s3_service.upload_file(bucket, key, BytesIO(file_bytes), content_type, metadata)
     logger.info(f"Presigned upload written to input: s3://{bucket}/{key}")
     return content_type, f"s3://{bucket}/{key}"
 
@@ -344,8 +364,9 @@ async def upload_document_for_processing(
     )
 
     # Skip if dest is already preprocessing - the main upload below is the write.
+    preprocessing_written_at: str | None = None
     if not dest_is_preprocessing:
-        _save_original_to_preprocessing(
+        preprocessing_written_at = _save_original_to_preprocessing(
             file_bytes, os.path.basename(object_key), content_type, tenant_id=tenant_id
         )
 
@@ -374,6 +395,8 @@ async def upload_document_for_processing(
             raise ImageConversionError(str(e)) from e
 
         src_file = BytesIO(converted_bytes)
+    elif FileValidation.is_pdf_content_type(content_type):
+        src_file = BytesIO(await asyncio.to_thread(convert_scanned_pdf, file_bytes))
     else:
         src_file = BytesIO(file_bytes)
 
@@ -385,6 +408,9 @@ async def upload_document_for_processing(
             )
 
         metadata[S3MetadataKeys.ORIGINAL_FILE_NAME] = original_file_name
+
+        if preprocessing_written_at:
+            metadata[S3MetadataKeys.PREPROCESSING_WRITTEN_AT] = preprocessing_written_at
 
         if job_id:
             metadata[S3MetadataKeys.JOB_ID] = job_id

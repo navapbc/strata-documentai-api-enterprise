@@ -81,6 +81,12 @@ class PreClassificationDefaults:
     # Chosen from 1200-1600px latency tests; ~60-65% reduction on 4-page scans
     CLASSIFICATION_MAX_IMAGE_PX = 1400
 
+    # Long-side pixels each page is rendered to before sync Textract OCR of a scanned PDF.
+    # Sized by page dimensions, not a fixed scale: a phone-photo page is thousands of
+    # points wide and a fixed 2x scale produced 18 MP PNGs near Textract's 10 MB limit.
+    # ~2000px is ~180 dpi on a letter page, enough for printed text.
+    SCANNED_PDF_OCR_MAX_IMAGE_PX = 2000
+
     # Converse API supports more document types (csv, html, txt, md, docx, xlsx)
     # but those are rejected at the upload layer before reaching preclassification.
     SUPPORTED_CONTENT_TYPES = (

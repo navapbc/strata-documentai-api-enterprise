@@ -19,7 +19,7 @@ from opentelemetry import trace
 
 from documentai_api.constants.defaults import SystemDefaults
 from documentai_api.logging import get_logger
-from documentai_api.services.textract import get_words
+from documentai_api.services.textract import TextractWord, get_words
 from documentai_api.utils.ssm import get_blur_quadrant_model_id
 
 logger = get_logger(__name__)
@@ -64,13 +64,13 @@ _QUADRANT_CROPS = {
 
 
 def _check_quadrant(
-    words: list[dict[str, Any]],
+    words: list[TextractWord],
     confidence_floor: float,
     max_low_pct: float,
     min_avg_confidence: float,
 ) -> bool:
     """Return True if a populated quadrant is blurry (high low-confidence % or low avg)."""
-    confidences = [w["Confidence"] for w in words]
+    confidences = [w.confidence for w in words]
     avg = sum(confidences) / len(confidences)
 
     if avg < min_avg_confidence:
@@ -153,8 +153,8 @@ def _check_empty_quadrants_for_text(
     return results
 
 
-def _partition_words_into_quadrants(words: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    quadrants: dict[str, list[dict[str, Any]]] = {
+def _partition_words_into_quadrants(words: list[TextractWord]) -> dict[str, list[TextractWord]]:
+    quadrants: dict[str, list[TextractWord]] = {
         "top_left": [],
         "top_right": [],
         "bottom_left": [],
@@ -162,19 +162,14 @@ def _partition_words_into_quadrants(words: list[dict[str, Any]]) -> dict[str, li
     }
 
     for w in words:
-        bbox = w["Geometry"]["BoundingBox"]
-        key = (
-            ("top" if bbox["Top"] < 0.5 else "bottom")
-            + "_"
-            + ("left" if bbox["Left"] < 0.5 else "right")
-        )
+        key = ("top" if w.top < 0.5 else "bottom") + "_" + ("left" if w.left < 0.5 else "right")
         quadrants[key].append(w)
 
     return quadrants
 
 
 def _evaluate_quadrants(
-    quadrants: dict[str, list[dict[str, Any]]],
+    quadrants: dict[str, list[TextractWord]],
     confidence_floor: float,
     max_low_pct: float,
     min_avg_confidence: float,
@@ -187,7 +182,7 @@ def _evaluate_quadrants(
 
     for name, qwords in quadrants.items():
         if len(qwords) >= min_word_count:
-            q_confidences = [w["Confidence"] for w in qwords]
+            q_confidences = [w.confidence for w in qwords]
             q_avg = sum(q_confidences) / len(q_confidences)
             q_low_pct = (sum(1 for c in q_confidences if c < confidence_floor) / len(qwords)) * 100
             quadrant_stats[name] = {
@@ -241,7 +236,11 @@ def _page_fallback_result(
     return False, None
 
 
-def detect_blur(image_bytes: bytes, content_type: str | None = None) -> BlurResult:
+def detect_blur(
+    image_bytes: bytes,
+    content_type: str | None = None,
+    words: list[TextractWord] | None = None,
+) -> BlurResult:
     """Detect blur using Textract OCR word confidence scores with quadrant analysis.
 
     Only runs on images. PDFs and other content types are skipped (returns not blurry).
@@ -249,6 +248,7 @@ def detect_blur(image_bytes: bytes, content_type: str | None = None) -> BlurResu
     Args:
         image_bytes: Image bytes to analyze.
         content_type: MIME type. Non-image types are skipped.
+        words: Pre-fetched Textract WORD blocks. If None, get_words is called internally.
 
     Returns:
         BlurResult with detection outcomes.
@@ -270,7 +270,8 @@ def detect_blur(image_bytes: bytes, content_type: str | None = None) -> BlurResu
         start = time.time()
         with tracer.start_as_current_span("textract.detect_document_text") as span:
             span.set_attribute("document.content_type", content_type)
-            words = get_words(image_bytes)
+            if words is None:
+                words = get_words(image_bytes)
         elapsed = round(time.time() - start, 2)
 
         word_count = len(words)
@@ -322,7 +323,7 @@ def detect_blur(image_bytes: bytes, content_type: str | None = None) -> BlurResu
                             f"an LLM confirmed the region contained blurred or unreadable text."
                         )
 
-        confidences = [w["Confidence"] for w in words]
+        confidences = [w.confidence for w in words]
         avg_confidence = sum(confidences) / len(confidences)
         low_confidence_percent = (
             sum(1 for c in confidences if c < confidence_floor) / word_count

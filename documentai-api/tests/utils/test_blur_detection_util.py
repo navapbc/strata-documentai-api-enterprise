@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from documentai_api.services.textract import TextractWord
 from documentai_api.utils.blur_detection import (
     _YES_NO_RE,
     _check_quadrant,
@@ -46,8 +47,19 @@ class Quadrant:
 
 def _quadrant_words(
     count: int, quadrant: tuple[float, float], confidence: float
+) -> list[TextractWord]:
+    """Create `count` synthetic TextractWord objects placed in `quadrant`."""
+    top, left = quadrant
+    word = TextractWord(
+        text="word", confidence=confidence, left=left, top=top, width=0.1, height=0.02
+    )
+    return [word] * count
+
+
+def _quadrant_blocks(
+    count: int, quadrant: tuple[float, float], confidence: float
 ) -> list[dict[str, object]]:
-    """Create `count` synthetic Textract WORD blocks placed in `quadrant`."""
+    """Create `count` raw Textract WORD block dicts placed in `quadrant` (for mock responses)."""
     top, left = quadrant
     word = {
         "BlockType": "WORD",
@@ -89,15 +101,22 @@ def mock_llm():
 # =============================================================================
 
 
+def _words(confidences: list[float]) -> list[TextractWord]:
+    return [
+        TextractWord(text="w", confidence=c, left=0.1, top=0.1, width=0.1, height=0.02)
+        for c in confidences
+    ]
+
+
 @pytest.mark.parametrize(
     ("words", "expected"),
     [
-        ([{"Confidence": 99.0}] * 10, False),
-        ([{"Confidence": 80.0}] * 10, True),
-        ([{"Confidence": 99.0}] * 6 + [{"Confidence": 50.0}] * 4, True),
-        ([{"Confidence": 95.0}] * 8 + [{"Confidence": 60.0}] * 2, False),
-        ([{"Confidence": 85.0}] * 10, False),
-        ([{"Confidence": 84.9}] * 10, True),
+        (_words([99.0] * 10), False),
+        (_words([80.0] * 10), True),
+        (_words([99.0] * 6 + [50.0] * 4), True),
+        (_words([95.0] * 8 + [60.0] * 2), False),
+        (_words([85.0] * 10), False),
+        (_words([84.9] * 10), True),
     ],
 )
 def test_check_quadrant(words, expected):
@@ -152,7 +171,7 @@ def test_detect_blur_defaults_to_jpeg_when_no_content_type(mock_textract):
 
 @pytest.mark.parametrize("word_count", [0, 3])
 def test_detect_blur_not_document(mock_textract, word_count):
-    words = _quadrant_words(word_count, Quadrant.TOP_LEFT, 99.0)
+    words = _quadrant_blocks(word_count, Quadrant.TOP_LEFT, 99.0)
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
     assert result.is_blurry is False
@@ -167,10 +186,10 @@ def test_detect_blur_not_document(mock_textract, word_count):
 
 def test_detect_blur_all_quadrants_sharp(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -182,10 +201,10 @@ def test_detect_blur_all_quadrants_sharp(mock_textract, mock_llm):
 
 def test_detect_blur_quadrant_fails_low_avg(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_LEFT, 70.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_LEFT, 70.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -194,11 +213,11 @@ def test_detect_blur_quadrant_fails_low_avg(mock_textract, mock_llm):
 
 def test_detect_blur_quadrant_fails_high_low_pct(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(3, Quadrant.BOTTOM_RIGHT, 95.0)
-        + _quadrant_words(3, Quadrant.BOTTOM_RIGHT, 50.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_LEFT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(3, Quadrant.BOTTOM_RIGHT, 95.0)
+        + _quadrant_blocks(3, Quadrant.BOTTOM_RIGHT, 50.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_LEFT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -208,9 +227,9 @@ def test_detect_blur_quadrant_fails_high_low_pct(mock_textract, mock_llm):
 def test_detect_blur_early_exit_skips_remaining_quadrants(mock_textract, mock_llm):
     """First blurry quadrant short-circuits - no LLM call needed."""
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 70.0)  # blurry -> early exit
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 70.0)  # blurry -> early exit
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
         # bottom_left: 0 words (would trigger LLM if not short-circuited)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
@@ -226,10 +245,10 @@ def test_detect_blur_early_exit_skips_remaining_quadrants(mock_textract, mock_ll
 
 def test_detect_blur_sparse_quadrant_skipped(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(3, Quadrant.BOTTOM_LEFT, 50.0)  # sparse (would fail if evaluated)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(3, Quadrant.BOTTOM_LEFT, 50.0)  # sparse (would fail if evaluated)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -246,10 +265,10 @@ def test_detect_blur_all_quadrants_sparse_fallback(
     mock_textract, mock_llm, confidence, expected_blurry
 ):
     words = (
-        _quadrant_words(2, Quadrant.TOP_LEFT, confidence)
-        + _quadrant_words(2, Quadrant.TOP_RIGHT, confidence)
-        + _quadrant_words(2, Quadrant.BOTTOM_LEFT, confidence)
-        + _quadrant_words(2, Quadrant.BOTTOM_RIGHT, confidence)
+        _quadrant_blocks(2, Quadrant.TOP_LEFT, confidence)
+        + _quadrant_blocks(2, Quadrant.TOP_RIGHT, confidence)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_LEFT, confidence)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_RIGHT, confidence)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -259,10 +278,10 @@ def test_detect_blur_all_quadrants_sparse_fallback(
 def test_detect_blur_all_quadrants_sparse_fallback_blurry_high_low_pct(mock_textract, mock_llm):
     # 8 words, 4 below floor = 50% > 30%
     words = (
-        _quadrant_words(2, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(2, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(2, Quadrant.BOTTOM_LEFT, 50.0)
-        + _quadrant_words(2, Quadrant.BOTTOM_RIGHT, 50.0)
+        _quadrant_blocks(2, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(2, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_LEFT, 50.0)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_RIGHT, 50.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -282,9 +301,9 @@ def test_detect_blur_empty_quadrant_llm_fallback(
     mock_textract, mock_llm, llm_result, expected_blurry
 ):
     words = (
-        _quadrant_words(10, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(10, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(10, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(10, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
         # bottom_left: empty -> triggers LLM
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
@@ -299,7 +318,7 @@ def test_detect_blur_empty_quadrant_llm_fallback(
 
 def test_detect_blur_empty_quadrant_no_llm_when_not_dense(mock_textract, mock_llm):
     # 10 words total (< 20), empty quadrants should NOT trigger LLM
-    words = _quadrant_words(5, Quadrant.TOP_LEFT, 99.0) + _quadrant_words(
+    words = _quadrant_blocks(5, Quadrant.TOP_LEFT, 99.0) + _quadrant_blocks(
         5, Quadrant.TOP_RIGHT, 99.0
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
@@ -313,9 +332,9 @@ def test_detect_blur_empty_quadrant_no_llm_when_not_dense(mock_textract, mock_ll
 
 def test_detect_blur_llm_skipped_when_confidence_already_failed(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 70.0)  # blurry
-        + _quadrant_words(10, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 70.0)  # blurry
+        + _quadrant_blocks(10, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
         # bottom_left: empty, but LLM skipped due to early failure
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
@@ -327,10 +346,10 @@ def test_detect_blur_llm_skipped_when_confidence_already_failed(mock_textract, m
 
 def test_detect_blur_quadrant_fails_low_avg_sets_reason(mock_textract, mock_llm):
     words = (
-        _quadrant_words(6, Quadrant.TOP_LEFT, 70.0)
-        + _quadrant_words(6, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_LEFT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(6, Quadrant.TOP_LEFT, 70.0)
+        + _quadrant_blocks(6, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_LEFT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")
@@ -341,9 +360,9 @@ def test_detect_blur_quadrant_fails_low_avg_sets_reason(mock_textract, mock_llm)
 
 def test_detect_blur_llm_fallback_sets_reason(mock_textract, mock_llm):
     words = (
-        _quadrant_words(10, Quadrant.TOP_LEFT, 99.0)
-        + _quadrant_words(10, Quadrant.TOP_RIGHT, 99.0)
-        + _quadrant_words(6, Quadrant.BOTTOM_RIGHT, 99.0)
+        _quadrant_blocks(10, Quadrant.TOP_LEFT, 99.0)
+        + _quadrant_blocks(10, Quadrant.TOP_RIGHT, 99.0)
+        + _quadrant_blocks(6, Quadrant.BOTTOM_RIGHT, 99.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     mock_llm.return_value = {"bottom_left": True}
@@ -355,10 +374,10 @@ def test_detect_blur_llm_fallback_sets_reason(mock_textract, mock_llm):
 
 def test_detect_blur_page_fallback_sets_reason(mock_textract, mock_llm):
     words = (
-        _quadrant_words(2, Quadrant.TOP_LEFT, 70.0)
-        + _quadrant_words(2, Quadrant.TOP_RIGHT, 70.0)
-        + _quadrant_words(2, Quadrant.BOTTOM_LEFT, 70.0)
-        + _quadrant_words(2, Quadrant.BOTTOM_RIGHT, 70.0)
+        _quadrant_blocks(2, Quadrant.TOP_LEFT, 70.0)
+        + _quadrant_blocks(2, Quadrant.TOP_RIGHT, 70.0)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_LEFT, 70.0)
+        + _quadrant_blocks(2, Quadrant.BOTTOM_RIGHT, 70.0)
     )
     mock_textract.detect_document_text.return_value = _textract_response(words)
     result = detect_blur(b"fake", "image/jpeg")

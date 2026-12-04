@@ -794,6 +794,7 @@ locals {
     bedrock  = aws_iam_policy.bedrock_api.arn
     cognito  = aws_iam_policy.cognito_user_mgmt.arn
     pipeline = aws_iam_policy.pipeline_api.arn
+    textract = aws_iam_policy.textract_detect_text.arn
   }
 
   worker_policy_arns = {
@@ -842,6 +843,7 @@ locals {
       ddb      = aws_iam_policy.ddb_access_workers.arn
       s3       = aws_iam_policy.s3_document_read_write.arn
       pipeline = aws_iam_policy.metrics_producer.arn
+      textract = aws_iam_policy.textract_detect_text.arn
     }
   }
 }

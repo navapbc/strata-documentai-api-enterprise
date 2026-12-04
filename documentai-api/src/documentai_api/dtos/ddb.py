@@ -107,6 +107,10 @@ class PreClassificationDdbFields(BaseModel):
             "preclassificationHasMultipageInconsistencyReason", ":pcpmir"
         ),
     )
+    missing_pages: list[int] | None = Field(
+        default=None,
+        json_schema_extra=_ddb_metadata_map("preclassificationMissingPages", ":pcmp"),
+    )
 
     @classmethod
     def from_results(
@@ -270,9 +274,13 @@ class InitialDdbRecord(BaseModel):
         default=None,
         json_schema_extra=_ddb_metadata_map("processingAssignedValue", ":procAssigned"),
     )
-    s3_written_at: str | None = Field(
+    s3_input_written_at: str | None = Field(
         default=None,
-        json_schema_extra=_ddb_metadata_map("s3WrittenAt", ":s3WrittenAt"),
+        json_schema_extra=_ddb_metadata_map("s3InputWrittenAt", ":s3InputWrittenAt"),
+    )
+    s3_preprocessing_written_at: str | None = Field(
+        default=None,
+        json_schema_extra=_ddb_metadata_map("s3PreprocessingWrittenAt", ":s3PreprocWrittenAt"),
     )
     s3_fetch_duration_seconds: Decimal | None = Field(
         default=None,

@@ -2,7 +2,7 @@
 
 import random
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from botocore.exceptions import ClientError
@@ -25,6 +25,7 @@ from documentai_api.schemas.tenants import TenantRecord
 from documentai_api.services import cloudwatch as cloudwatch_service
 from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
+from documentai_api.services.textract import TextractLine, TextractWord, get_words_and_lines
 from documentai_api.utils.bbox_detection import BboxResult
 from documentai_api.utils.blur_detection import BlurResult, detect_blur
 from documentai_api.utils.ddb import update_ddb, upsert_ddb
@@ -33,7 +34,11 @@ from documentai_api.utils.evaluations import BlurSkipReason
 from documentai_api.utils.image_optimization import get_bbox_if_enabled
 from documentai_api.utils.otel_context import submit_with_otel_context
 from documentai_api.utils.pdf import compress_pdf_for_classification, truncate_pdf_to_pages
-from documentai_api.utils.preclassification import find_matching_blueprint, preclassify_document
+from documentai_api.utils.preclassification import (
+    find_matching_blueprint,
+    preclassify_document,
+    try_text_match_standard_form,
+)
 from documentai_api.utils.response_builder import get_internal_api_response
 from documentai_api.utils.response_codes import ResponseCodes
 from documentai_api.utils.ssm import (
@@ -75,6 +80,7 @@ class _BlurOutcome:
     blur_result: BlurResult | None
     process_status: str | None  # None = not terminal, continue to preclassification
     response_code: str | None
+    lines: list[TextractLine] = field(default_factory=list)
 
 
 @dataclass
@@ -233,6 +239,7 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str) -> _BlurOutcome:
 
     Returns _BlurOutcome with process_status=None when blur detection passes or is
     disabled, signalling the caller to continue to preclassification.
+    For images, pre-fetches Textract words and carries them out for use by text-match.
     """
     blur_enabled = is_blur_detection_enabled()
     blur_enforced = is_blur_rejection_enforced()
@@ -246,14 +253,25 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str) -> _BlurOutcome:
             response_code=None,
         )
 
-    blur_result = detect_blur(file_bytes, content_type)
+    ocr_words: list[TextractWord] = []
+    ocr_lines: list[TextractLine] = []
+    if content_type and content_type.startswith("image/"):
+        try:
+            ocr_words, ocr_lines = get_words_and_lines(file_bytes)
+        except Exception as e:
+            logger.warning(f"Textract word fetch failed before blur detection: {e}")
+
+    blur_result = detect_blur(file_bytes, content_type, words=ocr_words)
 
     if blur_result.is_not_document:
         blur_result.blur_reason_text = BlurSkipReason.NOT_A_DOCUMENT
 
     if blur_result.is_not_document and blur_enforced:
         return _BlurOutcome(
-            blur_result, ProcessStatus.NO_DOCUMENT_DETECTED, ResponseCodes.NO_DOCUMENT_DETECTED
+            blur_result,
+            ProcessStatus.NO_DOCUMENT_DETECTED,
+            ResponseCodes.NO_DOCUMENT_DETECTED,
+            lines=ocr_lines,
         )
 
     if blur_result.is_blurry and blur_enforced:
@@ -261,69 +279,108 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str) -> _BlurOutcome:
             blur_result,
             ProcessStatus.BLURRY_DOCUMENT_DETECTED,
             ResponseCodes.BLURRY_DOCUMENT_DETECTED,
+            lines=ocr_lines,
         )
 
     if blur_result.analysis_failed:
         logger.warning("Blur detection failed, continuing with preclassification")
 
-    return _BlurOutcome(blur_result, None, None)
+    return _BlurOutcome(blur_result, None, None, lines=ocr_lines)
 
 
-def _run_preclassification(
+def _pending_status(content_type: str) -> str:
+    return (
+        ProcessStatus.PENDING_IMAGE_OPTIMIZATION
+        if content_type in FileValidation.GRAYSCALE_CONVERTIBLE
+        else ProcessStatus.NOT_STARTED
+    )
+
+
+def _check_blueprint_disabled(document_type: str | None, tenant_id: str | None) -> bool:
+    """Return True if document_type is on the tenant's disabled blueprint list."""
+    if not document_type or not tenant_id:
+        return False
+    tenant = get_tenant(tenant_id)
+    disabled = tenant.get(TenantRecord.DISABLED_BLUEPRINT_LIST) if tenant else None
+    return bool(disabled and document_type in disabled)
+
+
+def _outcome_from_text_match(
+    text_match: PreclassificationMatchResult,
+    content_type: str,
+    tenant_id: str | None,
+) -> _PreclassificationOutcome:
+    """Build a _PreclassificationOutcome from a text-match hit."""
+    if _check_blueprint_disabled(text_match.matched_document_type, tenant_id):
+        logger.info(
+            f"Blueprint '{text_match.matched_document_type}' is disabled for tenant {tenant_id}, skipping extraction"
+        )
+        return _PreclassificationOutcome(
+            ProcessStatus.BLUEPRINT_DISABLED,
+            ResponseCodes.BLUEPRINT_DISABLED,
+            pre_classification=PreClassificationDdbFields(
+                blueprint_matched_document_type=text_match.matched_document_type,
+                blueprint_match_confidence=text_match.confidence,
+                blueprint_match_category=text_match.category,
+            ),
+            is_identity_document=False,
+        )
+    return _PreclassificationOutcome(
+        _pending_status(content_type),
+        ResponseCodes.SUCCESS,
+        pre_classification=PreClassificationDdbFields(
+            blueprint_matched_document_type=text_match.matched_document_type,
+            blueprint_match_confidence=text_match.confidence,
+            blueprint_match_category=text_match.category,
+            missing_pages=text_match.missing_pages or None,
+        ),
+        is_identity_document=False,
+    )
+
+
+def _outcome_from_vision_classification(
     file_bytes: bytes,
     content_type: str,
     user_provided_document_category: str | None,
     pages_detected: int | None,
     ddb_key: str,
-    tenant_id: str | None = None,
+    tenant_id: str | None,
 ) -> _PreclassificationOutcome:
-    """Run preclassification and blueprint matching concurrently.
+    """Run the two parallel Bedrock calls and resolve a _PreclassificationOutcome.
 
-    Both Bedrock calls are independent network-bound invocations with no data
-    dependency. Running them in parallel cuts ~5.3s off the pre-BDA wall-clock
-    time (sequential: ~10.8s, parallel: ~5.5s).
-
-    Tradeoff: find_matching_blueprint always fires, even for the subset of
-    documents that preclassify flags as multi-doc or multipage-inconsistent
+    Both calls are independent network-bound invocations with no data dependency.
+    Running them in parallel cuts ~5.3s off the pre-BDA wall-clock time
+    (sequential: ~10.8s, parallel: ~5.5s). find_matching_blueprint always fires,
+    even for documents that preclassify flags as multi-doc or multipage-inconsistent
     (where the result would be discarded).
     """
-    with tracer.start_as_current_span("document.preclassification") as span:
-        span.set_attribute("document.content_type", content_type)
-        span.set_attribute("document.key", ddb_key)
-        classification_bytes = file_bytes
-        if FileValidation.is_pdf_content_type(content_type):
-            # BDA reads only the first MAX_PAGES_PER_DOCUMENT pages, so neither compress
-            # nor classify the rest.
-            with tracer.start_as_current_span("pdf.truncate_for_classification"):
-                classification_bytes = truncate_pdf_to_pages(
-                    file_bytes, int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
-                )
-            with tracer.start_as_current_span("pdf.compress_for_classification"):
-                classification_bytes = compress_pdf_for_classification(
-                    classification_bytes, PreClassificationDefaults.CLASSIFICATION_MAX_IMAGE_PX
-                )
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            blueprint_future: Future[PreclassificationMatchResult] = submit_with_otel_context(
-                executor, find_matching_blueprint, classification_bytes, content_type
+    classification_bytes = file_bytes
+    if FileValidation.is_pdf_content_type(content_type):
+        with tracer.start_as_current_span("pdf.truncate_for_classification"):
+            classification_bytes = truncate_pdf_to_pages(
+                file_bytes, int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
+            )
+        with tracer.start_as_current_span("pdf.compress_for_classification"):
+            classification_bytes = compress_pdf_for_classification(
+                classification_bytes, PreClassificationDefaults.CLASSIFICATION_MAX_IMAGE_PX
             )
 
-            try:
-                preclassification = preclassify_document(
-                    classification_bytes, content_type, user_provided_document_category or None
-                )
-            except Exception as e:
-                logger.error(f"Preclassification failed for {ddb_key}, falling through to BDA: {e}")
-                process_status = (
-                    ProcessStatus.PENDING_IMAGE_OPTIMIZATION
-                    if content_type in FileValidation.GRAYSCALE_CONVERTIBLE
-                    else ProcessStatus.NOT_STARTED
-                )
-                return _PreclassificationOutcome(
-                    process_status,
-                    ResponseCodes.SUCCESS,
-                    pre_classification=None,
-                    is_identity_document=False,
-                )
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        blueprint_future: Future[PreclassificationMatchResult] = submit_with_otel_context(
+            executor, find_matching_blueprint, classification_bytes, content_type
+        )
+        try:
+            preclassification = preclassify_document(
+                classification_bytes, content_type, user_provided_document_category or None
+            )
+        except Exception as e:
+            logger.error(f"Preclassification failed for {ddb_key}, falling through to BDA: {e}")
+            return _PreclassificationOutcome(
+                _pending_status(content_type),
+                ResponseCodes.SUCCESS,
+                pre_classification=None,
+                is_identity_document=False,
+            )
 
     if preclassification.max_document_count_on_page > 1:
         return _PreclassificationOutcome(
@@ -352,22 +409,18 @@ def _run_preclassification(
         logger.error(f"Blueprint matching failed for {ddb_key}, continuing without match: {e}")
         blueprint_match = PreclassificationMatchResult()
 
-    if blueprint_match.matched_document_type and tenant_id:
-        tenant = get_tenant(tenant_id)
-        disabled = tenant.get(TenantRecord.DISABLED_BLUEPRINT_LIST) if tenant else None
-
-        if disabled and blueprint_match.matched_document_type in disabled:
-            logger.info(
-                f"Blueprint '{blueprint_match.matched_document_type}' is disabled for tenant {tenant_id}, skipping extraction"
-            )
-            return _PreclassificationOutcome(
-                ProcessStatus.BLUEPRINT_DISABLED,
-                ResponseCodes.BLUEPRINT_DISABLED,
-                pre_classification=PreClassificationDdbFields.from_results(
-                    preclassification, blueprint_match
-                ),
-                is_identity_document=False,
-            )
+    if _check_blueprint_disabled(blueprint_match.matched_document_type, tenant_id):
+        logger.info(
+            f"Blueprint '{blueprint_match.matched_document_type}' is disabled for tenant {tenant_id}, skipping extraction"
+        )
+        return _PreclassificationOutcome(
+            ProcessStatus.BLUEPRINT_DISABLED,
+            ResponseCodes.BLUEPRINT_DISABLED,
+            pre_classification=PreClassificationDdbFields.from_results(
+                preclassification, blueprint_match
+            ),
+            is_identity_document=False,
+        )
 
     pre_classification = PreClassificationDdbFields.from_results(preclassification, blueprint_match)
     logger.info(
@@ -378,16 +431,38 @@ def _run_preclassification(
             "duration_seconds": str(blueprint_match.duration_seconds),
         },
     )
-
-    is_identity = preclassification.is_identity_document
-    process_status = (
-        ProcessStatus.PENDING_IMAGE_OPTIMIZATION
-        if content_type in FileValidation.GRAYSCALE_CONVERTIBLE
-        else ProcessStatus.NOT_STARTED
-    )
     return _PreclassificationOutcome(
-        process_status, ResponseCodes.SUCCESS, pre_classification, is_identity
+        _pending_status(content_type),
+        ResponseCodes.SUCCESS,
+        pre_classification,
+        preclassification.is_identity_document,
     )
+
+
+def _run_preclassification(
+    file_bytes: bytes,
+    content_type: str,
+    user_provided_document_category: str | None,
+    pages_detected: int | None,
+    ddb_key: str,
+    tenant_id: str | None = None,
+) -> _PreclassificationOutcome:
+    with tracer.start_as_current_span("document.preclassification") as span:
+        span.set_attribute("document.content_type", content_type)
+        span.set_attribute("document.key", ddb_key)
+
+        text_match = try_text_match_standard_form(file_bytes, content_type)
+        if text_match is not None:
+            return _outcome_from_text_match(text_match, content_type, tenant_id)
+
+        return _outcome_from_vision_classification(
+            file_bytes,
+            content_type,
+            user_provided_document_category,
+            pages_detected,
+            ddb_key,
+            tenant_id,
+        )
 
 
 def upsert_initial_ddb_record(
@@ -407,6 +482,8 @@ def upsert_initial_ddb_record(
     content_type: str | None = None,
     file_size_bytes: int | None = None,
     s3_fetch_duration_seconds: Decimal | None = None,
+    s3_input_written_at: str | None = None,
+    s3_preprocessing_written_at: str | None = None,
 ) -> PreExtractionResult | None:
     """Run preclassification on the S3 object and upsert its DDB record.
 
@@ -417,6 +494,10 @@ def upsert_initial_ddb_record(
     file_bytes, content_type, and file_size_bytes may be passed in when the
     caller already has them (e.g. from a get_object response), avoiding
     redundant S3 round trips.
+
+    s3_input_written_at is when the source object was written (its LastModified when not
+    given). s3_preprocessing_written_at is when the original upload landed in preprocessing,
+    the start of the total-time measure; absent for objects that never passed through it.
     """
     with tracer.start_as_current_span("document.process") as span:
         span.set_attribute("document.key", ddb_key)
@@ -440,13 +521,13 @@ def upsert_initial_ddb_record(
         if file_bytes is None:
             file_bytes = s3_service.get_file_bytes(source_bucket_name, source_object_key)
 
-        s3_written_at: str | None = None
-        try:
-            s3_written_at = s3_service.get_last_modified_at(
-                source_bucket_name, source_object_key
-            ).isoformat()
-        except Exception as e:
-            logger.warning(f"Failed to read S3 LastModified for {source_object_key}: {e}")
+        if s3_input_written_at is None:
+            try:
+                s3_input_written_at = s3_service.get_last_modified_at(
+                    source_bucket_name, source_object_key
+                ).isoformat()
+            except Exception as e:
+                logger.warning(f"Failed to read S3 LastModified for {source_object_key}: {e}")
 
         response_code = ResponseCodes.SUCCESS
         internal_api_response: InternalApiResponse | None = None
@@ -525,6 +606,21 @@ def upsert_initial_ddb_record(
             preclassification_outcome = preclassification_future.result()
             blur_result = blur_outcome.blur_result
 
+            # For scanned images, blur pre-fetched OCR lines. If preclassification
+            # went through vision (no embedded text match), retry with those lines.
+            if (
+                blur_outcome.lines
+                and preclassification_outcome.process_status != ProcessStatus.BLUEPRINT_DISABLED
+                and ProcessStatus.is_pending_extraction(preclassification_outcome.process_status)
+            ):
+                text_match_retry = try_text_match_standard_form(
+                    file_bytes, content_type, ocr_lines=blur_outcome.lines
+                )
+                if text_match_retry is not None:
+                    preclassification_outcome = _outcome_from_text_match(
+                        text_match_retry, content_type, tenant_id
+                    )
+
             if blur_outcome.process_status is not None:
                 process_status = blur_outcome.process_status
                 response_code = blur_outcome.response_code or ResponseCodes.SUCCESS
@@ -583,7 +679,8 @@ def upsert_initial_ddb_record(
                 processing_percentage=processing_percentage,
                 processing_assigned_value=processing_assigned_value,
                 s3_fetch_duration_seconds=s3_fetch_duration_seconds,
-                s3_written_at=s3_written_at,
+                s3_input_written_at=s3_input_written_at,
+                s3_preprocessing_written_at=s3_preprocessing_written_at,
                 traceparent=traceparent,
                 is_standard_form=is_standard_form,
                 matched_standard_form_id=matched_standard_form_id,

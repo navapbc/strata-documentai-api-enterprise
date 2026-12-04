@@ -1,11 +1,23 @@
 """Tests for file conversion utility."""
 
 import io
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PIL import Image
+from pypdf import PdfReader
 
-from documentai_api.utils.file_conversion import convert_file, convert_image_to_png
+from documentai_api.constants.defaults import PreClassificationDefaults
+from documentai_api.utils.file_conversion import (
+    convert_file,
+    convert_image_to_png,
+    convert_scanned_pdf,
+)
+from documentai_api.utils.preclassification import _normalize
+from tests.helpers.documents import (
+    generate_blank_pdf_image,
+    generate_image_pdf_with_text,
+)
 
 
 def _create_test_image(format: str, mode: str = "RGB", animated: bool = False) -> bytes:
@@ -79,3 +91,78 @@ def test_convert_file_unsupported_raises():
     """Test convert_file raises ValueError for unsupported types."""
     with pytest.raises(ValueError, match="No conversion available"):
         convert_file(b"data", "application/pdf")
+
+
+# --- convert_scanned_pdf ---
+
+_FAKE_LINES = [
+    "Form WH-380-E, Revised June 2020 Page 1 of 4",
+    "SECTION II - HEALTH CARE PROVIDER",
+]
+
+
+def _make_textract_line(text: str) -> str:
+    line = MagicMock()
+    line.text = text
+    return line
+
+
+def test_convert_scanned_pdf_returns_original_when_text_layer_present():
+    """PDFs that already have a text layer are returned unchanged."""
+    pdf = generate_image_pdf_with_text("existing text")
+    result = convert_scanned_pdf(pdf)
+    assert result is pdf
+
+
+def test_convert_scanned_pdf_embeds_lines_from_textract():
+    """Lines returned by Textract are embedded and round-trip through pypdf."""
+    pdf = generate_blank_pdf_image(num_pages=1)
+    fake_lines = [_make_textract_line(t) for t in _FAKE_LINES]
+
+    with patch(
+        "documentai_api.utils.file_conversion.get_words_and_lines",
+        return_value=([], fake_lines),
+    ):
+        result = convert_scanned_pdf(pdf)
+
+    assert result is not pdf
+    extracted = PdfReader(io.BytesIO(result)).pages[0].extract_text() or ""
+    extracted_lines = {_normalize(ln.strip()) for ln in extracted.splitlines() if ln.strip()}
+    for line in _FAKE_LINES:
+        assert _normalize(line) in extracted_lines, (
+            f"Line not found after convert_scanned_pdf: {line!r}"
+        )
+
+
+def test_convert_scanned_pdf_falls_back_on_textract_error():
+    """A Textract failure returns the original bytes with no exception raised."""
+    pdf = generate_blank_pdf_image(num_pages=1)
+
+    with patch(
+        "documentai_api.utils.file_conversion.get_words_and_lines",
+        side_effect=RuntimeError("throttled"),
+    ):
+        result = convert_scanned_pdf(pdf)
+
+    assert result is pdf
+
+
+def test_convert_scanned_pdf_sends_size_capped_jpegs_to_textract():
+    """A huge page is rendered down to the OCR size cap instead of a fixed scale."""
+    page = Image.new("RGB", (4000, 5000), "white")
+    buf = io.BytesIO()
+    page.save(buf, format="PDF", resolution=72)  # a 4000 x 5000 pt page
+    sent: list[bytes] = []
+
+    def _fake_ocr(image_bytes: bytes) -> tuple[list[object], list[object]]:
+        sent.append(image_bytes)
+        return [], [_make_textract_line("SECTION II - HEALTH CARE PROVIDER")]
+
+    with patch("documentai_api.utils.file_conversion.get_words_and_lines", side_effect=_fake_ocr):
+        convert_scanned_pdf(buf.getvalue())
+
+    assert len(sent) == 1
+    sent_image = Image.open(io.BytesIO(sent[0]))
+    assert sent_image.format == "JPEG"
+    assert max(sent_image.size) == PreClassificationDefaults.SCANNED_PDF_OCR_MAX_IMAGE_PX
+    assert len(sent[0]) < 1_000_000

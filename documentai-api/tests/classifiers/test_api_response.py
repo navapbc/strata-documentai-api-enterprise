@@ -789,3 +789,30 @@ def test_build_v1_api_response_extraction_rules_match_nested_fields(
     assert presented["fields"]["applicant"]["first_name"]["value"] == "Ada"
     assert presented["fields"]["applicant"]["last_name"]["value"] == "Lovelace"
     assert presented["missingRequiredFieldList"] == ["applicant.middle_name"]
+
+
+def test_build_v1_api_response_reports_missing_pages_as_json_serializable_ints(
+    s3_bucket, ddb_doc_metadata_table
+):
+    """DynamoDB hands page numbers back as Decimal; the response must still serialize."""
+    import json
+
+    record = _minimal_success_record(s3_bucket, "partial-form")
+    record[DocumentMetadata.PRECLASSIFICATION_MISSING_PAGES] = [2, 4]
+    ddb_doc_metadata_table.put_item(Item=record)
+
+    response = api_response_util.build_v1_api_response("partial-form", ProcessStatus.SUCCESS.value)
+
+    assert response["missingPages"] == [2, 4]
+    assert all(type(page) is int for page in response["missingPages"])
+    assert response["responseCode"] == ResponseCodes.FEWER_PAGES_THAN_EXPECTED
+    json.dumps(response)  # what finalize_v1_response does with it
+
+
+def test_build_v1_api_response_omits_missing_pages_when_none(s3_bucket, ddb_doc_metadata_table):
+    ddb_doc_metadata_table.put_item(Item=_minimal_success_record(s3_bucket, "complete-form"))
+
+    response = api_response_util.build_v1_api_response("complete-form", ProcessStatus.SUCCESS.value)
+
+    assert "missingPages" not in response
+    assert response["responseCode"] == ResponseCodes.SUCCESS

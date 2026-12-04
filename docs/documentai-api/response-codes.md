@@ -23,6 +23,7 @@ Every processed document result includes a `responseCode` field. Codes are group
 | `104` | Blurry document | Document failed blur detection. Only set when `ENFORCE_BLUR_REJECTION` is enabled. |
 | `105` | Low extraction confidence | Average field confidence is below the tenant-configured threshold. |
 | `106` | Password protected | Document is password-protected and could not be processed. |
+| `107` | Fewer pages than expected | Preclassification identified the form type but one or more expected pages were not present in the upload. Extraction proceeds; the `missingPages` field in the response lists the page numbers that were absent. |}
 
 ## 4xx - Document structure
 

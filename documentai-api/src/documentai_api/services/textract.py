@@ -1,5 +1,6 @@
 """Textract service: identity documents and async form analysis."""
 
+from dataclasses import dataclass
 from typing import Any
 
 from documentai_api.logging import get_logger
@@ -22,6 +23,21 @@ def analyze_id(image_bytes: bytes) -> dict[str, Any]:
         raise
 
 
+@dataclass
+class TextractWord:
+    text: str
+    confidence: float
+    left: float
+    top: float
+    width: float
+    height: float
+
+
+@dataclass
+class TextractLine:
+    text: str
+
+
 def _detect_document_text(image_bytes: bytes) -> list[dict[str, Any]]:
     """Call Textract DetectDocumentText and return the raw Blocks list."""
     client = AWSClientFactory.get_textract_client()
@@ -29,9 +45,35 @@ def _detect_document_text(image_bytes: bytes) -> list[dict[str, Any]]:
     return list(response["Blocks"])
 
 
-def get_words(image_bytes: bytes) -> list[dict[str, Any]]:
+def get_words(image_bytes: bytes) -> list[TextractWord]:
     """Return WORD blocks from Textract DetectDocumentText."""
-    return [b for b in _detect_document_text(image_bytes) if b["BlockType"] == "WORD"]
+    words, _ = get_words_and_lines(image_bytes)
+    return words
+
+
+def get_words_and_lines(
+    image_bytes: bytes,
+) -> tuple[list[TextractWord], list[TextractLine]]:
+    """Return WORD and LINE blocks from a single Textract DetectDocumentText call."""
+    words: list[TextractWord] = []
+    lines: list[TextractLine] = []
+    for b in _detect_document_text(image_bytes):
+        block_type = b["BlockType"]
+        if block_type == "WORD":
+            bb = b["Geometry"]["BoundingBox"]
+            words.append(
+                TextractWord(
+                    text=b["Text"],
+                    confidence=b["Confidence"],
+                    left=bb["Left"],
+                    top=bb["Top"],
+                    width=bb["Width"],
+                    height=bb["Height"],
+                )
+            )
+        elif block_type == "LINE":
+            lines.append(TextractLine(text=b["Text"]))
+    return words, lines
 
 
 def get_document_analysis_blocks(job_id: str) -> list[dict[str, Any]]:

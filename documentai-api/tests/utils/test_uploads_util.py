@@ -4,13 +4,15 @@ import asyncio
 import io
 import logging
 import os
+from datetime import UTC, datetime
 from urllib.parse import quote, unquote_plus
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from freezegun import freeze_time
 from starlette.datastructures import Headers
 
-from documentai_api.constants.processing import ExtractMethod
+from documentai_api.constants.processing import ExtractMethod, S3MetadataKeys
 from documentai_api.generated.env_var_names_generated import EnvVarNames
 from documentai_api.utils.s3 import (
     extract_s3_info_from_event,
@@ -20,6 +22,7 @@ from documentai_api.utils.s3 import (
 from documentai_api.utils.uploads import (
     _save_original_to_preprocessing,
     generate_unique_filename,
+    move_presigned_to_input,
     purge_document_s3_artifacts,
     upload_document_for_processing,
     validate_file_type,
@@ -193,6 +196,82 @@ def test_save_original_to_preprocessing_tenant_scoped(mocker, monkeypatch):
 
     assert mock_upload.call_args.args[0] == "bucket"
     assert mock_upload.call_args.args[1] == "preprocessing/test-tenant-id/doc-uuid.png"
+
+
+def test_save_original_to_preprocessing_returns_write_time(mocker, monkeypatch):
+    """The write time is returned so it can be carried to the processor as the clock start."""
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_PREPROCESSING_LOCATION, "s3://bucket/preprocessing")
+    mocker.patch("documentai_api.services.s3.upload_file")
+
+    with freeze_time("2026-01-01 12:00:00+00:00"):
+        written_at = _save_original_to_preprocessing(b"data", "doc.png", "image/png", "tenant")
+
+    assert datetime.fromisoformat(written_at) == datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+
+
+def test_upload_document_for_processing_carries_preprocessing_write_time(mocker, monkeypatch):
+    """The input object records when the original landed in preprocessing."""
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_PREPROCESSING_LOCATION, "s3://bucket/preprocessing")
+    mocker.patch(
+        "documentai_api.utils.uploads._save_original_to_preprocessing",
+        return_value="2026-01-01T12:00:00+00:00",
+    )
+    mock_upload = mocker.patch("documentai_api.services.s3.upload_file")
+
+    asyncio.run(
+        upload_document_for_processing(
+            src_file=io.BytesIO(b"data"),
+            dest_path="s3://bucket/input/tenant/doc.png",
+            original_file_name="doc.png",
+            content_type="image/png",
+            tenant_id="tenant",
+        )
+    )
+
+    metadata = mock_upload.call_args.args[4]
+    assert metadata[S3MetadataKeys.PREPROCESSING_WRITTEN_AT] == "2026-01-01T12:00:00+00:00"
+
+
+def test_upload_document_for_processing_omits_write_time_when_dest_is_preprocessing(
+    mocker, monkeypatch
+):
+    """With no separate preprocessing write there is nothing to carry."""
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_PREPROCESSING_LOCATION, "s3://bucket/preprocessing")
+    mock_upload = mocker.patch("documentai_api.services.s3.upload_file")
+
+    asyncio.run(
+        upload_document_for_processing(
+            src_file=io.BytesIO(b"data"),
+            dest_path="s3://bucket/preprocessing/tenant/build-id-page-1.pdf",
+            original_file_name="page.pdf",
+            content_type="application/pdf",
+            tenant_id="tenant",
+        )
+    )
+
+    assert S3MetadataKeys.PREPROCESSING_WRITTEN_AT not in mock_upload.call_args.args[4]
+
+
+def test_move_presigned_to_input_carries_the_clients_upload_time(mocker, monkeypatch):
+    """Total time starts when the client's upload landed, not when conversion wrote the copy."""
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_INPUT_LOCATION, "s3://bucket/input")
+    uploaded_at = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+    mocker.patch(
+        "documentai_api.services.s3.get_object",
+        return_value={
+            "Metadata": {"job-id": "job-1"},
+            "ContentType": "image/png",
+            "Body": io.BytesIO(b"png-bytes"),
+            "LastModified": uploaded_at,
+        },
+    )
+    mock_upload = mocker.patch("documentai_api.services.s3.upload_file")
+
+    move_presigned_to_input("bucket", "preprocessing/tenant/presigned/doc.png", "tenant")
+
+    metadata = mock_upload.call_args.args[4]
+    assert metadata["job-id"] == "job-1"
+    assert datetime.fromisoformat(metadata[S3MetadataKeys.PREPROCESSING_WRITTEN_AT]) == uploaded_at
 
 
 def test_upload_document_for_processing_skips_preprocessing_save_when_dest_is_preprocessing(

@@ -7,6 +7,15 @@ meta:
   footer: "Form WH-380-E, Revised June 2020"
   footer_position: "bottom"
   textract_features: ["FORMS"]
+  key_phrases:
+    - page: 1
+      phrases:
+        - "SECTION I - EMPLOYER"
+        - "SECTION II - HEALTH CARE PROVIDER"
+        - "Employee's Serious Health Condition"
+    - page: 4
+      phrases:
+        - "PART C: Essential Job Functions"
 
 sections:
 
