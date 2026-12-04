@@ -31,6 +31,7 @@ class DocumentMetadata:
     V1_API_RESPONSE_JSON = "v1ApiResponseJson"
     CREATED_AT = "createdAt"
     UPDATED_AT = "updatedAt"
+    S3_WRITTEN_AT = "s3WrittenAt"
     TIME_TO_LIVE = "ttl"
 
     # preclassification fields

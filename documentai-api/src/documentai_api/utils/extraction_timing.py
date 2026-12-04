@@ -29,14 +29,16 @@ def calculate_processing_times(
     """
     timing_data = ProcessingTimes()
 
-    created_at_str = ddb_record.get(DocumentMetadata.CREATED_AT)
+    file_created_at_str = ddb_record.get(DocumentMetadata.S3_WRITTEN_AT) or ddb_record.get(
+        DocumentMetadata.CREATED_AT
+    )
     extraction_started_at_str = ddb_record.get(
         DocumentMetadata.EXTRACTION_STARTED_AT
     ) or ddb_record.get(DocumentMetadata.BDA_STARTED_AT)
 
-    if created_at_str:
-        created_at = datetime.fromisoformat(created_at_str)
-        total_processing_time_seconds = get_elapsed_time_seconds(created_at, completion_time)
+    if file_created_at_str:
+        file_created_at = datetime.fromisoformat(file_created_at_str)
+        total_processing_time_seconds = get_elapsed_time_seconds(file_created_at, completion_time)
         timing_data.total_processing_time_seconds = total_processing_time_seconds
         logger.info(f"Total processing time: {total_processing_time_seconds:.2f} seconds")
 

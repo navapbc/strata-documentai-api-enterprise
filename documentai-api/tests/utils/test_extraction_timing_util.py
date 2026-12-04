@@ -45,6 +45,34 @@ def test_calculate_processing_times_with_extraction_started_at():
     assert result.bda_processing_time_seconds == Decimal("10.0")
 
 
+def test_calculate_processing_times_prefers_s3_written_at_over_created_at():
+    """s3WrittenAt is used as the total time start when present, ignoring createdAt."""
+    created_at = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)  # 30s before completion
+    s3_written_at = datetime(2026, 1, 1, 12, 0, 20, tzinfo=UTC)  # 10s before completion
+    completion_time = datetime(2026, 1, 1, 12, 0, 30, tzinfo=UTC)
+
+    ddb_record = {
+        DocumentMetadata.CREATED_AT: created_at.isoformat(),
+        DocumentMetadata.S3_WRITTEN_AT: s3_written_at.isoformat(),
+    }
+
+    result = calculate_processing_times(ddb_record, completion_time)
+
+    assert result.total_processing_time_seconds == Decimal("10.0")
+
+
+def test_calculate_processing_times_falls_back_to_created_at_when_no_s3_written_at():
+    """Falls back to createdAt for total time when s3WrittenAt is absent."""
+    created_at = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+    completion_time = datetime(2026, 1, 1, 12, 0, 15, tzinfo=UTC)
+
+    ddb_record = {DocumentMetadata.CREATED_AT: created_at.isoformat()}
+
+    result = calculate_processing_times(ddb_record, completion_time)
+
+    assert result.total_processing_time_seconds == Decimal("15.0")
+
+
 def test_calculate_processing_times_falls_back_to_bda_started_at():
     """Falls back to bdaStartedAt when extractionStartedAt is absent."""
     created_at = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)

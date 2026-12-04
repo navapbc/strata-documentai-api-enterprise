@@ -1,9 +1,11 @@
 import io
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from botocore.exceptions import ClientError
+from freezegun import freeze_time
 from pypdf import PdfReader
 
 from documentai_api.constants.defaults import SystemDefaults
@@ -843,3 +845,31 @@ def test_detect_standard_form_falls_back_to_user_category_only_without_a_classif
     assert _detect_standard_form("wh-380-e", None) == (True, "wh-380-e")
     assert _detect_standard_form("not-a-form", None) == (False, None)
     assert _detect_standard_form(None, None) == (False, None)
+
+
+def test_upsert_initial_ddb_record_writes_s3_written_at(
+    ddb_doc_metadata_table, s3_bucket, lifecycle_mocks
+):
+    """s3WrittenAt is populated from the S3 object's LastModified timestamp."""
+    with freeze_time("2026-01-01 12:00:00+00:00"):
+        _upsert(s3_bucket)
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
+    s3_written_at = item[DocumentMetadata.S3_WRITTEN_AT]
+    assert datetime.fromisoformat(s3_written_at) == datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+
+
+def test_upsert_initial_ddb_record_s3_written_at_missing_when_head_object_fails(
+    ddb_doc_metadata_table, s3_bucket, lifecycle_mocks, mocker
+):
+    """When get_last_modified_at raises, the record is still written without s3WrittenAt."""
+    mocker.patch(
+        f"{_LIFECYCLE_MODULE}.s3_service.get_last_modified_at",
+        side_effect=Exception("head_object failed"),
+    )
+
+    _upsert(s3_bucket)
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": "test-file"})["Item"]
+    assert item[DocumentMetadata.PROCESS_STATUS] == ProcessStatus.NOT_STARTED
+    assert DocumentMetadata.S3_WRITTEN_AT not in item
