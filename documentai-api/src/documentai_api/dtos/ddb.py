@@ -270,6 +270,10 @@ class InitialDdbRecord(BaseModel):
         default=None,
         json_schema_extra=_ddb_metadata_map("processingAssignedValue", ":procAssigned"),
     )
+    s3_written_at: str | None = Field(
+        default=None,
+        json_schema_extra=_ddb_metadata_map("s3WrittenAt", ":s3WrittenAt"),
+    )
     s3_fetch_duration_seconds: Decimal | None = Field(
         default=None,
         json_schema_extra=_ddb_metadata_map("s3FetchDurationSeconds", ":s3FetchDs"),

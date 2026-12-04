@@ -440,6 +440,14 @@ def upsert_initial_ddb_record(
         if file_bytes is None:
             file_bytes = s3_service.get_file_bytes(source_bucket_name, source_object_key)
 
+        s3_written_at: str | None = None
+        try:
+            s3_written_at = s3_service.get_last_modified_at(
+                source_bucket_name, source_object_key
+            ).isoformat()
+        except Exception as e:
+            logger.warning(f"Failed to read S3 LastModified for {source_object_key}: {e}")
+
         response_code = ResponseCodes.SUCCESS
         internal_api_response: InternalApiResponse | None = None
         process_status = ProcessStatus.PENDING_IMAGE_OPTIMIZATION
@@ -575,6 +583,7 @@ def upsert_initial_ddb_record(
                 processing_percentage=processing_percentage,
                 processing_assigned_value=processing_assigned_value,
                 s3_fetch_duration_seconds=s3_fetch_duration_seconds,
+                s3_written_at=s3_written_at,
                 traceparent=traceparent,
                 is_standard_form=is_standard_form,
                 matched_standard_form_id=matched_standard_form_id,
