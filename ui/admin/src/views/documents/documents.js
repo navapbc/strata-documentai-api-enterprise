@@ -9,12 +9,21 @@ const tmpl = tpl(html);
 
 const STORAGE_KEY_ACTIVE = "docai_documents_active_job";
 const STORAGE_KEY_LIMIT = "docai_documents_limit";
+const STORAGE_KEY_INTERVAL = "docai_documents_refresh_interval";
 
 let _listEl, _noDocuments;
-let _statusFilter, _limitFilter;
+let _statusFilter, _limitFilter, _intervalSelect;
 let _unsubTenant = null;
 let _recentDocuments = [];
 let _pane = null;
+let _refreshTimer = null;
+
+function _startAutoRefresh(intervalMs) {
+  clearInterval(_refreshTimer);
+  if (intervalMs > 0) {
+    _refreshTimer = setInterval(() => load({ listOnly: true }), intervalMs);
+  }
+}
 
 export function mount(root) {
   root.replaceChildren(tmpl());
@@ -25,6 +34,7 @@ export function mount(root) {
 
   _statusFilter = root.querySelector("#document-status-filter");
   _limitFilter = root.querySelector("#document-limit-filter");
+  _intervalSelect = root.querySelector("#document-refresh-interval");
   _listEl = root.querySelector("#documents-list");
   _noDocuments = root.querySelector("#no-documents");
 
@@ -42,6 +52,16 @@ export function mount(root) {
     sessionStorage.removeItem(STORAGE_KEY_ACTIVE);
     load();
   });
+  const savedInterval = sessionStorage.getItem(STORAGE_KEY_INTERVAL);
+  if (savedInterval) {
+    _intervalSelect.value = savedInterval;
+    _startAutoRefresh(Number(savedInterval));
+  }
+
+  _intervalSelect.addEventListener("change", () => {
+    sessionStorage.setItem(STORAGE_KEY_INTERVAL, _intervalSelect.value);
+    _startAutoRefresh(Number(_intervalSelect.value));
+  });
 
   TenantContext.mountSelect(root.querySelector("#tenant-select"), { placeholder: "Select Tenant" });
   _unsubTenant = TenantContext.onChange(() => {
@@ -54,6 +74,8 @@ export function mount(root) {
 }
 
 export function unmount(root) {
+  clearInterval(_refreshTimer);
+  _refreshTimer = null;
   if (_pane) {
     _pane.unmount();
     _pane = null;
@@ -69,7 +91,7 @@ export function unmount(root) {
   root.replaceChildren();
 }
 
-export async function load() {
+export async function load({ listOnly = false } = {}) {
   const tenantId = TenantContext.getTenantId() || undefined;
 
   if (!tenantId) {
@@ -84,21 +106,42 @@ export async function load() {
   const status = _statusFilter?.value || undefined;
   const limit = parseInt(_limitFilter.value, 10);
 
+  let docs;
   try {
     const resp = await DocumentsService.list({ tenantId, status, limit });
-    _recentDocuments = resp.documents || resp || [];
+    docs = resp.documents || resp || [];
   } catch {
-    _recentDocuments = [];
+    // Timer refresh: keep the current list on a transient failure.
+    // Manual load: fall through so the empty state is shown.
+    if (listOnly) {
+      return;
+    }
+    docs = [];
   }
+
+  _recentDocuments = docs;
 
   if (!_recentDocuments.length) {
     _listEl.innerHTML = "";
-    _pane.hide();
+    if (!listOnly) {
+      _pane.hide();
+    }
     showNoDocuments("No documents found");
     return;
   }
 
   hideNoDocuments();
+
+  const activeJobId = _pane.getActiveJobId();
+
+  if (listOnly && activeJobId && _pane.hasSelection()) {
+    // Timer refresh: update the list items without touching the detail pane.
+    _pane.show(_listEl, _recentDocuments, { autoSelect: false });
+    // Re-highlight whichever item the user actually has open.
+    _listEl.querySelector(`[data-job-id="${activeJobId}"]`)?.classList.add("active");
+    return;
+  }
+
   _pane.clear();
   _pane.show(_listEl, _recentDocuments, { autoSelect: false });
 

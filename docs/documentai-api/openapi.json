@@ -6345,6 +6345,17 @@
             ],
             "title": "Errormessage"
           },
+          "responseCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecode"
+          },
           "contentType": {
             "type": "string",
             "title": "Contenttype"
@@ -6520,6 +6531,28 @@
               }
             ],
             "title": "Maskedtenantid"
+          },
+          "responseCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecode"
+          },
+          "matchedDocumentClass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matcheddocumentclass"
           }
         },
         "type": "object",

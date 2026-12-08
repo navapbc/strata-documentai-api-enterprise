@@ -31,6 +31,16 @@
         <option value="100">100</option>
       </select>
     </div>
+    <div class="filter-field">
+      <label class="filter-field-label">Auto-refresh</label>
+      <select id="document-refresh-interval">
+        <option value="0">Off</option>
+        <option value="15000">15s</option>
+        <option value="30000">30s</option>
+        <option value="60000">1m</option>
+        <option value="300000">5m</option>
+      </select>
+    </div>
     <p id="no-documents" class="empty-state hidden"></p>
     <ul id="documents-list" class="documents-compact-list"></ul>
   </div>

@@ -99,8 +99,8 @@ export async function load() {
 
 function renderRow(t) {
   const statusEl = t.isActive
-    ? h("span", { className: "badge badge-success" }, "Active")
-    : h("span", { className: "badge badge-neutral" }, "Inactive");
+    ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
+    : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Inactive");
   const presented = isPresentationMode();
   const editBtn = !presented ? iconBtn("edit", "Edit") : null;
   const actionsWrapper = h("div", { className: "row-actions" }, ...(editBtn ? [editBtn] : []));

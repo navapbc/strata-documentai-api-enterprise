@@ -12,16 +12,24 @@ export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   if (attrs) {
     for (const [key, val] of Object.entries(attrs)) {
-      if (key === "className") el.className = val;
-      else if (key.startsWith("data-")) el.setAttribute(key, val);
-      else el.setAttribute(key, val);
+      if (key === "className") {
+        el.className = val;
+      } else if (key.startsWith("data-")) {
+        el.setAttribute(key, val);
+      } else {
+        el.setAttribute(key, val);
+      }
     }
   }
   for (const child of children) {
-    if (child == null) continue;
-    if (typeof child === "string")
+    if (child == null) {
+      continue;
+    }
+    if (typeof child === "string") {
       el.appendChild(document.createTextNode(child));
-    else el.appendChild(child);
+    } else {
+      el.appendChild(child);
+    }
   }
   return el;
 }
@@ -42,6 +50,6 @@ export function text(text) {
  */
 export function svgIcon(svgStr) {
   const div = document.createElement("div");
-  div.innerHTML = svgStr.trim();
+  div.innerHTML = svgStr.trim(); // eslint-disable-line no-unsanitized/property -- svgStr is always a hardcoded trusted constant from the Icons module
   return div.firstElementChild;
 }

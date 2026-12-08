@@ -1,6 +1,8 @@
 export function show(message, type) {
   const existing = document.querySelector(".toast");
-  if (existing) existing.remove();
+  if (existing) {
+    existing.remove();
+  }
 
   const toast = document.createElement("div");
   toast.className =

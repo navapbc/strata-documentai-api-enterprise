@@ -59,11 +59,8 @@ describe("documents view", () => {
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/helpers.js", () => ({
-      esc: (s) => s,
-      formatDate: (d) => d || "-",
-      formatDateTime: (d) => d || "-",
-      EXTRACTION_METHOD_LABELS: {},
+    vi.doMock("../../src/utils/helpers.js", async (importOriginal) => ({
+      ...(await importOriginal()),
       showLoading: vi.fn(),
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),

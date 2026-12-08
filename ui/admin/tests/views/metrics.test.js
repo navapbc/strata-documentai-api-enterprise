@@ -190,7 +190,7 @@ describe("metrics view date format", () => {
       unmountSelect: vi.fn(),
     }));
     vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
-    vi.doMock("../../src/utils/helpers.js", () => ({}));
+    vi.doMock("../../src/utils/helpers.js", () => ({ setViewActions: vi.fn() }));
     root = document.createElement("div");
     document.body.appendChild(root);
     const MetricsView = await import("../../src/views/metrics/metrics.js");

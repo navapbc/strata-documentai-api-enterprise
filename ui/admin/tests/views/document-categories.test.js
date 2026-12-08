@@ -26,14 +26,11 @@ describe("document-categories view", () => {
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/helpers.js", () => ({
-      esc: (s) => s,
-      formatDate: (d) => d || "-",
+    vi.doMock("../../src/utils/helpers.js", async (importOriginal) => ({
+      ...(await importOriginal()),
       showLoading: vi.fn(),
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),
-      bindSortHeaders: vi.fn(() => () => {}),
-      sortRows: (rows) => rows,
     }));
     vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
 

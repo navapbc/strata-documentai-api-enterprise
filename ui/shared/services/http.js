@@ -3,12 +3,16 @@ import { PRESENTATION_MODE_KEY, STORAGE_KEY } from "../utils/session.js";
 let _refreshing = null;
 
 async function _tryRefresh() {
-  if (_refreshing) return _refreshing;
+  if (_refreshing) {
+    return _refreshing;
+  }
   _refreshing = (async () => {
     try {
       const { refreshSession } = await import("./auth.js");
       const session = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-      if (!session?.refreshToken) throw new Error("No refresh token");
+      if (!session?.refreshToken) {
+        throw new Error("No refresh token");
+      }
       const tokens = await refreshSession(session.refreshToken);
       const { update } = await import("../utils/session.js");
       update(tokens);
@@ -42,7 +46,9 @@ function createClient(buildAuthHeaders) {
         method,
         headers: { ...buildAuthHeaders(), "Content-Type": "application/json" },
       };
-      if (body) opts.body = JSON.stringify(body);
+      if (body) {
+        opts.body = JSON.stringify(body);
+      }
 
       let res;
       try {
@@ -57,7 +63,9 @@ function createClient(buildAuthHeaders) {
       if (!res.ok) {
         if (res.status === 401 && !_retried) {
           const refreshed = await _tryRefresh();
-          if (refreshed) return this.request(method, path, body, true);
+          if (refreshed) {
+            return this.request(method, path, body, true);
+          }
           throw new Error("Session expired");
         }
         const respBody = await res
@@ -90,8 +98,9 @@ export function setApiKey(key) {
 
 export const adminClient = createClient(() => {
   const headers = { Authorization: `Bearer ${_jwt}` };
-  if (sessionStorage.getItem(PRESENTATION_MODE_KEY) === "true")
+  if (sessionStorage.getItem(PRESENTATION_MODE_KEY) === "true") {
     headers["X-Presentation-Mode"] = "true";
+  }
   return headers;
 });
 export const dataClient = createClient(() => ({ "API-Key": _apiKey }));
@@ -101,6 +110,10 @@ export function configure({ baseUrl, jwt, apiKey }) {
     adminClient.configure(baseUrl);
     dataClient.configure(baseUrl);
   }
-  if (jwt !== undefined) _jwt = jwt;
-  if (apiKey !== undefined) _apiKey = apiKey;
+  if (jwt !== undefined) {
+    _jwt = jwt;
+  }
+  if (apiKey !== undefined) {
+    _apiKey = apiKey;
+  }
 }

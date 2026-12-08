@@ -10,6 +10,7 @@
  */
 import * as DocumentsService from "../services/documents.js";
 import * as Helpers from "../utils/helpers.js";
+import { RESPONSE_CODE_LABELS, BADGE } from "../utils/helpers.js";
 import * as Session from "../../../shared/utils/session.js";
 import { relativeTime } from "../../../shared/utils/dates.js";
 import * as pdfjsLib from "pdfjs-dist";
@@ -111,16 +112,29 @@ export function mount(root) {
     return groups;
   }
 
+  const STATUS_BADGE = {
+    success: [BADGE.SUCCESS, "Extracted"],
+    deleted: [BADGE.NEUTRAL, "Deleted"],
+    failed: [BADGE.DANGER, "Failed"],
+    conversion_failed: [BADGE.DANGER, "Failed"],
+    password_protected: [BADGE.DANGER, "Failed"],
+    timed_out: [BADGE.DANGER, "Failed"],
+    not_implemented: [BADGE.DANGER, "Failed"],
+    started: [BADGE.NEUTRAL, "Processing"],
+    not_started: [BADGE.NEUTRAL, "Processing"],
+    pending_upload: [BADGE.NEUTRAL, "Processing"],
+    pending_image_optimization: [BADGE.NEUTRAL, "Processing"],
+  };
+  const DEFAULT_BADGE = [BADGE.WARNING, "Not Extracted"];
+
   function buildListItem(listEl, doc) {
-    const cls =
-      doc.processStatus === "success"
-        ? "badge-success"
-        : doc.processStatus === "failed"
-          ? "badge-danger"
-          : "badge-neutral";
-    const badge = doc.processStatus
-      ? h("span", { className: `badge ${cls}` }, doc.processStatus)
-      : null;
+    const [cls, label] = STATUS_BADGE[doc.processStatus] ?? DEFAULT_BADGE;
+    const badge = doc.processStatus ? h("span", { className: `badge ${cls}` }, label) : null;
+    const responseLabel =
+      doc.matchedDocumentClass ||
+      (doc.responseCode
+        ? (RESPONSE_CODE_LABELS[doc.responseCode] ?? `Code ${doc.responseCode}`)
+        : null);
     const li = h(
       "li",
       {
@@ -134,6 +148,7 @@ export function mount(root) {
         ...(badge ? [badge] : []),
         h("span", { className: "doc-list-time" }, relativeTime(doc.createdAt)),
       ),
+      ...(responseLabel ? [h("div", { className: "doc-list-response-code" }, responseLabel)] : []),
     );
     li.addEventListener("click", () => {
       activeJobId = doc.jobId;
@@ -201,8 +216,10 @@ export function mount(root) {
         fieldGeometry = extractGeometry(detail.fields);
       }
       renderDetail(detail);
+      // loadPreview has its own try/catch - a 404 on a purged file won't
+      // reach this outer catch or overwrite the already-rendered detail.
       await loadPreview(jobId, detail.contentType, detail.processStatus);
-      // For images, render bbox overlay immediately after preview loads.
+      // For images, render bbox overlay after the preview is in the DOM.
       // For PDFs, onRender inside loadPreview handles it after all pages are drawn.
       if (fieldGeometry && detail.contentType !== "application/pdf") {
         const { observer, rerender } = renderBboxOverlay(previewPanel, fieldGeometry);
@@ -280,5 +297,9 @@ export function mount(root) {
     return activeJobId !== null;
   }
 
-  return { show, append, select, clear, hide, hasSelection, unmount };
+  function getActiveJobId() {
+    return activeJobId;
+  }
+
+  return { show, append, select, clear, hide, hasSelection, getActiveJobId, unmount };
 }

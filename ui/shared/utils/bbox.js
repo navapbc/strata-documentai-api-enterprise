@@ -16,7 +16,9 @@ export function computeIoU(a, b) {
     iy1 = Math.max(a.top, b.top);
   const ix2 = Math.min(ax2, bx2),
     iy2 = Math.min(ay2, by2);
-  if (ix2 <= ix1 || iy2 <= iy1) return 0;
+  if (ix2 <= ix1 || iy2 <= iy1) {
+    return 0;
+  }
   const intersection = (ix2 - ix1) * (iy2 - iy1);
   const areaA = a.width * a.height;
   const areaB = b.width * b.height;
@@ -67,7 +69,9 @@ export function mergeOverlappingBoxes(boxes) {
           break;
         }
       }
-      if (merged) break;
+      if (merged) {
+        break;
+      }
     }
   }
   return groups;

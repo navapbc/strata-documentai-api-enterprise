@@ -11,6 +11,16 @@
         <label class="filter-field-label">Date Range</label>
         <div id="metrics-date-range"></div>
       </div>
+      <div class="filter-field">
+        <label class="filter-field-label">Auto-refresh</label>
+        <select id="metrics-refresh-interval">
+          <option value="0">Off</option>
+          <option value="15000">15s</option>
+          <option value="30000">30s</option>
+          <option value="60000">1m</option>
+          <option value="300000">5m</option>
+        </select>
+      </div>
       <nav class="metrics-tabs">
         <button class="metrics-tab active" data-tab="volume">Volume</button>
         <button class="metrics-tab" data-tab="outcomes">Outcomes</button>

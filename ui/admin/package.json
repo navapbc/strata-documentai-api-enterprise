@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/gen-build-info.js && mkdir -p dist && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf.worker.min.mjs && NODE_PATH=node_modules esbuild bundle=src/main.js style=styles/style.css --bundle --outdir=dist --sourcemap --watch --serve=3000 --servedir=. --loader:.html=text",
     "build": "node scripts/gen-build-info.js && NODE_PATH=node_modules esbuild bundle=src/main.js style=styles/style.css --bundle --outdir=dist --minify --loader:.html=text && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf.worker.min.mjs",
-    "lint": "eslint src/ tests/ e2e/",
+    "lint": "cd .. && eslint --config eslint.config.js admin/src/ admin/tests/ admin/e2e/ shared/",
     "pretest": "node scripts/gen-build-info.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -22,7 +22,7 @@
   "devDependencies": {
     "@playwright/test": "^1.63.0",
     "esbuild": "^0.28.2",
-    "eslint": "^10.11.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "jsdom": "^30.1.1",
     "prettier": "^3.9.8",

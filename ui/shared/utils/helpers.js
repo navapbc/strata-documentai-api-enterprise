@@ -1,3 +1,32 @@
+export const BADGE = {
+  SUCCESS: "badge-success",
+  DANGER: "badge-danger",
+  NEUTRAL: "badge-neutral",
+  WARNING: "badge-warning",
+  INFO: "badge-info",
+};
+
+// Keep every code quoted: they're string codes, and "000" needs quotes anyway.
+// prettier-ignore
+export const RESPONSE_CODE_LABELS = {
+  "000": "Document validation passed",
+  "002": "No matching blueprint found",
+  "003": "Document not processed - AI consent not provided",
+  "004": "Document not chosen for extraction",
+  "005": "Skipped per preclassification",
+  "006": "Tenant disabled blueprint",
+  "101": "Missing fields",
+  "102": "Document category mismatch",
+  "103": "No document detected",
+  "104": "Document is blurry",
+  "105": "Average field confidence below tenant threshold",
+  "106": "Password protected document",
+  "107": "Fewer pages received than expected",
+  "400": "Multiple documents detected on single page",
+  "401": "Pages are not continuations of a single document instance",
+  "999": "Internal processing error",
+};
+
 export const EXTRACTION_METHOD_LABELS = {
   bda: "BDA",
   textract: "Textract",
@@ -24,7 +53,9 @@ export function esc(str) {
 }
 
 export function showLoading(tbody, emptyEl) {
-  if (emptyEl) emptyEl.classList.add("hidden");
+  if (emptyEl) {
+    emptyEl.classList.add("hidden");
+  }
   tbody.innerHTML =
     '<tr><td colspan="99" style="text-align:center;color:#9ca3af;padding:2rem;font-style:italic;">Loading…</td></tr>';
 }
@@ -36,7 +67,9 @@ export function showLoading(tbody, emptyEl) {
  */
 export function setViewActions(...elements) {
   const container = document.querySelector("#view-actions");
-  if (!container) return;
+  if (!container) {
+    return;
+  }
   container.replaceChildren(...elements);
 }
 
@@ -45,7 +78,9 @@ export function setViewActions(...elements) {
  */
 export function clearViewActions() {
   const container = document.querySelector("#view-actions");
-  if (container) container.replaceChildren();
+  if (container) {
+    container.replaceChildren();
+  }
 }
 
 /**
@@ -56,7 +91,9 @@ export function clearViewActions() {
  * @param {'asc'|'desc'} dir
  */
 export function sortRows(rows, col, dir = "asc") {
-  if (!col) return rows;
+  if (!col) {
+    return rows;
+  }
   return [...rows].sort((a, b) => {
     const av = a[col] ?? "";
     const bv = b[col] ?? "";
@@ -82,7 +119,9 @@ export function bindSortHeaders(thead, onChange) {
     .forEach((th) => th.classList.add("th-sortable"));
   function handleClick(e) {
     const th = e.target.closest("th[data-col]");
-    if (!th) return;
+    if (!th) {
+      return;
+    }
     const wasAsc = th.classList.contains("th-sort-asc");
     const dir = wasAsc ? "desc" : "asc";
     thead

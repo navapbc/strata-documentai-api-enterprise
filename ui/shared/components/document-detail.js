@@ -8,6 +8,7 @@ import {
   esc,
   formatFileSize,
   EXTRACTION_METHOD_LABELS,
+  RESPONSE_CODE_LABELS,
 } from "../utils/helpers.js";
 import { formatDateTime } from "../utils/dates.js";
 import { MASKED_VALUE } from "../utils/presentation-mode.js";
@@ -77,7 +78,7 @@ export function renderDocumentDetailSections(
     ]),
     renderDetailSection("Processing", [
       ["Job ID", doc.jobId],
-      ["Status", doc.processStatus],
+      ["Extraction Status", doc.processStatus],
       ["Upload Category", doc.documentCategory],
       ["Total Duration", seconds(doc.totalProcessingTimeSeconds)],
       ["Extraction Duration", seconds(doc.bdaProcessingTimeSeconds)],
@@ -87,6 +88,12 @@ export function renderDocumentDetailSections(
         doc.extractionMethod
           ? (EXTRACTION_METHOD_LABELS[doc.extractionMethod] ??
             doc.extractionMethod)
+          : null,
+      ],
+      [
+        "API Response",
+        doc.responseCode
+          ? `${doc.responseCode} - ${RESPONSE_CODE_LABELS[doc.responseCode] ?? doc.responseCode}`
           : null,
       ],
       ["Retries", doc.retryCount],
