@@ -17,6 +17,7 @@ export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {
   root.innerHTML = `
 <select class="drp-preset">
   <option value=""></option>
+  <option value="0">Today</option>
   <option value="1">Yesterday</option>
   <option value="7">Last 7 days</option>
   <option value="30">Last 30 days</option>
@@ -62,6 +63,9 @@ export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {
     }
     const end = new Date();
     const start = new Date();
+    if (val === "0") {
+      return { dateFrom: fmt(new Date()), dateTo: fmt(new Date()) };
+    }
     if (val === "1") {
       start.setDate(start.getDate() - 1);
       end.setDate(end.getDate() - 1);

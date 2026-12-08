@@ -75,7 +75,9 @@ const TYPE_COLORS = {
  * @returns {boolean}
  */
 function isLeafField(val) {
-  if (val == null || typeof val !== "object" || Array.isArray(val)) return true;
+  if (val == null || typeof val !== "object" || Array.isArray(val)) {
+    return true;
+  }
   return "value" in val || "confidence" in val || "geometry" in val;
 }
 
@@ -137,18 +139,24 @@ export function extractGeometry(fields) {
 export function renderBboxOverlay(container, fieldGeometry) {
   clearBboxOverlay(container);
   const none = { observer: null, rerender: () => {} };
-  if (!fieldGeometry) return none;
+  if (!fieldGeometry) {
+    return none;
+  }
 
   const pageEls = container.querySelectorAll(".pdf-page");
   const isPdf = pageEls.length > 0;
   const img = !isPdf && container.querySelector("img");
-  if (!isPdf && !img) return none;
+  if (!isPdf && !img) {
+    return none;
+  }
 
   const renderPdfOverlays = () => {
     const rot = container.querySelector(".pdf-scroll")?._rotation || 0;
     container.querySelectorAll(".pdf-page").forEach((pageEl) => {
       const canvas = pageEl.querySelector("canvas");
-      if (!canvas) return;
+      if (!canvas) {
+        return;
+      }
       const pageNum = Number(pageEl.dataset.page);
       const boxes = [];
       for (const [
@@ -159,8 +167,9 @@ export function renderBboxOverlay(container, fieldGeometry) {
           if (
             !entry.boundingBox ||
             (entry.page != null && entry.page !== pageNum)
-          )
+          ) {
             continue;
+          }
           boxes.push({
             ...(BBOX_ROTATE[rot] ?? ((b) => b))(entry.boundingBox),
             fieldName,
@@ -169,7 +178,9 @@ export function renderBboxOverlay(container, fieldGeometry) {
           });
         }
       }
-      if (!boxes.length) return;
+      if (!boxes.length) {
+        return;
+      }
       const wrap = _buildOverlayWrap(
         mergeOverlappingBoxes(boxes),
         canvas.offsetWidth,
@@ -212,8 +223,11 @@ export function renderBboxOverlay(container, fieldGeometry) {
 
   const doRender = () => {
     clearBboxOverlay(container);
-    if (isPdf) renderPdfOverlays();
-    else renderImageOverlay();
+    if (isPdf) {
+      renderPdfOverlays();
+    } else {
+      renderImageOverlay();
+    }
   };
 
   doRender();
@@ -318,7 +332,9 @@ export function renderExtractedData(
   data,
   { revealed = false, maskable = true } = {},
 ) {
-  if (typeof data !== "object" || data === null) return "";
+  if (typeof data !== "object" || data === null) {
+    return "";
+  }
   const show = revealed || !maskable;
   const rows = Object.entries(flattenFields(data))
     .map(([key, val]) => {
@@ -345,16 +361,25 @@ export function renderExtractedData(
       const aHasGeo = a.page !== Infinity;
       const bHasGeo = b.page !== Infinity;
       if (aHasGeo && bHasGeo) {
-        if (a.page !== b.page) return a.page - b.page;
-        if (Math.abs(a.top - b.top) < READING_ORDER_ROW_TOLERANCE)
+        if (a.page !== b.page) {
+          return a.page - b.page;
+        }
+        if (Math.abs(a.top - b.top) < READING_ORDER_ROW_TOLERANCE) {
           return a.left - b.left;
+        }
         return a.top - b.top;
       }
-      if (aHasGeo !== bHasGeo) return aHasGeo ? -1 : 1;
+      if (aHasGeo !== bHasGeo) {
+        return aHasGeo ? -1 : 1;
+      }
       // neither has geometry: confidence-ascending (lowest first), nulls last
       if (a.conf !== b.conf) {
-        if (a.conf === null) return 1;
-        if (b.conf === null) return -1;
+        if (a.conf === null) {
+          return 1;
+        }
+        if (b.conf === null) {
+          return -1;
+        }
         return a.conf - b.conf;
       }
       return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
@@ -374,7 +399,9 @@ export function renderExtractedData(
       return `<tr data-field="${esc(key)}"><td class="detail-label">${esc(label)}</td><td class="extracted-value" data-value="${esc(display)}">${valueContent}</td>${confCell}</tr>`;
     })
     .join("");
-  if (!rows) return "";
+  if (!rows) {
+    return "";
+  }
   const head = maskable
     ? `<thead><tr><th>Extracted Data</th><th colspan="2" class="extracted-data-toggle-cell"><label class="inline-checkbox"><input type="checkbox" class="extracted-data-toggle"${revealed ? " checked" : ""}> Show values</label></th></tr><tr><th>Field</th><th>Value</th><th>Confidence</th></tr></thead>`
     : `<thead><tr><th>Field</th><th>Value</th><th>Confidence</th></tr></thead>`;
@@ -476,7 +503,9 @@ function _createZoomControls(
   container.addEventListener(
     "wheel",
     (e) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        return;
+      }
       e.preventDefault();
       setZoom(e.deltaY < 0 ? scale * STEP : scale / STEP);
     },
@@ -489,8 +518,12 @@ function _createZoomControls(
     startLeft = 0,
     startTop = 0;
   container.addEventListener("pointerdown", (e) => {
-    if (scale <= 1 || e.button !== 0) return;
-    if (e.target.closest(".preview-zoom-controls")) return;
+    if (scale <= 1 || e.button !== 0) {
+      return;
+    }
+    if (e.target.closest(".preview-zoom-controls")) {
+      return;
+    }
     dragging = true;
     startX = e.clientX;
     startY = e.clientY;
@@ -501,12 +534,16 @@ function _createZoomControls(
     e.preventDefault();
   });
   container.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
+    if (!dragging) {
+      return;
+    }
     container.scrollLeft = startLeft - (e.clientX - startX);
     container.scrollTop = startTop - (e.clientY - startY);
   });
   const endDrag = (e) => {
-    if (!dragging) return;
+    if (!dragging) {
+      return;
+    }
     dragging = false;
     container.classList.remove("preview-dragging");
     try {
@@ -546,8 +583,9 @@ function addImageZoom(container, img, { onRotate } = {}) {
       img.style.flexShrink = "0";
       img.style.width = imgWidth + "px";
       img.style.height = imgHeight + "px";
-      if (isSideways)
+      if (isSideways) {
         img.style.margin = `${(imgWidth - imgHeight) / 2}px ${(imgHeight - imgWidth) / 2}px`;
+      }
     }
     img.style.transform = rotation ? `rotate(${rotation}deg)` : "";
     container._previewRotation = rotation;
@@ -573,11 +611,13 @@ function addImageZoom(container, img, { onRotate } = {}) {
     },
   });
 
-  if (img.complete && img.naturalWidth) applyLayout(currentScale);
-  else
+  if (img.complete && img.naturalWidth) {
+    applyLayout(currentScale);
+  } else {
     img.addEventListener("load", () => applyLayout(currentScale), {
       once: true,
     });
+  }
 }
 
 export async function renderPdfPreview(
@@ -586,7 +626,7 @@ export async function renderPdfPreview(
   { pdfjsLib, onRender } = {},
 ) {
   if (!pdfjsLib) {
-    container.innerHTML = `<object data="${esc(url)}" type="application/pdf" class="document-preview-frame"><p class="empty-state">Preview unavailable</p></object>`;
+    container.innerHTML = `<object data="${esc(url)}" type="application/pdf" class="document-preview-frame"><p class="empty-state">Preview unavailable</p></object>`; // eslint-disable-line no-unsanitized/property -- url escaped with esc()
     return;
   }
   if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
@@ -608,8 +648,9 @@ export async function renderPdfPreview(
   try {
     pdf = await pdfjsLib.getDocument(url).promise;
   } catch (e) {
-    if (previewToken === container._previewToken)
-      container.innerHTML = `<p class="empty-state">Preview unavailable: ${esc(String(e?.message || e))}</p>`;
+    if (previewToken === container._previewToken) {
+      container.innerHTML = `<p class="empty-state">Preview unavailable: ${esc(String(e?.message || e))}</p>`; // eslint-disable-line no-unsanitized/property -- e.message escaped with esc()
+    }
     return;
   }
 
@@ -648,11 +689,15 @@ export async function renderPdfPreview(
     scroll._rotation = rotation;
     scroll.replaceChildren();
     for (let i = 1; i <= pdf.numPages; i++) {
-      if (stale()) return;
+      if (stale()) {
+        return;
+      }
 
       try {
         const page = await pdf.getPage(i);
-        if (stale()) return;
+        if (stale()) {
+          return;
+        }
         const baseViewport = page.getViewport({ scale: 1, rotation });
         const cssScale = (fitWidth(container) || 800) / baseViewport.width;
         const viewport = page.getViewport({ scale: cssScale * dpr, rotation });
@@ -677,12 +722,16 @@ export async function renderPdfPreview(
 
         await page.render({ canvasContext: canvas.getContext("2d"), viewport })
           .promise;
-        if (stale()) return;
+        if (stale()) {
+          return;
+        }
       } catch (e) {
         // pdf.js rejects in-flight getPage/render promises when the document is
         // destroyed by a superseding load. Swallow the error if we're stale;
         // otherwise re-throw so real errors surface.
-        if (stale()) return;
+        if (stale()) {
+          return;
+        }
         throw e;
       }
     }
@@ -724,10 +773,14 @@ export async function renderPdfPreview(
       resizeObserver.disconnect();
       return;
     }
-    if (Math.abs(fitWidth(container) - lastRenderedWidth) <= 1) return;
+    if (Math.abs(fitWidth(container) - lastRenderedWidth) <= 1) {
+      return;
+    }
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(async () => {
-      if (previewToken !== container._previewToken) return;
+      if (previewToken !== container._previewToken) {
+        return;
+      }
       lastRenderedWidth = fitWidth(container);
       await renderAllPages();
       applyScale(getScale());
@@ -784,8 +837,11 @@ export function renderPreview(
       img.naturalWidth > img.naturalHeight,
     );
   };
-  if (img.complete && img.naturalWidth) markOrientation();
-  else img.addEventListener("load", markOrientation, { once: true });
+  if (img.complete && img.naturalWidth) {
+    markOrientation();
+  } else {
+    img.addEventListener("load", markOrientation, { once: true });
+  }
 }
 
 /**
@@ -816,22 +872,27 @@ export function linkFieldHighlighting(tableContainer, previewContainer) {
   // Row hover -> highlight the field's box(es) and scroll the first into view.
   tableContainer.addEventListener("mouseover", (e) => {
     const row = e.target.closest("tr[data-field]");
-    if (!row || row.dataset.field === activeField) return;
+    if (!row || row.dataset.field === activeField) {
+      return;
+    }
     activeField = row.dataset.field;
     clearBoxes();
     let first = null;
     previewContainer.querySelectorAll(".bbox-overlay rect").forEach((rect) => {
       if ((rect.dataset.fields || "").split("\n").includes(activeField)) {
         rect.classList.add("bbox-highlight");
-        if (!first) first = rect;
+        if (!first) {
+          first = rect;
+        }
       }
     });
-    if (first)
+    if (first) {
       first.scrollIntoView({
         block: "nearest",
         inline: "nearest",
         behavior: "smooth",
       });
+    }
   });
   tableContainer.addEventListener("mouseleave", () => {
     clearBoxes();
@@ -842,9 +903,13 @@ export function linkFieldHighlighting(tableContainer, previewContainer) {
   // view. Closes the loop so preview and table read as one linked surface.
   previewContainer.addEventListener("mouseover", (e) => {
     const rect = e.target.closest(".bbox-overlay rect");
-    if (!rect) return;
+    if (!rect) {
+      return;
+    }
     const key = rect.dataset.fields || "";
-    if (key === activeBoxKey) return;
+    if (key === activeBoxKey) {
+      return;
+    }
     activeBoxKey = key;
     clearRows();
     const fields = key.split("\n");
@@ -852,15 +917,18 @@ export function linkFieldHighlighting(tableContainer, previewContainer) {
     tableContainer.querySelectorAll("tr[data-field]").forEach((row) => {
       if (fields.includes(row.dataset.field)) {
         row.classList.add("row-highlight");
-        if (!first) first = row;
+        if (!first) {
+          first = row;
+        }
       }
     });
-    if (first)
+    if (first) {
       first.scrollIntoView({
         block: "nearest",
         inline: "nearest",
         behavior: "smooth",
       });
+    }
   });
   previewContainer.addEventListener("mouseleave", () => {
     clearRows();

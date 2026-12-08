@@ -124,8 +124,8 @@ function renderRow(user) {
   const role = user.role ?? groups[0] ?? "pending";
   const statusEl =
     groups.length > 0
-      ? h("span", { className: "badge badge-success" }, "Active")
-      : h("span", { className: "badge badge-neutral" }, "Pending");
+      ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
+      : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Pending");
   const presented = isPresentationMode();
   const roleBtn = !presented ? iconBtn("edit", "Assign Role") : null;
   const deleteBtn = !presented ? iconBtn("discard", "Delete", "btn-icon-danger") : null;

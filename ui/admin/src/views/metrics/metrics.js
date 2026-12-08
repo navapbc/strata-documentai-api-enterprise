@@ -13,6 +13,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
+import * as Helpers from "../../utils/helpers.js";
 import * as MetricsService from "../../services/metrics.js";
 import * as TenantContext from "../../utils/tenant-context.js";
 import * as Toast from "../../utils/toast.js";
@@ -45,6 +46,8 @@ Chart.register(
   Filler,
 );
 
+const METRICS_STORAGE_KEY_INTERVAL = "docai_metrics_refresh_interval";
+
 const tmpl = tpl(html);
 const _bodyFont = getComputedStyle(document.body).fontFamily;
 
@@ -55,6 +58,14 @@ let _emptyEl;
 let _tenantUnsub = null;
 let _loadId = 0;
 let _activeTab = "volume";
+let _refreshTimer = null;
+
+function _startAutoRefresh(intervalMs) {
+  clearInterval(_refreshTimer);
+  if (intervalMs > 0) {
+    _refreshTimer = setInterval(() => load(), intervalMs);
+  }
+}
 
 export function mount(root) {
   _root = root;
@@ -99,10 +110,25 @@ export function mount(root) {
   _tenantUnsub = TenantContext.onChange(() => load());
   TenantContext.mountSelect(root.querySelector("#tenant-select"));
 
+  Helpers.setViewActions();
+
+  const intervalSelect = root.querySelector("#metrics-refresh-interval");
+  const savedInterval = sessionStorage.getItem(METRICS_STORAGE_KEY_INTERVAL);
+  if (savedInterval) {
+    intervalSelect.value = savedInterval;
+    _startAutoRefresh(Number(savedInterval));
+  }
+  intervalSelect.addEventListener("change", (e) => {
+    sessionStorage.setItem(METRICS_STORAGE_KEY_INTERVAL, e.target.value);
+    _startAutoRefresh(Number(e.target.value));
+  });
+
   load();
 }
 
 export function unmount(_root) {
+  clearInterval(_refreshTimer);
+  _refreshTimer = null;
   if (_tenantUnsub) {
     _tenantUnsub();
     _tenantUnsub = null;

@@ -37,9 +37,8 @@ describe("document-search view", () => {
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/helpers.js", () => ({
-      esc: (s) => s,
-      formatDate: (d) => d || "-",
+    vi.doMock("../../src/utils/helpers.js", async (importOriginal) => ({
+      ...(await importOriginal()),
       setViewActions: vi.fn(),
     }));
     vi.doMock("../../../shared/utils/session.js", () => ({

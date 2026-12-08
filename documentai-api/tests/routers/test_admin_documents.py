@@ -32,6 +32,7 @@ def seeded_docs(ddb_doc_metadata_table):
             DocumentMetadata.BDA_MATCHED_BLUEPRINT_NAME: "invoice",
             DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
             DocumentMetadata.PROCESSED_DATE: "2026-01-01T00:01:00Z",
+            DocumentMetadata.RESPONSE_CODE: "000",
         }
     )
     ddb_doc_metadata_table.put_item(
@@ -701,3 +702,64 @@ def test_get_document_bounding_box_implies_extracted_data(
     # extract_field_values(record, include_extracted_data=True, include_bounding_box=True)
     assert args[0][1] is True  # include_extracted_data
     assert args[0][2] is True  # include_bounding_box
+
+
+##############################################################################
+# response_code field
+##############################################################################
+
+
+def test_list_includes_response_code(api_client, seeded_docs):
+    """test-job-id-1 has RESPONSE_CODE: 000; it should appear in the list response."""
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(DOCUMENTS_URL, params={"tenant_id": TENANT_ADMIN_ID})
+    assert response.status_code == 200
+    docs = {d["jobId"]: d for d in response.json()["documents"]}
+    assert docs["test-job-id-1"]["responseCode"] == "000"
+    assert docs["test-job-id-2"]["responseCode"] is None
+
+
+@pytest.mark.parametrize(
+    ("job_id", "expected"),
+    [
+        ("test-job-id-1", "000"),
+        ("test-job-id-2", None),
+    ],
+)
+def test_detail_response_code(api_client, seeded_docs, job_id, expected):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/{job_id}")
+    assert response.status_code == 200
+    assert response.json()["responseCode"] == expected
+
+
+##############################################################################
+# v1ApiResponseJson fallback when S3 output is absent
+##############################################################################
+
+
+@pytest.mark.parametrize(
+    ("extract_return", "present_field", "absent_field"),
+    [
+        ({}, "employeeName", None),
+        ({"fresh": {"value": "new", "confidence": 0.99}}, "fresh", "employeeName"),
+    ],
+)
+def test_detail_v1_json_fallback(
+    api_client, seeded_docs, mocker, extract_return, present_field, absent_field
+):
+    """Falls back to v1ApiResponseJson when extract returns {}; prefers extracted data otherwise."""
+    mocker.patch(
+        "documentai_api.routers.admin_documents.extract_field_values",
+        return_value=extract_return,
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(
+        f"{DOCUMENTS_URL}/test-job-id-2",
+        params={"include_extracted_data": True},
+    )
+    assert response.status_code == 200
+    fields = response.json()["fields"]
+    assert present_field in fields
+    if absent_field:
+        assert absent_field not in fields

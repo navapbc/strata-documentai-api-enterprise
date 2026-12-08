@@ -16,6 +16,8 @@ class DocumentListItem(BaseApiResponse):
     created_at: str
     processed_date: str
     masked_tenant_id: str | None = None
+    response_code: str | None = None
+    matched_document_class: str | None = None
 
 
 class DocumentListResponse(BaseApiResponse):
@@ -38,6 +40,7 @@ class DocumentDetail(BaseApiResponse):
     created_at: str
     processed_date: str
     error_message: str | None = None
+    response_code: str | None = None
     content_type: str
     file_size_bytes: int | None = None
     pages_detected: int | None = None

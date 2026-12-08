@@ -105,6 +105,8 @@ async def search_documents(
                 matched_blueprint=r.get(DocumentMetadata.BDA_MATCHED_BLUEPRINT_NAME, ""),
                 created_at=r.get(DocumentMetadata.CREATED_AT, ""),
                 processed_date=r.get(DocumentMetadata.PROCESSED_DATE, ""),
+                response_code=r.get(DocumentMetadata.RESPONSE_CODE),
+                matched_document_class=r.get(DocumentMetadata.BDA_MATCHED_DOCUMENT_CLASS),
             )
             for r in records
         ]

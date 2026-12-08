@@ -179,7 +179,9 @@ export async function exchangeCodeForTokens(
     redirect_uri: redirectUri,
     code,
   });
-  if (codeVerifier) body.set("code_verifier", codeVerifier);
+  if (codeVerifier) {
+    body.set("code_verifier", codeVerifier);
+  }
 
   const response = await fetch(
     `https://${domain}.auth.${COGNITO_REGION}.amazoncognito.com/oauth2/token`,

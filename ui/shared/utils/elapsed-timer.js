@@ -12,7 +12,9 @@ export function createElapsedTimer(onTick) {
   let intervalId = null;
 
   function tick() {
-    if (startTime === null) return;
+    if (startTime === null) {
+      return;
+    }
     onTick(Math.floor((Date.now() - startTime) / 1000));
   }
 

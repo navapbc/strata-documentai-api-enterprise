@@ -159,8 +159,8 @@ function applyFilters() {
 
 function renderRow(cat) {
   const statusEl = cat.isActive
-    ? h("span", { className: "badge badge-success" }, "Active")
-    : h("span", { className: "badge badge-neutral" }, "Inactive");
+    ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
+    : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Inactive");
   const presented = isPresentationMode();
   const editBtn = !presented ? iconBtn("edit", "Edit") : null;
   const actionsWrapper = h("div", { className: "row-actions" }, ...(editBtn ? [editBtn] : []));
@@ -181,8 +181,8 @@ function renderRow(cat) {
       "td",
       null,
       cat.isAutoRegistered
-        ? h("span", { className: "badge badge-info" }, "System")
-        : h("span", { className: "badge badge-warning" }, "Manual"),
+        ? h("span", { className: `badge ${Helpers.BADGE.INFO}` }, "System")
+        : h("span", { className: `badge ${Helpers.BADGE.WARNING}` }, "Manual"),
     ),
     h("td", null, statusEl),
     h("td", null, actionsWrapper),

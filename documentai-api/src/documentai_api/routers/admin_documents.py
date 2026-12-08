@@ -57,6 +57,8 @@ def _record_to_item(record: dict[str, Any], is_presentation_mode: bool = False) 
         created_at=record.get(DocumentMetadata.CREATED_AT, ""),
         processed_date=record.get(DocumentMetadata.PROCESSED_DATE, ""),
         masked_tenant_id=mask_tenant(tenant_id).id if is_presentation_mode and tenant_id else None,
+        response_code=record.get(DocumentMetadata.RESPONSE_CODE),
+        matched_document_class=record.get(DocumentMetadata.BDA_MATCHED_DOCUMENT_CLASS),
     )
 
 
@@ -67,8 +69,9 @@ def _record_to_detail(
     is_presentation_mode: bool = False,
 ) -> DocumentDetail:
     """Convert a DDB record to a full detail response."""
-    fields = (
-        nest_fields(
+    fields = None
+    if include_extracted_data:
+        extracted = nest_fields(
             extract_field_values(
                 record,
                 True,
@@ -76,9 +79,10 @@ def _record_to_detail(
                 document_type=record.get(DocumentMetadata.BDA_MATCHED_DOCUMENT_CLASS),
             )
         )
-        if include_extracted_data
-        else _parse_extracted_data(record)
-    )
+        # Fall back to v1ApiResponseJson if S3 output is gone (e.g. purged)
+        fields = extracted or _parse_extracted_data(record)
+    else:
+        fields = _parse_extracted_data(record)
     tenant_id = record.get(DocumentMetadata.TENANT_ID, "")
     return DocumentDetail(
         job_id=record.get(DocumentMetadata.JOB_ID, ""),
@@ -94,6 +98,7 @@ def _record_to_detail(
         created_at=record.get(DocumentMetadata.CREATED_AT, ""),
         processed_date=record.get(DocumentMetadata.PROCESSED_DATE, ""),
         error_message=record.get(DocumentMetadata.ERROR_MESSAGE),
+        response_code=record.get(DocumentMetadata.RESPONSE_CODE),
         content_type=record.get(DocumentMetadata.CONTENT_TYPE, ""),
         file_size_bytes=record.get(DocumentMetadata.FILE_SIZE_BYTES),
         pages_detected=record.get(DocumentMetadata.PAGES_DETECTED),
