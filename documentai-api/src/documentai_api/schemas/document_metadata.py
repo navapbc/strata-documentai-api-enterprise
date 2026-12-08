@@ -33,6 +33,9 @@ class DocumentMetadata:
     UPDATED_AT = "updatedAt"
     # when the input object was written (what the processor reads)
     S3_INPUT_WRITTEN_AT = "s3InputWrittenAt"
+    # when input/output files were purged by S3 lifecycle rules
+    S3_INPUT_PURGED_AT = "s3InputPurgedAt"
+    S3_OUTPUT_PURGED_AT = "s3OutputPurgedAt"
     # when the original upload landed in preprocessing; the start of total processing time
     S3_PREPROCESSING_WRITTEN_AT = "s3PreprocessingWrittenAt"
     TIME_TO_LIVE = "ttl"

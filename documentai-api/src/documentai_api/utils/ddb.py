@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from botocore.exceptions import ClientError
 from pydantic import BaseModel
 
 from documentai_api.config.env import get_env_config
@@ -38,8 +39,10 @@ logger = get_logger(__name__)
 def assert_uploaded_file_exists(record: dict[str, Any], input_location: str) -> None:
     """Check that the original uploaded file exists in S3, raising HTTPException if not.
 
-    Raises 404 with a lifecycle-aware message if the record's createdAt indicates
-    the file is old enough to have been purged by the bucket's lifecycle policy.
+    Short-circuits on s3InputPurgedAt: if the purged-file-processor has already
+    stamped the record, the file is definitively gone and no S3 call is needed.
+    Otherwise falls back to a HeadObject + lifecycle config lookup to craft a
+    lifecycle-aware message for the window between expiry and the Lambda running.
 
     The key is rebuilt from the record (rather than passed in) so the check always
     targets the file this record describes; callers build the same key for the presign.
@@ -49,6 +52,13 @@ def assert_uploaded_file_exists(record: dict[str, Any], input_location: str) -> 
     file_name = record.get(DocumentMetadata.FILE_NAME, "")
     tenant_id = record.get(DocumentMetadata.TENANT_ID, "")
     bucket, key = s3_utils.get_bucket_and_key(input_location, tenant_id, file_name)
+
+    purged_at = record.get(DocumentMetadata.S3_INPUT_PURGED_AT)
+    if purged_at:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Preview file no longer exists - purged on {purged_at}",
+        )
 
     if s3_utils.object_exists(bucket, key):
         return
@@ -569,6 +579,30 @@ def _apply_ddb_fields(
         ddb_param = str(extra["ddb_param"])
         expr_fields.append(f"{ddb_attr} = {ddb_param}")
         expr_values[ddb_param] = value
+
+
+def stamp_s3_purged_at(file_name: str, field: str, purged_at: str) -> bool:
+    """Write s3InputPurgedAt or s3OutputPurgedAt on an existing record.
+
+    Uses if_not_exists so the first purge time sticks when multiple output
+    objects expire and each fires its own event.
+
+    Returns True if the record existed and was updated, False if it was already
+    gone (ConditionalCheckFailedException), in which case the caller should log
+    and move on rather than retrying.
+    """
+    try:
+        _execute_ddb_update(
+            file_name,
+            f"SET {field} = if_not_exists({field}, :purgedAt)",
+            {":purgedAt": purged_at},
+            condition_expression=f"attribute_exists({DocumentMetadata.FILE_NAME})",
+        )
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
 
 
 def mark_document_deleted(object_key: str, deletion_type: DeletionType) -> None:

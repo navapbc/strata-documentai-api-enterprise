@@ -142,6 +142,12 @@ variable "presigned_processor_dlq_name" {
   default     = null
 }
 
+variable "purged_file_processor_dlq_name" {
+  type        = string
+  description = "Name of the purged-file-processor dead-letter queue to monitor. Null disables its metrics."
+  default     = null
+}
+
 # --- Alarm thresholds ---
 
 variable "queue_max_age_seconds" {

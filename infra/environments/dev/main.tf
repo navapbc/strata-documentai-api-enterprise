@@ -845,6 +845,9 @@ locals {
       pipeline = aws_iam_policy.metrics_producer.arn
       textract = aws_iam_policy.textract_detect_text.arn
     }
+    "purged-file-processor" = {
+      ddb = aws_iam_policy.ddb_purged_file_processor.arn
+    }
   }
 }
 
@@ -926,6 +929,12 @@ module "monitoring" {
       scheduled                 = true
       invocation_window_seconds = 7200
     }
+    "Purged File Processor" = {
+      function_name   = module.workers["purged-file-processor"].function_name
+      timeout_seconds = local.worker_timeout_seconds
+      pipeline        = false
+      scheduled       = false
+    }
   }
 
   # API Lambda
@@ -933,12 +942,13 @@ module "monitoring" {
   api_lambda_timeout_seconds = 30
 
   # Queues
-  metrics_queue_name           = module.metrics_queue.queue_name
-  metrics_queue_dlq_name       = module.metrics_queue.dlq_name
-  document_processor_dlq_name  = module.workers["document-processor"].dlq_name
-  bda_output_dlq_name          = module.workers["bda-result-processor"].dlq_name
-  ocr_mapping_queue_dlq_name   = module.workers["ocr-mapping-processor"].dlq_name
-  presigned_processor_dlq_name = module.workers["presigned-processor"].dlq_name
+  metrics_queue_name             = module.metrics_queue.queue_name
+  metrics_queue_dlq_name         = module.metrics_queue.dlq_name
+  document_processor_dlq_name    = module.workers["document-processor"].dlq_name
+  bda_output_dlq_name            = module.workers["bda-result-processor"].dlq_name
+  ocr_mapping_queue_dlq_name     = module.workers["ocr-mapping-processor"].dlq_name
+  presigned_processor_dlq_name   = module.workers["presigned-processor"].dlq_name
+  purged_file_processor_dlq_name = module.workers["purged-file-processor"].dlq_name
 }
 
 # --- IAM Policies (see policies.tf) ---
@@ -1000,6 +1010,11 @@ locals {
       description = "Converts presigned uploads (HEIC, WebP, etc.) and moves them to input for processing"
       memory_size = 1024
     }
+    "purged-file-processor" = {
+      command     = ["documentai_api.jobs.purged_file_processor.handler.handler"]
+      description = "Stamps s3InputPurgedAt or s3OutputPurgedAt on the DDB record when S3 lifecycle expires a file"
+      memory_size = 512
+    }
   }
 }
 
@@ -1030,6 +1045,13 @@ module "workers" {
     "metrics-processor"     = { queue_arn = module.metrics_queue.queue_arn, batch_size = 10, max_batching_window_seconds = 300 }
     "ocr-mapping-processor" = { queue_arn = module.ocr_mapping_queue.queue_arn, batch_size = 1, max_batching_window_seconds = 0 }
   }, each.key, null)
+
+  s3_lifecycle_triggers = lookup({
+    "purged-file-processor" = [
+      { name = "input", source_bucket = module.input_bucket.bucket_name, path_prefix = "${local.input_prefix}/" },
+      { name = "output", source_bucket = module.output_bucket.bucket_name, path_prefix = "${local.output_prefix}/" },
+    ]
+  }, each.key, [])
 
   schedules = lookup({
     "metrics-aggregator" = [

@@ -9,6 +9,7 @@ from documentai_api.generated.env_var_names_generated import EnvVarNames
 from documentai_api.jobs.bda_result_processor.handler import handler as bda_result_handler
 from documentai_api.jobs.document_processor import handler as handler_mod
 from documentai_api.jobs.document_processor.handler import handler as document_processor_handler
+from documentai_api.jobs.purged_file_processor.handler import handler as purged_file_handler
 from documentai_api.schemas.document_metadata import DocumentMetadata
 
 EVENTBRIDGE_S3_EVENT = {
@@ -29,6 +30,14 @@ BDA_EVENT = {
 }
 BDA_DDB_FILE_NAME = "input/test-tenant-id/doc.pdf"
 
+PURGED_EVENT = {
+    "time": "2024-01-15T12:00:00Z",
+    "detail": {
+        "bucket": {"name": "test-bucket"},
+        "object": {"key": "input/test-tenant-id/doc.pdf"},
+    },
+}
+
 
 @pytest.fixture(autouse=True)
 def mock_env(monkeypatch):
@@ -47,6 +56,18 @@ def mock_env(monkeypatch):
 ##############################################################################
 # Unit tests - verify handler wiring
 ##############################################################################
+
+
+def test_purged_file_processor_handler_passes_event_fields_to_main():
+    with patch("documentai_api.jobs.purged_file_processor.handler.main") as mock_main:
+        result = purged_file_handler(PURGED_EVENT, None)
+
+    mock_main.assert_called_once_with(
+        object_key="input/test-tenant-id/doc.pdf",
+        bucket_name="test-bucket",
+        event_time="2024-01-15T12:00:00Z",
+    )
+    assert result == {"statusCode": 200}
 
 
 def test_document_processor_marks_failed_on_error():
