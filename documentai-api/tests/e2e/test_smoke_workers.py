@@ -17,12 +17,18 @@ job without IAM or runtime errors. Requires LAMBDA_FUNCTION_PREFIX in .env.e2e
                           (metrics + analytics-results buckets), Athena,
                           cloudwatch:PutMetricData, ssm:GetParameter.
 
+  - purged-file-processor -> seeds a document_metadata row, invokes with a fake
+                             EventBridge lifecycle event, asserts s3InputPurgedAt
+                             is stamped. Also confirms a missing-record event
+                             creates no stub row. Validates ddb:UpdateItem + CMK.
+
 Run with: make test-smoke (serial) or make test-e2e (parallel, includes smoke).
 """
 
 import secrets
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import boto3
 import pytest
@@ -40,6 +46,9 @@ from tests.helpers.fixtures.paths import SMALL_HEIC
 _WORKER_DOCUMENT_REAPER = "document-reaper"
 _WORKER_METRICS_AGGREGATOR = "metrics-aggregator"
 _WORKER_USAGE_REPORT = "usage-report"
+_WORKER_PURGED_FILE_PROCESSOR = "purged-file-processor"
+_PRESIGNED_HEIC_POLL_TIMEOUT = 120
+_PRESIGNED_HEIC_POLL_INTERVAL = 5
 
 
 def test_worker_document_reaper(lambda_client, reset_env):
@@ -116,8 +125,54 @@ def test_worker_usage_report(lambda_client):
     lambda_client(_WORKER_USAGE_REPORT, {"month": "current"})
 
 
-_PRESIGNED_HEIC_POLL_TIMEOUT = 120
-_PRESIGNED_HEIC_POLL_INTERVAL = 5
+def test_worker_purged_file_processor(lambda_client, reset_env):
+    """Seed a document_metadata row, invoke with a fake lifecycle event, assert s3InputPurgedAt is stamped.
+
+    Also confirms that an event for a key with no matching record creates no stub row.
+    Validates ddb:UpdateItem and CMK access for the purged-file-processor policy.
+    """
+    ddb = boto3.resource("dynamodb")
+    metadata_table = ddb.Table(reset_env[EnvVarNames.DOCUMENTAI_DOCUMENT_METADATA_TABLE_NAME])
+
+    token = secrets.token_hex(4)
+    file_name = f"smoke-purge-{token}"
+    missing_key = f"smoke-purge-missing-{token}"
+    input_location = reset_env[EnvVarNames.DOCUMENTAI_INPUT_LOCATION]
+    input_bucket = input_location.removeprefix("s3://").split("/")[0]
+    event_time = "2024-06-01T00:00:00Z"
+
+    metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: file_name,
+            DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
+        }
+    )
+
+    def _make_event(key: str) -> dict[str, Any]:
+        return {
+            "time": event_time,
+            "detail": {
+                "bucket": {"name": input_bucket},
+                "object": {"key": f"input/{key}"},
+                "reason": "Lifecycle Expiration",
+            },
+        }
+
+    try:
+        lambda_client(_WORKER_PURGED_FILE_PROCESSOR, _make_event(file_name))
+
+        doc = metadata_table.get_item(Key={DocumentMetadata.FILE_NAME: file_name}).get("Item", {})
+        assert doc.get(DocumentMetadata.S3_INPUT_PURGED_AT) == event_time, (
+            f"s3InputPurgedAt not stamped: {doc}"
+        )
+
+        lambda_client(_WORKER_PURGED_FILE_PROCESSOR, _make_event(missing_key))
+
+        stub = metadata_table.get_item(Key={DocumentMetadata.FILE_NAME: missing_key}).get("Item")
+        assert stub is None, f"stub record created for missing key: {stub}"
+    finally:
+        metadata_table.delete_item(Key={DocumentMetadata.FILE_NAME: file_name})
+        metadata_table.delete_item(Key={DocumentMetadata.FILE_NAME: missing_key})
 
 
 def test_presigned_upload_heic_end_to_end(smoke_client, smoke_test_ids):

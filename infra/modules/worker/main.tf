@@ -103,7 +103,7 @@ resource "aws_lambda_function" "this" {
 # --- DLQ for failed EventBridge invocations ---
 
 resource "aws_sqs_queue" "dlq" {
-  count = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+  count = var.s3_trigger != null || var.sns_trigger != null || length(var.s3_lifecycle_triggers) > 0 ? 1 : 0
   name  = "${var.function_name}-dlq"
 
   message_retention_seconds = 1209600 # 14 days
@@ -158,6 +158,48 @@ resource "aws_lambda_permission" "eventbridge_s3" {
   source_arn    = aws_cloudwatch_event_rule.s3_trigger[0].arn
 }
 
+# --- S3 Lifecycle Expiration → Lambda (one rule per trigger, keyed by its short name) ---
+
+resource "aws_cloudwatch_event_rule" "s3_lifecycle_trigger" {
+  for_each = { for t in var.s3_lifecycle_triggers : t.name => t }
+  name     = "${var.function_name}-lc-${each.key}"
+
+  event_pattern = jsonencode({
+    source      = ["aws.s3"]
+    detail-type = ["Object Deleted"]
+    detail = {
+      bucket = { name = [each.value.source_bucket] }
+      object = { key = [{ prefix = each.value.path_prefix }] }
+      reason = ["Lifecycle Expiration"]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "s3_lifecycle_trigger" {
+  for_each  = { for t in var.s3_lifecycle_triggers : t.name => t }
+  rule      = aws_cloudwatch_event_rule.s3_lifecycle_trigger[each.key].name
+  target_id = "${var.function_name}-lc-${each.key}"
+  arn       = aws_lambda_function.this.arn
+
+  dead_letter_config {
+    arn = aws_sqs_queue.dlq[0].arn
+  }
+
+  retry_policy {
+    maximum_event_age_in_seconds = 3600
+    maximum_retry_attempts       = 3
+  }
+}
+
+resource "aws_lambda_permission" "s3_lifecycle_trigger" {
+  for_each      = { for t in var.s3_lifecycle_triggers : t.name => t }
+  statement_id  = "AllowEventBridgeLifecycle-${each.key}"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.this.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.s3_lifecycle_trigger[each.key].arn
+}
+
 # --- SNS → Lambda subscription ---
 
 resource "aws_lambda_permission" "sns_trigger" {
@@ -185,7 +227,7 @@ resource "aws_sns_topic_subscription" "lambda" {
 # lets them; without this they are dropped silently. Each statement is scoped to its own source.
 
 data "aws_iam_policy_document" "dlq" {
-  count = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+  count = var.s3_trigger != null || var.sns_trigger != null || length(var.s3_lifecycle_triggers) > 0 ? 1 : 0
 
   dynamic "statement" {
     for_each = var.sns_trigger != null ? [1] : []
@@ -228,10 +270,31 @@ data "aws_iam_policy_document" "dlq" {
       }
     }
   }
+
+  dynamic "statement" {
+    for_each = length(var.s3_lifecycle_triggers) > 0 ? [1] : []
+    content {
+      sid       = "AllowEventBridgeLifecycleDeadLetter"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.dlq[0].arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["events.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = [for rule in aws_cloudwatch_event_rule.s3_lifecycle_trigger : rule.arn]
+      }
+    }
+  }
 }
 
 resource "aws_sqs_queue_policy" "dlq" {
-  count     = var.s3_trigger != null || var.sns_trigger != null ? 1 : 0
+  count     = var.s3_trigger != null || var.sns_trigger != null || length(var.s3_lifecycle_triggers) > 0 ? 1 : 0
   queue_url = aws_sqs_queue.dlq[0].id
   policy    = data.aws_iam_policy_document.dlq[0].json
 }

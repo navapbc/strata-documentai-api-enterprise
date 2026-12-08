@@ -448,7 +448,9 @@ async def search_documents(body: DocumentSearchRequest, auth: AuthUser) -> Docum
         try:
             if isinstance(job_status, BaseException):
                 raise job_status
-            assert isinstance(job_status, JobStatus)
+
+            if not isinstance(job_status, JobStatus):
+                raise TypeError(f"job_status is not a valid JobStatus: {type(job_status).__name__}")
 
             if (
                 not job_status.ddb_record

@@ -156,6 +156,28 @@ resource "aws_iam_policy" "ddb_reaper" {
   policy = data.aws_iam_policy_document.ddb_reaper.json
 }
 
+# purged-file-processor: document_metadata UpdateItem only.
+data "aws_iam_policy_document" "ddb_purged_file_processor" {
+  statement {
+    actions   = ["dynamodb:UpdateItem"]
+    resources = [module.document_metadata.table_arn]
+  }
+
+  statement {
+    actions = [
+      "kms:Decrypt",
+      "kms:DescribeKey",
+      "kms:GenerateDataKey",
+    ]
+    resources = [module.document_metadata.kms_key_arn]
+  }
+}
+
+resource "aws_iam_policy" "ddb_purged_file_processor" {
+  name   = "${local.service_name}-ddb-purged-file-processor"
+  policy = data.aws_iam_policy_document.ddb_purged_file_processor.json
+}
+
 # --- S3 ---
 
 # API Lambda: input and output buckets (full access), metrics bucket (read-only).

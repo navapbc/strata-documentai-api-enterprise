@@ -916,6 +916,24 @@ def test_write_extract_method_response_succeeds_on_non_compare_record(ddb_doc_me
 # === assert_uploaded_file_exists ===
 
 
+def test_assert_uploaded_file_exists_short_circuits_on_s3_input_purged_at(mocker):
+    """s3InputPurgedAt on the record raises 404 immediately without an S3 call."""
+    from fastapi import HTTPException
+
+    mock_head = mocker.patch("documentai_api.utils.s3.s3_service.head_object")
+    record = {
+        "fileName": "file.pdf",
+        "tenantId": "tenant-a",
+        DocumentMetadata.S3_INPUT_PURGED_AT: "2024-11-12T00:00:00Z",
+    }
+    with pytest.raises(HTTPException) as exc_info:
+        ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")
+
+    assert exc_info.value.status_code == 404
+    assert "2024-11-12T00:00:00Z" in exc_info.value.detail
+    mock_head.assert_not_called()
+
+
 def test_assert_uploaded_file_exists_passes_when_object_present(mocker, monkeypatch):
     monkeypatch.setenv("DOCUMENTAI_INPUT_LOCATION", "s3://input-bucket/input")
     mocker.patch("documentai_api.utils.s3.s3_service.head_object")

@@ -66,6 +66,26 @@ variable "s3_trigger" {
   default     = null
 }
 
+variable "s3_lifecycle_triggers" {
+  type = list(object({
+    name          = string
+    source_bucket = string
+    path_prefix   = string
+  }))
+  description = "One or more S3 lifecycle expiration triggers (Object Deleted / Lifecycle Expiration) routed through EventBridge. Each entry creates its own rule, named {function_name}-lc-{name}; keep name short (e.g. input, output) since rule names are capped at 64 characters."
+  default     = []
+
+  validation {
+    condition     = alltrue([for t in var.s3_lifecycle_triggers : can(regex("^[a-z0-9-]{1,16}$", t.name))])
+    error_message = "Each s3_lifecycle_triggers name must be 1-16 lowercase letters, digits or hyphens."
+  }
+
+  validation {
+    condition     = length(distinct([for t in var.s3_lifecycle_triggers : t.name])) == length(var.s3_lifecycle_triggers)
+    error_message = "s3_lifecycle_triggers names must be unique."
+  }
+}
+
 variable "sns_trigger" {
   type = object({
     topic_arn = string

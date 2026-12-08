@@ -22,6 +22,8 @@ locals {
     var.bda_output_dlq_name != null ? [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.bda_output_dlq_name, { stat = "Maximum", label = "BDA Result Processor" }]] : [],
     var.ocr_mapping_queue_dlq_name != null ? [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.ocr_mapping_queue_dlq_name, { stat = "Maximum", label = "OCR Mapping Processor" }]] : [],
     var.metrics_queue_dlq_name != null ? [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.metrics_queue_dlq_name, { stat = "Maximum", label = "Metrics Processor" }]] : [],
+    var.presigned_processor_dlq_name != null ? [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.presigned_processor_dlq_name, { stat = "Maximum", label = "Presigned Processor" }]] : [],
+    var.purged_file_processor_dlq_name != null ? [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.purged_file_processor_dlq_name, { stat = "Maximum", label = "Purged File Processor" }]] : [],
   )
   scorecard_error_metrics = [for w in local.all_workers : ["AWS/Lambda", "Errors", "FunctionName", w.fn, { stat = "Sum", label = w.title }]]
   scorecard_queue_metrics = var.metrics_queue_name != null ? [
@@ -222,6 +224,24 @@ locals {
         properties = {
           title   = "Metrics Processor DLQ", region = var.region, view = "timeSeries", period = local.period,
           metrics = [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.metrics_queue_dlq_name, { stat = "Maximum", label = "Messages Visible" }]]
+        }
+      },
+    ] : [],
+    var.presigned_processor_dlq_name != null ? [
+      {
+        type = "metric", width = 8, height = 6,
+        properties = {
+          title   = "Presigned Processor DLQ", region = var.region, view = "timeSeries", period = local.period,
+          metrics = [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.presigned_processor_dlq_name, { stat = "Maximum", label = "Messages Visible" }]]
+        }
+      },
+    ] : [],
+    var.purged_file_processor_dlq_name != null ? [
+      {
+        type = "metric", width = 8, height = 6,
+        properties = {
+          title   = "Purged File Processor DLQ", region = var.region, view = "timeSeries", period = local.period,
+          metrics = [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.purged_file_processor_dlq_name, { stat = "Maximum", label = "Messages Visible" }]]
         }
       },
     ] : [],

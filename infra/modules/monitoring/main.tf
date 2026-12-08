@@ -22,6 +22,7 @@ locals {
     var.ocr_mapping_queue_dlq_name,
     var.metrics_queue_dlq_name,
     var.presigned_processor_dlq_name,
+    var.purged_file_processor_dlq_name,
   ])
 
   alarm_worker_names = var.create_alarms ? local.alarm_workers : {}
