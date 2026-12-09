@@ -70,7 +70,10 @@ def _build_daily_usage_query(database_name: str, table_name: str, yyyymm: str) -
         COUNT(*) AS total_records,
         COUNT(bda_invocation_arn) AS total_bda_invocations,
         COALESCE(SUM(CAST(file_size_bytes AS BIGINT)), 0) AS total_file_size_bytes,
-        COALESCE(SUM(CAST(pages_sent_to_bda AS BIGINT)), 0) AS total_bda_pages
+        COALESCE(SUM(CAST(pages_sent_to_bda AS BIGINT)), 0) AS total_bda_pages,
+        COALESCE(SUM(COALESCE(reduce(map_values(estimated_cost), CAST(0 AS DOUBLE),
+            (s, v) -> s + COALESCE(TRY_CAST(v AS DOUBLE), 0), s -> s), 0)), 0)
+            AS total_estimated_cost
     FROM deduped
     WHERE rn = 1
     GROUP BY CAST(date AS VARCHAR), COALESCE(tenant_id, '__unknown__')
@@ -83,7 +86,8 @@ def _build_daily_model_usage_query(database_name: str, table_name: str, yyyymm: 
 
     tokens_by_model and estimated_cost are map<string,string> columns sharing the key
     {model}#{reason}#{sub_reason}#{in|out}. Keys in any other shape (legacy nested maps,
-    future per-page cost entries) are skipped.
+    BDA/Textract per-page cost entries) are skipped; those count only toward the total
+    in _build_daily_usage_query.
 
     Records written before tokensByModel have no current-format keys; their tokens come
     from the legacy preclassification_* / crop_* columns, with a NULL cost that the
@@ -214,7 +218,8 @@ def _row_to_stats(row: dict[str, Any]) -> dict[str, Any]:
     derived = UsageStats.from_model_usage(stats.by_model)
     stats.total_bedrock_input_tokens = derived.total_bedrock_input_tokens
     stats.total_bedrock_output_tokens = derived.total_bedrock_output_tokens
-    stats.total_estimated_cost = derived.total_estimated_cost
+    # total_estimated_cost stays the whole-map sum from the scalar query (plus priced
+    # legacy cost added in generate_daily_usage), not the sum of by_model
     return stats.to_dict()
 
 
@@ -245,9 +250,11 @@ def generate_daily_usage(yyyymm: str) -> dict[str, list[dict[str, Any]]]:
     model_query = _build_daily_model_usage_query(database_name, table_name, yyyymm)
     model_rows = _execute_query(model_query, database_name, workgroup_name)
     model_usage: dict[tuple[str, str], dict[str, dict[str, float]]] = defaultdict(dict)
+    legacy_cost: dict[tuple[str, str], float] = defaultdict(float)
     for mrow in model_rows:
         cost = mrow["estimated_cost"]
-        if cost == "":  # legacy row: no recorded cost, price it from the token counts
+        is_legacy = cost == ""
+        if is_legacy:  # no recorded cost, price it from the token counts
             cost = (
                 compute_llm_cost(
                     mrow["model_id"],
@@ -261,12 +268,18 @@ def generate_daily_usage(yyyymm: str) -> dict[str, list[dict[str, Any]]]:
             "output_tokens": mrow["output_tokens"],
             "estimated_cost": cost,
         }
+        if is_legacy:
+            legacy_cost[(mrow["date"], mrow["tenant_id"])] += float(cost)
         # one model can appear in several rows (current + legacy): merge, don't overwrite
         merge_model_usage(model_usage[(mrow["date"], mrow["tenant_id"])], {mrow["model_id"]: entry})
 
     by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         row["by_model"] = model_usage.get((row["date"], row["tenant_id"]), {})
+        # scalar query summed the cost maps; legacy records have none, so add their priced cost
+        row["total_estimated_cost"] = float(row.get("total_estimated_cost") or 0) + legacy_cost.get(
+            (row["date"], row["tenant_id"]), 0.0
+        )
         by_date[row["date"]].append({"tenant_id": row["tenant_id"], **_row_to_stats(row)})
 
     return dict(by_date)
