@@ -101,6 +101,16 @@ resource "aws_glue_catalog_table" "raw_metrics" {
       name = "error_message"
       type = "string"
     }
+    # map keys are {model}#{reason}#{sub_reason}#{in|out}; values arrive as strings
+    # because the metrics queue serializes DynamoDB Decimals with default=str
+    columns {
+      name = "tokens_by_model"
+      type = "map<string,string>"
+    }
+    columns {
+      name = "estimated_cost"
+      type = "map<string,string>"
+    }
     columns {
       name = "response_json"
       type = "string"

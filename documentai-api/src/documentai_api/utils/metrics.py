@@ -12,6 +12,7 @@ from documentai_api.constants.metrics import (
     MetricsGranularity,
     TimingMetrics,
 )
+from documentai_api.dtos.usage_stats import UsageStats
 from documentai_api.logging import get_logger
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.response_codes import ResponseCodes
@@ -214,23 +215,28 @@ def build_summary(stats_list: list[dict[str, Any]]) -> dict[str, Any]:
             round(timing_stats[f"{prefix}_sum"] / count, 2) if count > 0 else 0
         )
 
-    usage_stats: dict[str, int] = {
+    usage_stats: dict[str, Any] = {
         "total_file_size_bytes": 0,
         "total_pages": 0,
         "total_bda_pages": 0,
         "total_bedrock_input_tokens": 0,
         "total_bedrock_output_tokens": 0,
+        "total_estimated_cost": 0.0,
+        "by_model": {},
     }
+    token_usage = UsageStats()
     for stats in stats_list:
         if "usage_stats" in stats:
             usage = stats["usage_stats"]
             usage_stats["total_file_size_bytes"] += usage.get("total_file_size_bytes", 0)
             usage_stats["total_pages"] += usage.get("total_pages", 0)
             usage_stats["total_bda_pages"] += usage.get("total_bda_pages", 0)
-            usage_stats["total_bedrock_input_tokens"] += usage.get("total_bedrock_input_tokens", 0)
-            usage_stats["total_bedrock_output_tokens"] += usage.get(
-                "total_bedrock_output_tokens", 0
-            )
+            token_usage = UsageStats.sum([token_usage, UsageStats.from_aggregator(stats)])
+
+    usage_stats["total_bedrock_input_tokens"] = token_usage.total_bedrock_input_tokens
+    usage_stats["total_bedrock_output_tokens"] = token_usage.total_bedrock_output_tokens
+    usage_stats["total_estimated_cost"] = token_usage.total_estimated_cost
+    usage_stats["by_model"] = token_usage.by_model
 
     return {
         "total_records": total_records,

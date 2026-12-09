@@ -10,6 +10,7 @@ from moto import mock_aws
 from documentai_api.constants.metrics import METRICS_USAGE_REPORT_S3_PREFIX
 from documentai_api.jobs.usage_report.handler import handler
 from documentai_api.jobs.usage_report.main import (
+    _build_daily_model_usage_query,
     _build_daily_usage_query,
     generate_daily_usage,
     generate_usage_report,
@@ -40,11 +41,24 @@ def test_build_daily_usage_query_structure():
     assert "date" in query
     # BDA pages tracked directly (not derived from pages_detected)
     assert "pages_sent_to_bda" in query
-    # Both token sources included
+    # Tokens now come from the per-model query, not the legacy columns
+    assert "tokens_by_model" not in query
+    assert "preclassification_input_tokens" not in query
+
+
+def test_build_daily_model_usage_query_structure():
+    """Per-model query unnests tokens_by_model and joins cost by the shared key."""
+    query = _build_daily_model_usage_query("test_db", "test_table", "2026-06")
+
+    assert "test_db.test_table" in query
+    assert "PARTITION BY file_name" in query
+    assert "UNNEST(tokens_by_model)" in query
+    assert "element_at(estimated_cost, t.k)" in query
+    assert "split_part(t.k, '#', 4) IN ('in', 'out')" in query
+    # Pre-tokensByModel records fall back to the legacy columns
     assert "preclassification_input_tokens" in query
     assert "crop_input_tokens" in query
-    assert "preclassification_output_tokens" in query
-    assert "crop_output_tokens" in query
+    assert "UNION ALL" in query
 
 
 def test_build_daily_usage_query_february():
@@ -178,8 +192,6 @@ def test_main_writes_to_s3(s3_client, s3_bucket, monkeypatch):
             "total_bda_invocations": "3",
             "total_file_size_bytes": "60000",
             "total_bda_pages": "3",
-            "total_bedrock_input_tokens": "300",
-            "total_bedrock_output_tokens": "12",
         },
         {
             "date": "2026-06-16",
@@ -188,14 +200,24 @@ def test_main_writes_to_s3(s3_client, s3_bucket, monkeypatch):
             "total_bda_invocations": "2",
             "total_file_size_bytes": "40000",
             "total_bda_pages": "2",
-            "total_bedrock_input_tokens": "200",
-            "total_bedrock_output_tokens": "8",
         },
     ]
 
     with patch(
         "documentai_api.jobs.usage_report.main._execute_query",
-        return_value=daily_rows,
+        side_effect=[
+            daily_rows,
+            [
+                {
+                    "date": "2026-06-15",
+                    "tenant_id": "tenant-a",
+                    "model_id": "nova-pro",
+                    "input_tokens": "300.0",
+                    "output_tokens": "12.0",
+                    "estimated_cost": "0.002",
+                }
+            ],
+        ],
     ):
         result = main("2026-06")
 
@@ -282,3 +304,33 @@ def test_handler_missing_month():
     """Test handler raises when month is not provided."""
     with pytest.raises(ValueError, match="month"):
         handler({}, None)
+
+
+def test_generate_daily_usage_prices_and_merges_legacy_model_rows(monkeypatch):
+    """Legacy rows (no recorded cost) are priced from tokens and merged with current rows."""
+    monkeypatch.setenv("GLUE_DATABASE_NAME", "db")
+    monkeypatch.setenv("DDB_RAW_DATA_TABLE_NAME", "tbl")
+    monkeypatch.setenv("ATHENA_WORKGROUP_NAME", "wg")
+    scalar = [{"date": "2026-06-15", "tenant_id": "t", "total_records": "2"}]
+    base = {"date": "2026-06-15", "tenant_id": "t", "model_id": "m1"}
+    model_rows = [
+        {**base, "input_tokens": "1000.0", "output_tokens": "100.0", "estimated_cost": "0.5"},
+        {**base, "input_tokens": "300.0", "output_tokens": "30.0", "estimated_cost": ""},
+    ]
+    with (
+        patch(
+            "documentai_api.jobs.usage_report.main._execute_query",
+            side_effect=[scalar, model_rows],
+        ),
+        patch("documentai_api.jobs.usage_report.main.compute_llm_cost", return_value=0.25),
+    ):
+        result = generate_daily_usage("2026-06")
+
+    row = result["2026-06-15"][0]
+    assert row["by_model"]["m1"] == {
+        "input_tokens": 1300,
+        "output_tokens": 130,
+        "estimated_cost": 0.75,
+    }
+    assert row["total_bedrock_input_tokens"] == 1300
+    assert row["total_estimated_cost"] == 0.75

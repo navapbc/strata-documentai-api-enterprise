@@ -18,33 +18,32 @@ from documentai_api.constants.metrics import (
     METRICS_USAGE_REPORT_S3_PREFIX,
     AthenaQueryStatus,
 )
-from documentai_api.dtos.usage_stats import UsageStats
+from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
+from documentai_api.utils.llm_cost import compute_llm_cost
 
 logger = get_logger(__name__)
 
 
-def _build_daily_usage_query(database_name: str, table_name: str, yyyymm: str) -> str:
-    """Build Athena query to aggregate usage per tenant per day for a month.
+def _month_end_date(yyyymm: str) -> str:
+    """Last date to query for a month; for the current month, yesterday.
 
-    For the current month, excludes today (today's data comes from the
-    metrics aggregator at read time to avoid double-counting).
+    Today's data comes from the metrics aggregator at read time to avoid double-counting.
     """
     from calendar import monthrange
     from datetime import UTC, datetime, timedelta
 
     year, month = int(yyyymm[:4]), int(yyyymm[5:7])
-    last_day = monthrange(year, month)[1]
-    end_date = f"{yyyymm}-{last_day:02d}"
+    end_date = f"{yyyymm}-{monthrange(year, month)[1]:02d}"
 
-    # For the current month, only query through yesterday
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     if today[:7] == yyyymm and today > f"{yyyymm}-01":
-        # Yesterday (or start of month if today is the 1st)
-        yesterday = (datetime.now(UTC) - timedelta(days=1)).strftime("%Y-%m-%d")
-        end_date = yesterday
+        end_date = (datetime.now(UTC) - timedelta(days=1)).strftime("%Y-%m-%d")
+    return end_date
 
+
+def _deduped_cte(database_name: str, table_name: str, yyyymm: str) -> str:
     return f"""
     WITH deduped AS (
         SELECT
@@ -54,29 +53,85 @@ def _build_daily_usage_query(database_name: str, table_name: str, yyyymm: str) -
                 ORDER BY updated_at DESC
             ) AS rn
         FROM {database_name}.{table_name}
-        WHERE date BETWEEN '{yyyymm}-01' AND '{end_date}'
-    )
+        WHERE date BETWEEN '{yyyymm}-01' AND '{_month_end_date(yyyymm)}'
+    )"""
+
+
+def _build_daily_usage_query(database_name: str, table_name: str, yyyymm: str) -> str:
+    """Build Athena query to aggregate usage per tenant per day for a month.
+
+    For the current month, excludes today (today's data comes from the
+    metrics aggregator at read time to avoid double-counting).
+    """
+    return f"""{_deduped_cte(database_name, table_name, yyyymm)}
     SELECT
         CAST(date AS VARCHAR) AS date,
         COALESCE(tenant_id, '__unknown__') AS tenant_id,
         COUNT(*) AS total_records,
         COUNT(bda_invocation_arn) AS total_bda_invocations,
         COALESCE(SUM(CAST(file_size_bytes AS BIGINT)), 0) AS total_file_size_bytes,
-        COALESCE(SUM(CAST(pages_sent_to_bda AS BIGINT)), 0) AS total_bda_pages,
-        COALESCE(
-            SUM(CAST(preclassification_input_tokens AS BIGINT))
-            + SUM(CAST(crop_input_tokens AS BIGINT)),
-            0
-        ) AS total_bedrock_input_tokens,
-        COALESCE(
-            SUM(CAST(preclassification_output_tokens AS BIGINT))
-            + SUM(CAST(crop_output_tokens AS BIGINT)),
-            0
-        ) AS total_bedrock_output_tokens
+        COALESCE(SUM(CAST(pages_sent_to_bda AS BIGINT)), 0) AS total_bda_pages
     FROM deduped
     WHERE rn = 1
     GROUP BY CAST(date AS VARCHAR), COALESCE(tenant_id, '__unknown__')
     ORDER BY date, total_records DESC
+    """
+
+
+def _build_daily_model_usage_query(database_name: str, table_name: str, yyyymm: str) -> str:
+    """Build Athena query for per-model tokens and cost per tenant per day.
+
+    tokens_by_model and estimated_cost are map<string,string> columns sharing the key
+    {model}#{reason}#{sub_reason}#{in|out}. Keys in any other shape (legacy nested maps,
+    future per-page cost entries) are skipped.
+
+    Records written before tokensByModel have no current-format keys; their tokens come
+    from the legacy preclassification_* / crop_* columns, with a NULL cost that the
+    caller prices from the model id.
+    """
+    has_current = (
+        "COALESCE(cardinality(filter(map_keys(tokens_by_model), "
+        "k -> cardinality(split(k, '#')) = 4)) > 0, false)"
+    )
+    legacy_selects = "\n        UNION ALL\n".join(
+        f"""
+        SELECT
+            CAST(date AS VARCHAR) AS date,
+            COALESCE(tenant_id, '__unknown__') AS tenant_id,
+            {prefix}_model_id AS model_id,
+            COALESCE(SUM(CAST({prefix}_input_tokens AS DOUBLE)), 0) AS input_tokens,
+            COALESCE(SUM(CAST({prefix}_output_tokens AS DOUBLE)), 0) AS output_tokens,
+            CAST(NULL AS DOUBLE) AS estimated_cost
+        FROM deduped
+        WHERE rn = 1 AND NOT {has_current} AND {prefix}_model_id IS NOT NULL
+        GROUP BY CAST(date AS VARCHAR), COALESCE(tenant_id, '__unknown__'), {prefix}_model_id"""
+        for prefix in ("preclassification", "crop")
+    )
+    return f"""{_deduped_cte(database_name, table_name, yyyymm)},
+    current_usage AS (
+        SELECT
+            CAST(date AS VARCHAR) AS date,
+            COALESCE(tenant_id, '__unknown__') AS tenant_id,
+            split_part(t.k, '#', 1) AS model_id,
+            COALESCE(SUM(IF(split_part(t.k, '#', 4) = 'in', TRY_CAST(t.v AS DOUBLE), 0)), 0)
+                AS input_tokens,
+            COALESCE(SUM(IF(split_part(t.k, '#', 4) = 'out', TRY_CAST(t.v AS DOUBLE), 0)), 0)
+                AS output_tokens,
+            COALESCE(SUM(TRY_CAST(element_at(estimated_cost, t.k) AS DOUBLE)), 0)
+                AS estimated_cost
+        FROM deduped
+        CROSS JOIN UNNEST(tokens_by_model) AS t(k, v)
+        WHERE rn = 1
+          AND cardinality(split(t.k, '#')) = 4
+          AND split_part(t.k, '#', 4) IN ('in', 'out')
+        GROUP BY CAST(date AS VARCHAR), COALESCE(tenant_id, '__unknown__'),
+                 split_part(t.k, '#', 1)
+    ),
+    legacy_usage AS ({legacy_selects}
+    )
+    SELECT * FROM current_usage
+    UNION ALL
+    SELECT * FROM legacy_usage
     """
 
 
@@ -153,6 +208,16 @@ def generate_usage_report(
     }
 
 
+def _row_to_stats(row: dict[str, Any]) -> dict[str, Any]:
+    """Convert an Athena row (scalars + by_model) to a UsageStats dict with derived totals."""
+    stats = UsageStats.from_dict(row)
+    derived = UsageStats.from_model_usage(stats.by_model)
+    stats.total_bedrock_input_tokens = derived.total_bedrock_input_tokens
+    stats.total_bedrock_output_tokens = derived.total_bedrock_output_tokens
+    stats.total_estimated_cost = derived.total_estimated_cost
+    return stats.to_dict()
+
+
 def generate_daily_usage(yyyymm: str) -> dict[str, list[dict[str, Any]]]:
     """Generate per-tenant daily usage for a month via Athena.
 
@@ -177,10 +242,32 @@ def generate_daily_usage(yyyymm: str) -> dict[str, list[dict[str, Any]]]:
     logger.info(f"Querying daily usage data for {yyyymm}")
     rows = _execute_query(query, database_name, workgroup_name)
 
+    model_query = _build_daily_model_usage_query(database_name, table_name, yyyymm)
+    model_rows = _execute_query(model_query, database_name, workgroup_name)
+    model_usage: dict[tuple[str, str], dict[str, dict[str, float]]] = defaultdict(dict)
+    for mrow in model_rows:
+        cost = mrow["estimated_cost"]
+        if cost == "":  # legacy row: no recorded cost, price it from the token counts
+            cost = (
+                compute_llm_cost(
+                    mrow["model_id"],
+                    int(float(mrow["input_tokens"] or 0)),
+                    int(float(mrow["output_tokens"] or 0)),
+                )
+                or 0
+            )
+        entry = {
+            "input_tokens": mrow["input_tokens"],
+            "output_tokens": mrow["output_tokens"],
+            "estimated_cost": cost,
+        }
+        # one model can appear in several rows (current + legacy): merge, don't overwrite
+        merge_model_usage(model_usage[(mrow["date"], mrow["tenant_id"])], {mrow["model_id"]: entry})
+
     by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
-        stats = UsageStats.from_dict(row)
-        by_date[row["date"]].append({"tenant_id": row["tenant_id"], **stats.to_dict()})
+        row["by_model"] = model_usage.get((row["date"], row["tenant_id"]), {})
+        by_date[row["date"]].append({"tenant_id": row["tenant_id"], **_row_to_stats(row)})
 
     return dict(by_date)
 

@@ -3,6 +3,7 @@
 from pydantic import Field
 
 from documentai_api.models.base import BaseApiResponse
+from documentai_api.models.usage import ModelUsage
 
 
 class TimingStats(BaseApiResponse):
@@ -23,6 +24,8 @@ class UsageStats(BaseApiResponse):
     total_bda_pages: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
+    total_estimated_cost: float = 0.0
+    by_model: dict[str, ModelUsage] = Field(default_factory=dict)
 
 
 class MetricsSummary(BaseApiResponse):

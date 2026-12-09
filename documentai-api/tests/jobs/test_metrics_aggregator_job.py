@@ -714,10 +714,16 @@ def test_process_record_usage_stats():
         "file_size_bytes": "1500000",
         "pages_detected": "3",
         "pages_sent_to_bda": "2",
-        "preclassification_input_tokens": "1000",
-        "preclassification_output_tokens": "50",
-        "crop_input_tokens": "800",
-        "crop_output_tokens": "30",
+        "tokens_by_model": {
+            "nova-lite#preclassification#x#in": "1000",
+            "nova-lite#preclassification#x#out": "50",
+            "nova-lite#crop#y#in": "800",
+            "nova-lite#crop#y#out": "30",
+        },
+        "estimated_cost": {
+            "nova-lite#preclassification#x#in": "0.001",
+            "nova-lite#crop#y#in": "0.0008",
+        },
     }
 
     _process_record(record, stats)
@@ -725,9 +731,13 @@ def test_process_record_usage_stats():
     assert stats["usage_stats"]["total_file_size_bytes"] == 1500000
     assert stats["usage_stats"]["total_pages"] == 3
     assert stats["usage_stats"]["total_bda_pages"] == 2
-    # Both token legs sum together
+    # Reasons collapse into one per-model entry
     assert stats["usage_stats"]["total_bedrock_input_tokens"] == 1800  # 1000 + 800
     assert stats["usage_stats"]["total_bedrock_output_tokens"] == 80  # 50 + 30
+    assert stats["usage_stats"]["total_estimated_cost"] == 0.0018
+    assert stats["usage_stats"]["by_model"] == {
+        "nova-lite": {"input_tokens": 1800, "output_tokens": 80, "estimated_cost": 0.0018}
+    }
 
 
 def test_process_record_usage_stats_invalid_values_skipped():
@@ -739,8 +749,7 @@ def test_process_record_usage_stats_invalid_values_skipped():
         "created_at": "2026-02-20T10:00:00Z",
         "file_size_bytes": "not-a-number",
         "pages_detected": "NaN",
-        "preclassification_input_tokens": "",
-        "crop_input_tokens": "invalid",
+        "tokens_by_model": {"nova-lite#crop#y#in": "invalid", "nova-lite#legacy": {"a": 1}},
     }
 
     _process_record(record, stats)
@@ -763,8 +772,7 @@ def test_process_record_usage_stats_multiple_records():
             "file_size_bytes": "500000",
             "pages_detected": "2",
             "pages_sent_to_bda": "2",
-            "preclassification_input_tokens": "1000",
-            "preclassification_output_tokens": "50",
+            "tokens_by_model": {"m1#a#b#in": "1000", "m1#a#b#out": "50"},
         },
         {
             "file_name": "b.pdf",
@@ -773,8 +781,7 @@ def test_process_record_usage_stats_multiple_records():
             "file_size_bytes": "300000",
             "pages_detected": "1",
             "pages_sent_to_bda": "1",
-            "crop_input_tokens": "600",
-            "crop_output_tokens": "25",
+            "tokens_by_model": {"m1#a#b#in": "600", "m1#a#b#out": "25"},
         },
     ]
 
@@ -786,3 +793,23 @@ def test_process_record_usage_stats_multiple_records():
     assert stats["usage_stats"]["total_bda_pages"] == 3
     assert stats["usage_stats"]["total_bedrock_input_tokens"] == 1600  # 1000 + 600
     assert stats["usage_stats"]["total_bedrock_output_tokens"] == 75  # 50 + 25
+
+
+def test_parse_athena_map_handles_text_rendering():
+    from documentai_api.jobs.metrics_aggregator.main import _parse_athena_map
+
+    raw = "{m#a#b#in=1000, m#a#b#out=100, m#c#d#in=7.68E-5}"
+    assert _parse_athena_map(raw) == {
+        "m#a#b#in": "1000",
+        "m#a#b#out": "100",
+        "m#c#d#in": "7.68E-5",
+    }
+    assert _parse_athena_map("{}") == {}
+    assert _parse_athena_map("") == {}
+
+
+def test_process_record_tolerates_unparsed_map_strings():
+    stats = _initialize_stats("2026-02-20")
+    record = {"file_name": "x.pdf", "tokens_by_model": "{a=1}", "estimated_cost": ""}
+    _process_record(record, stats)
+    assert stats["usage_stats"]["by_model"] == {}

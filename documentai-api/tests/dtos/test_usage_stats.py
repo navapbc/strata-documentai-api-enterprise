@@ -1,6 +1,6 @@
 """Tests for the UsageStats DTO - the shared usage-metric serialization contract."""
 
-from documentai_api.dtos.usage_stats import UsageStats
+from documentai_api.dtos.usage_stats import UsageStats, model_usage_from_maps
 
 ALL_FIELDS = {
     "total_records",
@@ -9,12 +9,14 @@ ALL_FIELDS = {
     "total_bda_pages",
     "total_bedrock_input_tokens",
     "total_bedrock_output_tokens",
+    "total_estimated_cost",
+    "by_model",
 }
 
 
 def test_defaults_are_zero():
     stats = UsageStats()
-    assert stats.to_dict() == dict.fromkeys(ALL_FIELDS, 0)
+    assert stats.to_dict() == {**dict.fromkeys(ALL_FIELDS, 0), "by_model": {}}
 
 
 def test_to_dict_round_trips_through_from_dict():
@@ -141,3 +143,43 @@ def test_usage_stats_fields_match_response_models():
     assert dto_fields == daily_usage_fields, (
         f"DailyUsage drift: {dto_fields.symmetric_difference(daily_usage_fields)}"
     )
+
+
+def test_model_usage_from_maps_collapses_reasons_per_model():
+    tokens = {
+        "nova-pro#extraction#ocrMapping#in": "100",
+        "nova-pro#extraction#ocrMapping#out": "10",
+        "nova-pro#classification#x#in": "50",
+        "nova-lite#crop#y#in": "7",
+        "nova-lite#legacy": {"inputTokens": 1},  # legacy nested map, skipped
+        "nova-pro#a#b#bogus": "5",  # unknown direction, skipped
+    }
+    cost = {
+        "nova-pro#extraction#ocrMapping#in": "0.001",
+        "nova-pro#extraction#ocrMapping#out": "0.0002",
+        "nova-pro#classification#x#in": "0.0005",
+    }
+    assert model_usage_from_maps(tokens, cost) == {
+        "nova-pro": {"input_tokens": 150, "output_tokens": 10, "estimated_cost": 0.0017},
+        "nova-lite": {"input_tokens": 7, "output_tokens": 0, "estimated_cost": 0.0},
+    }
+
+
+def test_model_usage_from_maps_handles_missing_maps():
+    assert model_usage_from_maps(None, None) == {}
+
+
+def test_sum_merges_by_model_and_totals():
+    a = UsageStats.from_model_usage(
+        {"m1": {"input_tokens": 10, "output_tokens": 1, "estimated_cost": 0.1}}
+    )
+    b = UsageStats.from_model_usage(
+        {
+            "m1": {"input_tokens": 5, "output_tokens": 2, "estimated_cost": 0.2},
+            "m2": {"input_tokens": 1, "output_tokens": 1, "estimated_cost": 0.05},
+        }
+    )
+    total = UsageStats.sum([a, b])
+    assert total.by_model["m1"] == {"input_tokens": 15, "output_tokens": 3, "estimated_cost": 0.3}
+    assert total.total_bedrock_input_tokens == 16
+    assert total.total_estimated_cost == 0.35

@@ -7368,12 +7368,36 @@
               "totalPages": 0,
               "totalBdaPages": 0,
               "totalBedrockInputTokens": 0,
-              "totalBedrockOutputTokens": 0
+              "totalBedrockOutputTokens": 0,
+              "totalEstimatedCost": 0.0,
+              "byModel": {}
             }
           }
         },
         "type": "object",
         "title": "MetricsSummary"
+      },
+      "ModelUsage": {
+        "properties": {
+          "inputTokens": {
+            "type": "integer",
+            "title": "Inputtokens",
+            "default": 0
+          },
+          "outputTokens": {
+            "type": "integer",
+            "title": "Outputtokens",
+            "default": 0
+          },
+          "estimatedCost": {
+            "type": "number",
+            "title": "Estimatedcost",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "ModelUsage",
+        "description": "Tokens and estimated cost for one model."
       },
       "NotificationEmailsRequest": {
         "properties": {
@@ -7534,7 +7558,9 @@
               "totalPages": 0,
               "totalBdaPages": 0,
               "totalBedrockInputTokens": 0,
-              "totalBedrockOutputTokens": 0
+              "totalBedrockOutputTokens": 0,
+              "totalEstimatedCost": 0.0,
+              "byModel": {}
             }
           }
         },
@@ -8004,6 +8030,18 @@
             "type": "integer",
             "title": "Totalbedrockoutputtokens",
             "default": 0
+          },
+          "totalEstimatedCost": {
+            "type": "number",
+            "title": "Totalestimatedcost",
+            "default": 0.0
+          },
+          "byModel": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "type": "object",
+            "title": "Bymodel"
           }
         },
         "type": "object",
