@@ -12,8 +12,16 @@ from documentai_api.config.env import get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.defaults import SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
+from documentai_api.constants.processing import (
+    SERVICE_COST_UNIT_PAGES,
+    CostEntryType,
+    CostEntryUnit,
+)
+from documentai_api.dtos.llm_usage import LlmTokenKey
+from documentai_api.dtos.usage_stats import sum_estimated_cost
 from documentai_api.logging import get_logger
 from documentai_api.models.admin_document import (
+    CostEstimateEntry,
     DocumentDetail,
     DocumentListItem,
     DocumentListResponse,
@@ -67,6 +75,7 @@ def _record_to_detail(
     include_extracted_data: bool = False,
     include_bounding_box: bool = False,
     is_presentation_mode: bool = False,
+    include_cost: bool = False,
 ) -> DocumentDetail:
     """Convert a DDB record to a full detail response."""
     fields = None
@@ -83,6 +92,7 @@ def _record_to_detail(
         fields = extracted or _parse_extracted_data(record)
     else:
         fields = _parse_extracted_data(record)
+
     tenant_id = record.get(DocumentMetadata.TENANT_ID, "")
     return DocumentDetail(
         job_id=record.get(DocumentMetadata.JOB_ID, ""),
@@ -113,6 +123,8 @@ def _record_to_detail(
         external_document_id=record.get(DocumentMetadata.EXTERNAL_DOCUMENT_ID, ""),
         batch_id=record.get(DocumentMetadata.BATCH_ID, ""),
         fields=fields,
+        cost_estimate=_parse_cost_estimate_map(record) if include_cost else None,
+        total_cost_usd=_parse_total_cost(record) if include_cost else None,
     )
 
 
@@ -121,14 +133,93 @@ def _parse_confidence_scores(record: dict[str, Any]) -> list[dict[str, Any]] | N
     raw = record.get(DocumentMetadata.FIELD_CONFIDENCE_SCORES)
     if not raw:
         return None
+
     if isinstance(raw, str):
         try:
             result: list[dict[str, Any]] = json.loads(raw)
             return result
         except json.JSONDecodeError:
             return None
+
     result_raw: list[dict[str, Any]] = raw
     return result_raw
+
+
+def _get_estimated_cost_map(record: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the estimatedCost map from a DDB record, or None if absent/unparseable."""
+    raw = record.get(DocumentMetadata.ESTIMATED_COST)
+    if not raw:
+        return None
+    if isinstance(raw, str):
+        try:
+            parsed: dict[str, Any] = json.loads(raw)
+            return parsed
+        except json.JSONDecodeError:
+            return None
+    result: dict[str, Any] = raw
+    return result
+
+
+def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] | None:
+    """Parse estimatedCost DDB map into structured CostEstimateEntry list.
+
+    Keys matching LlmTokenKey or ServiceCostKey format become typed entries.
+    Unrecognised keys are logged and skipped - they shouldn't exist since all
+    writes go through write_tokens_by_model or write_service_cost. totalCostUsd
+    carries the authoritative total via sum_estimated_cost.
+    """
+    raw = _get_estimated_cost_map(record)
+    if raw is None:
+        return None
+
+    entries = []
+    for key, val in raw.items():
+        try:
+            cost = float(val)
+        except (TypeError, ValueError):
+            cost = 0.0
+
+        parts = key.split("#")
+        if len(parts) == 4:
+            name, pipeline_step, operation, unit = parts
+            if unit == SERVICE_COST_UNIT_PAGES:
+                entries.append(
+                    CostEstimateEntry(
+                        type=CostEntryType.SERVICE,
+                        name=name,
+                        pipeline_step=pipeline_step,
+                        operation=operation,
+                        unit=CostEntryUnit.PAGES,
+                        cost_usd=cost,
+                    )
+                )
+                continue
+
+            tk = LlmTokenKey.parse(key)
+            if tk is not None:
+                entries.append(
+                    CostEstimateEntry(
+                        type=CostEntryType.MODEL,
+                        name=tk.model_id,
+                        pipeline_step=tk.pipeline_step,
+                        operation=tk.operation,
+                        unit=CostEntryUnit(tk.direction.value),
+                        cost_usd=cost,
+                    )
+                )
+                continue
+
+        logger.warning(f"Unrecognised estimatedCost key {key!r} - skipping line item")
+
+    return entries or None
+
+
+def _parse_total_cost(record: dict[str, Any]) -> float | None:
+    """Return the authoritative document total from sum_estimated_cost, or None if absent."""
+    raw = _get_estimated_cost_map(record)
+    if raw is None:
+        return None
+    return sum_estimated_cost(raw) or None
 
 
 def _fetch_scoped_record(job_id: str, scope: str | None) -> dict[str, Any]:
@@ -270,7 +361,11 @@ async def get_document(
     try:
         record = _fetch_scoped_record(job_id, scope)
         detail = _record_to_detail(
-            record, include_extracted_data, include_bounding_box, is_presentation_mode
+            record,
+            include_extracted_data,
+            include_bounding_box,
+            is_presentation_mode,
+            include_cost=True,
         )
 
         action = (

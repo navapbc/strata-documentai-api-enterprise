@@ -75,12 +75,12 @@ def compute_service_cost(key: ServiceCostKey, pages: int) -> float:
     so a cost can't be recorded under a mismatched key.
     """
     if key.service == ServiceCostService.BDA:
-        if key.sub_reason == ServiceCostSubReason.BDA_CUSTOM_OUTPUT:
+        if key.operation == ServiceCostSubReason.BDA_CUSTOM_OUTPUT:
             return compute_bda_cost(pages, is_custom=True)
-        if key.sub_reason == ServiceCostSubReason.BDA_STANDARD_OUTPUT:
+        if key.operation == ServiceCostSubReason.BDA_STANDARD_OUTPUT:
             return compute_bda_cost(pages, is_custom=False)
     elif key.service == ServiceCostService.TEXTRACT:
-        operation = TEXTRACT_OPERATION_BY_SUB_REASON.get(key.sub_reason)
+        operation = TEXTRACT_OPERATION_BY_SUB_REASON.get(key.operation)
         if operation is not None:
             return compute_textract_cost(pages, operation)
     raise ValueError(f"No pricing for service cost key: {key}")

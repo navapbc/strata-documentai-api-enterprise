@@ -5882,6 +5882,59 @@
         ],
         "title": "ConfigResponse"
       },
+      "CostEntryType": {
+        "type": "string",
+        "enum": [
+          "model",
+          "service"
+        ],
+        "title": "CostEntryType"
+      },
+      "CostEntryUnit": {
+        "type": "string",
+        "enum": [
+          "in",
+          "out",
+          "pages"
+        ],
+        "title": "CostEntryUnit"
+      },
+      "CostEstimateEntry": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/CostEntryType"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "pipelineStep": {
+            "type": "string",
+            "title": "Pipelinestep"
+          },
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/CostEntryUnit"
+          },
+          "costUsd": {
+            "type": "number",
+            "title": "Costusd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "pipelineStep",
+          "operation",
+          "unit",
+          "costUsd"
+        ],
+        "title": "CostEstimateEntry"
+      },
       "CreateApiKeyRequest": {
         "properties": {
           "apiKeyName": {
@@ -6462,6 +6515,31 @@
               }
             ],
             "title": "Fields"
+          },
+          "costEstimate": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CostEstimateEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costestimate"
+          },
+          "totalCostUsd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalcostusd"
           }
         },
         "type": "object",

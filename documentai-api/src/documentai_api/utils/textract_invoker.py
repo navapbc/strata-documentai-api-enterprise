@@ -8,7 +8,7 @@ nothing. A missing ddb_key skips tracking, for callers without a document record
 
 from typing import Any
 
-from documentai_api.constants.processing import TextractOperation, UsageReason
+from documentai_api.constants.processing import PipelineStep, TextractOperation
 from documentai_api.services.textract import (
     TextractLine,
     TextractWord,
@@ -21,36 +21,36 @@ from documentai_api.utils.service_cost import track_textract_cost
 
 
 def invoke_analyze_id_and_track(
-    image_bytes: bytes, *, ddb_key: str | None, reason: UsageReason
+    image_bytes: bytes, *, ddb_key: str | None, pipeline_step: PipelineStep
 ) -> dict[str, Any]:
     """Call Textract AnalyzeID, then record its cost."""
     response = analyze_id(image_bytes)
-    track_textract_cost(ddb_key, reason, TextractOperation.ANALYZE_ID)
+    track_textract_cost(ddb_key, pipeline_step, TextractOperation.ANALYZE_ID)
     return response
 
 
 def invoke_layout_ocr_and_track(
-    image_bytes: bytes, *, ddb_key: str | None, reason: UsageReason
+    image_bytes: bytes, *, ddb_key: str | None, pipeline_step: PipelineStep
 ) -> list[dict[str, Any]]:
     """Call Textract AnalyzeDocument (LAYOUT), then record its cost."""
     blocks = get_layout_ocr_blocks(image_bytes)
-    track_textract_cost(ddb_key, reason, TextractOperation.ANALYZE_DOCUMENT_LAYOUT)
+    track_textract_cost(ddb_key, pipeline_step, TextractOperation.ANALYZE_DOCUMENT_LAYOUT)
     return blocks
 
 
 def invoke_words_and_lines_and_track(
-    image_bytes: bytes, *, ddb_key: str | None, reason: UsageReason
+    image_bytes: bytes, *, ddb_key: str | None, pipeline_step: PipelineStep
 ) -> tuple[list[TextractWord], list[TextractLine]]:
     """Call Textract DetectDocumentText for words and lines, then record its cost."""
     words_and_lines = get_words_and_lines(image_bytes)
-    track_textract_cost(ddb_key, reason, TextractOperation.DETECT_DOCUMENT_TEXT)
+    track_textract_cost(ddb_key, pipeline_step, TextractOperation.DETECT_DOCUMENT_TEXT)
     return words_and_lines
 
 
 def invoke_words_and_track(
-    image_bytes: bytes, *, ddb_key: str | None, reason: UsageReason
+    image_bytes: bytes, *, ddb_key: str | None, pipeline_step: PipelineStep
 ) -> list[TextractWord]:
     """Call Textract DetectDocumentText for words, then record its cost."""
     words = get_words(image_bytes)
-    track_textract_cost(ddb_key, reason, TextractOperation.DETECT_DOCUMENT_TEXT)
+    track_textract_cost(ddb_key, pipeline_step, TextractOperation.DETECT_DOCUMENT_TEXT)
     return words

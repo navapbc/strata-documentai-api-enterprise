@@ -4,14 +4,26 @@
  * shared/styles/document-detail.css.
  */
 
-import {
-  esc,
-  formatFileSize,
-  EXTRACTION_METHOD_LABELS,
-  RESPONSE_CODE_LABELS,
-} from "../utils/helpers.js";
+import { esc, formatFileSize } from "../utils/helpers.js";
 import { formatDateTime } from "../utils/dates.js";
 import { MASKED_VALUE } from "../utils/presentation-mode.js";
+import {
+  EXTRACTION_METHOD_LABELS,
+  OPERATION_LABELS,
+  PIPELINE_STEP_LABELS,
+  RESPONSE_CODE_LABELS,
+} from "../utils/labels.js";
+
+/** Format a USD cost value with enough precision to be readable without noise. */
+function _formatCost(usd) {
+  if (usd === 0) {
+    return "$0.00";
+  }
+  if (usd >= 0.01) {
+    return `$${usd.toFixed(4)}`;
+  }
+  return `$${usd.toPrecision(3)}`;
+}
 
 /**
  * Render one titled key/value table. Rows with an empty value are dropped and
@@ -48,6 +60,43 @@ export function renderDocumentDetailSections(
   { showTenant = true, presented = false } = {},
 ) {
   const seconds = (val) => (val != null ? `${val}s` : null);
+  const costSection = (() => {
+    if (!doc.totalCostUsd && !doc.costEstimate?.length) {
+      return "";
+    }
+    const grouped = new Map();
+    for (const { name, pipelineStep, operation, costUsd } of doc.costEstimate ??
+      []) {
+      const key = `${pipelineStep} / ${operation}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, { name, total: 0 });
+      }
+      const g = grouped.get(key);
+      g.total += costUsd;
+    }
+    const rows = [];
+    let lineTotal = 0;
+
+    for (const [key, { name, total }] of grouped) {
+      lineTotal += total;
+      const [step, op] = key.split(" / ");
+      const label = `${PIPELINE_STEP_LABELS[step] ?? step} / ${OPERATION_LABELS[op] ?? op}`;
+      rows.push(`<tr>
+        <td class="detail-label">${esc(label)}${name ? `<br><span class="detail-sublabel">${esc(name)}</span>` : ""}</td>
+        <td>${esc(_formatCost(total))}</td>
+      </tr>`);
+    }
+
+    const grandTotal = doc.totalCostUsd ?? lineTotal;
+    rows.push(`<tr class="cost-total-row">
+      <td class="detail-label">Total</td>
+      <td><strong>${esc(_formatCost(grandTotal))}</strong></td>
+    </tr>`);
+    return `<table class="detail-table detail-section cost-section">
+      <thead><tr><th colspan="2">Estimated cost</th></tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table>`;
+  })();
   return [
     renderDetailSection("Overview", [
       ["File Name", doc.fileName],
@@ -99,5 +148,6 @@ export function renderDocumentDetailSections(
       ["Retries", doc.retryCount],
       ["Error", doc.errorMessage],
     ]),
+    costSection,
   ];
 }

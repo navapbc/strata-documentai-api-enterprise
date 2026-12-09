@@ -456,7 +456,7 @@ def test_pdf_longer_than_page_limit_is_truncated_before_classification(monkeypat
 @pytest.mark.usefixtures("small_window")
 def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
     """Tokens from each chunk are added, not overwritten."""
-    from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
+    from documentai_api.constants.processing import PipelineOperation, PipelineStep
     from documentai_api.dtos.llm_usage import LlmTokenUsage
     from documentai_api.schemas.document_metadata import DocumentMetadata
     from documentai_api.utils import ddb as ddb_util
@@ -520,8 +520,8 @@ def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
     assert ddb_util.get_token_usage_by_reason(object_key) == [
         LlmTokenUsage(
             "us.amazon.nova-pro-v1:0",
-            UsageReason.PRECLASSIFICATION,
-            LlmUsageSubReason.CLASSIFICATION,
+            PipelineStep.PRECLASSIFICATION,
+            PipelineOperation.CLASSIFICATION,
             input_tokens=200,
             output_tokens=100,
         )
@@ -653,8 +653,8 @@ def test_invoke_uses_max_tokens(monkeypatch):
         model_id,
         messages,
         ddb_key,
-        reason,
-        sub_reason,
+        pipeline_step,
+        operation,
         max_tokens=256,
         temperature=None,
         system=None,

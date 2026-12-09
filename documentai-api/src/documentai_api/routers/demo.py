@@ -242,7 +242,9 @@ async def get_demo_document(
         raise HTTPException(status_code=404, detail="Document not found")
 
     logger.info("Demo document viewed", extra={"tenant_id": auth.tenant_id, "job_id": job_id})
-    return _record_to_detail(record, include_extracted_data, include_bounding_box)
+    return _record_to_detail(
+        record, include_extracted_data, include_bounding_box, include_cost=False
+    )
 
 
 # =============================================================================

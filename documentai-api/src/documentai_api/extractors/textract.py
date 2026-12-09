@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from opentelemetry import trace
 
 from documentai_api.constants.file_validation import TextractConfig
-from documentai_api.constants.processing import ExtractMethod, UsageReason
+from documentai_api.constants.processing import ExtractMethod, PipelineStep
 from documentai_api.dtos.extraction import ExtractionResult
 from documentai_api.logging import get_logger
 from documentai_api.mappings import get_bda_field_map, get_document_class
@@ -54,7 +54,7 @@ def extract_textract_identity(
             span.set_attribute("document.content_type", content_type)
             span.set_attribute("document.key", ddb_key)
             textract_response = invoke_analyze_id_and_track(
-                file_bytes, ddb_key=ddb_key, reason=UsageReason.EXTRACTION
+                file_bytes, ddb_key=ddb_key, pipeline_step=PipelineStep.EXTRACTION
             )
         extract_completed_at = datetime.now(UTC)
     except Exception as e:

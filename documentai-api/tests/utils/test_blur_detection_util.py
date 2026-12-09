@@ -165,14 +165,14 @@ def test_detect_blur_defaults_to_jpeg_when_no_content_type(mock_textract):
 
 
 def test_detect_blur_tracks_textract_cost_when_fetching_words(mock_textract):
-    from documentai_api.constants.processing import TextractOperation, UsageReason
+    from documentai_api.constants.processing import PipelineStep, TextractOperation
 
     mock_textract.detect_document_text.return_value = _textract_response([])
     with patch("documentai_api.utils.textract_invoker.track_textract_cost") as mock_track:
         detect_blur(b"fake", "key-1", content_type="image/jpeg")
 
     mock_track.assert_called_once_with(
-        "key-1", UsageReason.BLUR, TextractOperation.DETECT_DOCUMENT_TEXT
+        "key-1", PipelineStep.BLUR, TextractOperation.DETECT_DOCUMENT_TEXT
     )
 
 

@@ -10,7 +10,8 @@
  */
 import * as DocumentsService from "../services/documents.js";
 import * as Helpers from "../utils/helpers.js";
-import { RESPONSE_CODE_LABELS, BADGE } from "../utils/helpers.js";
+import { BADGE } from "../utils/helpers.js";
+import { RESPONSE_CODE_LABELS } from "../../../shared/utils/labels.js";
 import * as Session from "../../../shared/utils/session.js";
 import { relativeTime } from "../../../shared/utils/dates.js";
 import * as pdfjsLib from "pdfjs-dist";

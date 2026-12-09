@@ -332,7 +332,7 @@ def test_blur_detection_without_enforcement_proceeds_to_preclassify(
 
 def test_upload_time_ocr_tracks_preclassification_cost(mocker, lifecycle_mocks):
     """The upload-time words+lines OCR call is recorded as preclassification cost."""
-    from documentai_api.constants.processing import TextractOperation, UsageReason
+    from documentai_api.constants.processing import PipelineStep, TextractOperation
 
     mocker.patch("documentai_api.utils.textract_invoker.get_words_and_lines", return_value=([], []))
     mock_track = mocker.patch("documentai_api.utils.textract_invoker.track_textract_cost")
@@ -340,7 +340,7 @@ def test_upload_time_ocr_tracks_preclassification_cost(mocker, lifecycle_mocks):
     lifecycle_util._get_blur_outcome(b"img", "image/jpeg", "test-file")
 
     mock_track.assert_called_once_with(
-        "test-file", UsageReason.PRECLASSIFICATION, TextractOperation.DETECT_DOCUMENT_TEXT
+        "test-file", PipelineStep.PRECLASSIFICATION, TextractOperation.DETECT_DOCUMENT_TEXT
     )
 
 

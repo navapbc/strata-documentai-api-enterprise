@@ -12,9 +12,9 @@ from documentai_api.constants.processing import (
     DeletionType,
     ExtractMethod,
     LlmTokenDirection,
-    LlmUsageSubReason,
+    PipelineOperation,
+    PipelineStep,
     ProcessStatus,
-    UsageReason,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, UpdateDdbRecord
@@ -516,11 +516,11 @@ def sum_token_usage_by_model(object_key: str) -> dict[str, dict[str, int]]:
 
 
 def get_token_usage_by_reason(object_key: str) -> list[LlmTokenUsage]:
-    """Return one LlmTokenUsage per model + reason + sub_reason for a document.
+    """Return one LlmTokenUsage per model + pipeline_step + operation for a document.
 
-    Reads both flat keys ({model}#{reason}#{sub_reason}#{direction} -> count),
+    Reads both flat keys ({model}#{pipeline_step}#{operation}#{direction} -> count),
     folding each #in/#out pair together, and legacy nested-map keys
-    ({model}#{sub_reason} or {model}#{reason}#{sub_reason} ->
+    ({model}#{operation} or {model}#{pipeline_step}#{operation} ->
     {inputTokens, outputTokens}).
     """
     record = get_ddb_record(object_key)
@@ -529,7 +529,7 @@ def get_token_usage_by_reason(object_key: str) -> list[LlmTokenUsage]:
     for raw_key, value in tokens_by_model.items():
         tk = LlmTokenKey.parse(raw_key)
         if tk is not None:
-            counts = totals.setdefault((tk.model_id, tk.reason, tk.sub_reason), [0, 0])
+            counts = totals.setdefault((tk.model_id, tk.pipeline_step, tk.operation), [0, 0])
             counts[0 if tk.is_input else 1] += int(value)
             continue
 
@@ -538,15 +538,15 @@ def get_token_usage_by_reason(object_key: str) -> list[LlmTokenUsage]:
             continue
 
         parts = raw_key.split("#")
-        reason = parts[1] if len(parts) == 3 else ""
-        sub_reason = parts[-1] if len(parts) > 1 else ""
-        counts = totals.setdefault((parts[0], reason, sub_reason), [0, 0])
+        pipeline_step = parts[1] if len(parts) == 3 else ""
+        operation = parts[-1] if len(parts) > 1 else ""
+        counts = totals.setdefault((parts[0], pipeline_step, operation), [0, 0])
         counts[0] += int(value.get("inputTokens", 0))
         counts[1] += int(value.get("outputTokens", 0))
 
     return [
-        LlmTokenUsage(model_id, reason, sub_reason, input_tokens, output_tokens)
-        for (model_id, reason, sub_reason), (input_tokens, output_tokens) in totals.items()
+        LlmTokenUsage(model_id, pipeline_step, operation, input_tokens, output_tokens)
+        for (model_id, pipeline_step, operation), (input_tokens, output_tokens) in totals.items()
     ]
 
 
@@ -562,25 +562,31 @@ def _cost_to_decimal(cost: float) -> Decimal:
 def write_tokens_by_model(
     object_key: str,
     model_id: str,
-    reason: UsageReason,
-    sub_reason: LlmUsageSubReason,
+    pipeline_step: PipelineStep,
+    operation: PipelineOperation,
     input_tokens: int,
     output_tokens: int,
 ) -> None:
-    """Accumulate per-model, per-reason token counts and costs into tokensByModel and estimatedCost.
+    """Accumulate per-model, per-pipeline-step token counts and costs into tokensByModel and estimatedCost.
 
     Uses ADD so concurrent/repeated calls accumulate rather than overwrite.
-    Keys are {model}#{reason}#{sub_reason}#{direction} with numeric values.
+    Keys are {model}#{pipeline_step}#{operation}#{direction} with numeric values.
 
     estimatedCost is the document's whole cost map, not only LLM cost: this writes
     its LLM entries, and per-page BDA/Textract costs are written into the same map
     by write_service_cost with unit "pages" (see DocumentMetadata.ESTIMATED_COST).
     """
     tk_in = LlmTokenKey(
-        model_id=model_id, reason=reason, sub_reason=sub_reason, direction=LlmTokenDirection.IN
+        model_id=model_id,
+        pipeline_step=pipeline_step,
+        operation=operation,
+        direction=LlmTokenDirection.IN,
     )
     tk_out = LlmTokenKey(
-        model_id=model_id, reason=reason, sub_reason=sub_reason, direction=LlmTokenDirection.OUT
+        model_id=model_id,
+        pipeline_step=pipeline_step,
+        operation=operation,
+        direction=LlmTokenDirection.OUT,
     )
     in_cost = compute_llm_input_cost(model_id, input_tokens)
     out_cost = compute_llm_output_cost(model_id, output_tokens)
@@ -618,7 +624,7 @@ def write_service_cost(ddb_key: str, cost_key: ServiceCostKey, pages: int) -> No
 
     The cost is priced from the key and page count, so callers can't record an arbitrary
     amount. Uses ADD so repeated calls accumulate. Only the dollar amount is stored, under
-    {service}#{reason}#{sub_reason}#pages.
+    {service}#{pipeline_step}#{operation}#pages.
     """
     _execute_ddb_update(
         ddb_key,

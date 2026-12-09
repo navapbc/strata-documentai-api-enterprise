@@ -9,8 +9,8 @@ from fastapi import HTTPException
 
 from documentai_api.constants.processing import (
     ExtractMethod,
-    LlmUsageSubReason,
-    UsageReason,
+    PipelineOperation,
+    PipelineStep,
 )
 from documentai_api.dtos.llm_usage import LlmTokenUsage
 from documentai_api.routers.extraction_compare import get_compare_result
@@ -66,7 +66,7 @@ def test_layout_fee_is_added_to_ocr_mapping_cost(compare_mocks):
     result = get_compare_result(_CLAIMS, "job-1")
 
     assert result.is_completed is True
-    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(_LAYOUT_FEE)
+    assert result.cost_by_reason[PipelineOperation.OCR_MAPPING] == pytest.approx(_LAYOUT_FEE)
 
 
 def test_layout_fee_adds_to_ocr_mapping_token_cost(compare_mocks):
@@ -75,8 +75,8 @@ def test_layout_fee_adds_to_ocr_mapping_token_cost(compare_mocks):
         by_reason=[
             LlmTokenUsage(
                 _NOVA_PRO,
-                UsageReason.EXTRACTION,
-                LlmUsageSubReason.OCR_MAPPING,
+                PipelineStep.EXTRACTION,
+                PipelineOperation.OCR_MAPPING,
                 input_tokens=1_000_000,
             )
         ],
@@ -84,7 +84,7 @@ def test_layout_fee_adds_to_ocr_mapping_token_cost(compare_mocks):
 
     result = get_compare_result(_CLAIMS, "job-1")
 
-    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
+    assert result.cost_by_reason[PipelineOperation.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
 
 
 def test_non_ocr_mapping_usage_is_shared_cost(compare_mocks):
@@ -93,14 +93,14 @@ def test_non_ocr_mapping_usage_is_shared_cost(compare_mocks):
         by_reason=[
             LlmTokenUsage(
                 _NOVA_PRO,
-                UsageReason.EXTRACTION,
-                LlmUsageSubReason.OCR_MAPPING,
+                PipelineStep.EXTRACTION,
+                PipelineOperation.OCR_MAPPING,
                 input_tokens=1_000_000,
             ),
             LlmTokenUsage(
                 _NOVA_PRO,
-                UsageReason.PRECLASSIFICATION,
-                LlmUsageSubReason.CLASSIFICATION,
+                PipelineStep.PRECLASSIFICATION,
+                PipelineOperation.CLASSIFICATION,
                 input_tokens=1_000_000,
             ),
         ],
@@ -108,7 +108,7 @@ def test_non_ocr_mapping_usage_is_shared_cost(compare_mocks):
 
     result = get_compare_result(_CLAIMS, "job-1")
 
-    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
+    assert result.cost_by_reason[PipelineOperation.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
     assert result.cost_by_reason["shared"] == pytest.approx(0.80)
 
 

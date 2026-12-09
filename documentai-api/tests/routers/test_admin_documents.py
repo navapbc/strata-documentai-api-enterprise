@@ -763,3 +763,101 @@ def test_detail_v1_json_fallback(
     assert present_field in fields
     if absent_field:
         assert absent_field not in fields
+
+
+##############################################################################
+# cost_estimate field
+##############################################################################
+
+
+def test_detail_cost_estimate_parsed(api_client, ddb_doc_metadata_table):
+    """EstimatedCost DDB map is parsed into a structured costEstimate list."""
+    from decimal import Decimal
+
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: "cost-job-cost-1.pdf",
+            DocumentMetadata.JOB_ID: "job-cost-1",
+            DocumentMetadata.TENANT_ID: TENANT_ADMIN_ID,
+            DocumentMetadata.PROCESS_STATUS: "completed",
+            DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
+            DocumentMetadata.ESTIMATED_COST: {
+                "bda#extraction#customOutput#pages": Decimal("0.04"),
+                "us.amazon.nova-lite-v1:0#extraction#crop#in": Decimal("0.00014616"),
+                "us.amazon.nova-lite-v1:0#extraction#crop#out": Decimal("0.00000720"),
+            },
+        }
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/job-cost-1")
+    assert response.status_code == 200
+    data = response.json()
+    entries = {f"{e['pipelineStep']}#{e['operation']}#{e['unit']}": e for e in data["costEstimate"]}
+    assert entries["extraction#customOutput#pages"]["name"] == "bda"
+    assert entries["extraction#customOutput#pages"]["type"] == "service"
+    assert entries["extraction#customOutput#pages"]["costUsd"] == pytest.approx(0.04)
+    assert entries["extraction#crop#in"]["type"] == "model"
+    assert entries["extraction#crop#out"]["costUsd"] == pytest.approx(0.00000720)
+    # totalCostUsd matches sum_estimated_cost
+    assert data["totalCostUsd"] == pytest.approx(0.04 + 0.00014616 + 0.00000720)
+
+
+def test_detail_cost_estimate_absent_returns_none(api_client, seeded_docs):
+    """CostEstimate is None when estimatedCost is not present in the DDB record."""
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/test-job-id-1")
+    assert response.status_code == 200
+    assert response.json()["costEstimate"] is None
+
+
+def test_detail_cost_estimate_skips_malformed_keys(api_client, ddb_doc_metadata_table):
+    """Keys that don't match LlmTokenKey or ServiceCostKey format are silently skipped.
+
+    The total is still correct via totalCostUsd (sum_estimated_cost counts every value).
+    """
+    from decimal import Decimal
+
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: "cost-job-cost-2.pdf",
+            DocumentMetadata.JOB_ID: "job-cost-2",
+            DocumentMetadata.TENANT_ID: TENANT_ADMIN_ID,
+            DocumentMetadata.PROCESS_STATUS: "completed",
+            DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
+            DocumentMetadata.ESTIMATED_COST: {
+                "bda#extraction#customOutput#pages": Decimal("0.04"),
+                "bad-key": Decimal("0.01"),
+                "also#bad": Decimal("0.01"),
+            },
+        }
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/job-cost-2")
+    assert response.status_code == 200
+    data = response.json()
+    # only the well-formed key appears as a line item
+    assert len(data["costEstimate"]) == 1
+    assert data["costEstimate"][0]["name"] == "bda"
+    # totalCostUsd still counts every value
+    assert data["totalCostUsd"] == pytest.approx(0.06)
+
+
+def test_detail_cost_estimate_non_numeric_value_does_not_500(api_client, ddb_doc_metadata_table):
+    """A non-numeric value in estimatedCost is treated as 0 rather than raising."""
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: "cost-job-cost-3.pdf",
+            DocumentMetadata.JOB_ID: "job-cost-3",
+            DocumentMetadata.TENANT_ID: TENANT_ADMIN_ID,
+            DocumentMetadata.PROCESS_STATUS: "completed",
+            DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
+            DocumentMetadata.ESTIMATED_COST: {
+                "bda#extraction#customOutput#pages": "not-a-number",
+            },
+        }
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/job-cost-3")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["totalCostUsd"] is None

@@ -36,3 +36,20 @@
 .detail-section td {
   overflow-wrap: anywhere;
 }
+
+/* Allow label column to wrap in the cost table - labels can be long. */
+.detail-section.cost-section .detail-label {
+  white-space: normal;
+}
+
+.detail-sublabel {
+  font-size: 0.7rem;
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.cost-total-row td {
+  background: #f3f4f6;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+  color: #6b7280;
+}

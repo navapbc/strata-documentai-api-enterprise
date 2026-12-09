@@ -14,7 +14,7 @@ from documentai_api.classifiers.api_response import finalize_v1_response
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
-from documentai_api.constants.processing import ProcessStatus, UsageReason
+from documentai_api.constants.processing import PipelineStep, ProcessStatus
 from documentai_api.dtos.classification import PreclassificationMatchResult
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
 from documentai_api.dtos.processing import InternalApiResponse, PreExtractionResult
@@ -259,7 +259,7 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str, ddb_key: str) -> _Bl
     if content_type and content_type.startswith("image/"):
         try:
             ocr_words, ocr_lines = invoke_words_and_lines_and_track(
-                file_bytes, ddb_key=ddb_key, reason=UsageReason.PRECLASSIFICATION
+                file_bytes, ddb_key=ddb_key, pipeline_step=PipelineStep.PRECLASSIFICATION
             )
         except Exception as e:
             logger.warning(f"Textract word fetch failed before blur detection: {e}")

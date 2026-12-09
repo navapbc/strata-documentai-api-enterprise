@@ -372,3 +372,28 @@ def test_demo_presigned_missing_input_location_returns_500(api_client, mocker):
 
     assert response.status_code == 500
     assert "Demo storage not configured" in response.json()["detail"]
+
+
+def test_demo_detail_does_not_return_cost(api_client, ddb_doc_metadata_table):
+    """GET /v1/demo/documents/{id} never exposes costEstimate or totalCostUsd."""
+    from decimal import Decimal
+
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: "demo-cost-job.pdf",
+            DocumentMetadata.JOB_ID: "demo-cost-job",
+            DocumentMetadata.TENANT_ID: "test-demo-tenant-id",
+            DocumentMetadata.ORIGINAL_FILE_NAME: "demo-cost-job.pdf",
+            DocumentMetadata.PROCESS_STATUS: "completed",
+            DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
+            DocumentMetadata.API_KEY_NAME: "test-sub",
+            DocumentMetadata.ESTIMATED_COST: {
+                "bda#extraction#customOutput#pages": Decimal("0.04"),
+            },
+        }
+    )
+    response = api_client.get("/v1/demo/documents/demo-cost-job")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["costEstimate"] is None
+    assert data["totalCostUsd"] is None

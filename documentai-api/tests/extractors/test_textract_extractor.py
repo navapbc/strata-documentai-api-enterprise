@@ -61,7 +61,7 @@ def test_extract_textract_identity_returns_result_on_success(mocker):
 
 
 def test_extract_textract_identity_tracks_analyze_id_cost(mocker):
-    from documentai_api.constants.processing import TextractOperation, UsageReason
+    from documentai_api.constants.processing import PipelineStep, TextractOperation
 
     mocker.patch(
         "documentai_api.extractors.textract.is_textract_identity_enabled",
@@ -80,7 +80,7 @@ def test_extract_textract_identity_tracks_analyze_id_cost(mocker):
     extract_textract_identity("image/jpeg", b"bytes", "test-key")
 
     mock_track.assert_called_once_with(
-        "test-key", UsageReason.EXTRACTION, TextractOperation.ANALYZE_ID
+        "test-key", PipelineStep.EXTRACTION, TextractOperation.ANALYZE_ID
     )
 
 

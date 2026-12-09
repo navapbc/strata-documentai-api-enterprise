@@ -1092,7 +1092,7 @@ def test_main_tracks_layout_ocr_cost(
     input_pdf, mocker, mock_invoke_bda, monkeypatch, ocr_mapping_ddb_record
 ):
     """The OCR mapping layout call is recorded as extraction cost on the document."""
-    from documentai_api.constants.processing import TextractOperation, UsageReason
+    from documentai_api.constants.processing import PipelineStep, TextractOperation
 
     monkeypatch.setenv("OCR_MAPPING_QUEUE_URL", "https://sqs/ocr-mapping-queue")
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
@@ -1105,7 +1105,7 @@ def test_main_tracks_layout_ocr_cost(
 
     mock_track.assert_called_once()
     args = mock_track.call_args.args
-    assert args[1] == UsageReason.EXTRACTION
+    assert args[1] == PipelineStep.EXTRACTION
     assert args[2] == TextractOperation.ANALYZE_DOCUMENT_LAYOUT
 
 
