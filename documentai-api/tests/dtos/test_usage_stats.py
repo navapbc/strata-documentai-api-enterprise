@@ -1,6 +1,10 @@
 """Tests for the UsageStats DTO - the shared usage-metric serialization contract."""
 
-from documentai_api.dtos.usage_stats import UsageStats, model_usage_from_maps
+from documentai_api.dtos.usage_stats import (
+    UsageStats,
+    model_usage_from_maps,
+    sum_estimated_cost,
+)
 
 ALL_FIELDS = {
     "total_records",
@@ -183,3 +187,26 @@ def test_sum_merges_by_model_and_totals():
     assert total.by_model["m1"] == {"input_tokens": 15, "output_tokens": 3, "estimated_cost": 0.3}
     assert total.total_bedrock_input_tokens == 16
     assert total.total_estimated_cost == 0.35
+
+
+def test_sum_estimated_cost_counts_every_entry():
+    cost = {
+        "nova-pro#extraction#ocrMapping#in": "0.001",
+        "bda#extraction#customOutput#pages": 0.04,
+        "textract#extraction#analyzeId#pages": "0.025",
+    }
+    assert sum_estimated_cost(cost) == 0.066
+
+
+def test_sum_estimated_cost_handles_missing_and_bad_values():
+    assert sum_estimated_cost(None) == 0.0
+    assert sum_estimated_cost({"a": "oops", "b": "0.5"}) == 0.5
+
+
+def test_from_model_usage_explicit_cost_overrides_by_model_sum():
+    stats = UsageStats.from_model_usage(
+        {"m1": {"input_tokens": 1, "output_tokens": 1, "estimated_cost": 0.1}},
+        estimated_cost=0.14,
+    )
+    assert stats.total_estimated_cost == 0.14
+    assert stats.by_model["m1"]["estimated_cost"] == 0.1

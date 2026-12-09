@@ -740,6 +740,39 @@ def test_process_record_usage_stats():
     }
 
 
+def test_process_record_total_cost_includes_service_page_costs():
+    """total_estimated_cost sums the whole map; by_model stays LLM-only."""
+    stats = _initialize_stats("2026-02-20")
+    record = {
+        "file_name": "test.pdf",
+        "tokens_by_model": {"nova-lite#classification#x#in": "1000"},
+        "estimated_cost": {
+            "nova-lite#classification#x#in": "0.001",
+            "bda#extraction#customOutput#pages": "0.04",
+            "textract#extraction#analyzeId#pages": "0.025",
+        },
+    }
+
+    _process_record(record, stats)
+
+    assert stats["usage_stats"]["total_estimated_cost"] == 0.066
+    assert stats["usage_stats"]["by_model"]["nova-lite"]["estimated_cost"] == 0.001
+
+
+def test_process_record_service_cost_without_llm_calls_is_counted():
+    """A record with only BDA/Textract cost (no LLM keys) still adds to the total."""
+    stats = _initialize_stats("2026-02-20")
+    record = {
+        "file_name": "test.pdf",
+        "estimated_cost": {"bda#extraction#standardOutput#pages": "0.01"},
+    }
+
+    _process_record(record, stats)
+
+    assert stats["usage_stats"]["total_estimated_cost"] == 0.01
+    assert stats["usage_stats"]["by_model"] == {}
+
+
 def test_process_record_usage_stats_invalid_values_skipped():
     """Test _process_record skips invalid usage values via contextlib.suppress."""
     stats = _initialize_stats("2026-02-20")

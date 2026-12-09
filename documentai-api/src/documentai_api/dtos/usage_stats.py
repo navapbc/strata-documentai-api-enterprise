@@ -50,7 +50,7 @@ def model_usage_from_maps(
     """Collapse a record's tokensByModel / estimatedCost maps into per-model totals.
 
     Both maps share the key format {model}#{reason}#{sub_reason}#{in|out}. Keys in any
-    other shape (legacy nested maps, future "pages" cost entries) are skipped.
+    other shape (legacy nested maps, BDA/Textract "pages" cost entries) are skipped.
     """
     by_model: dict[str, dict[str, float]] = {}
     if not isinstance(tokens_by_model, dict):
@@ -72,6 +72,17 @@ def model_usage_from_maps(
     return by_model
 
 
+def sum_estimated_cost(estimated_cost: dict[str, Any] | None) -> float:
+    """Sum every value in a record's estimatedCost map: LLM, BDA and Textract entries.
+
+    Unlike model_usage_from_maps this does not look at key shapes, so any cost entry
+    written to the map counts toward the document's total.
+    """
+    if not isinstance(estimated_cost, dict):
+        return 0.0
+    return round(sum(_to_float(v) for v in estimated_cost.values()), _COST_DECIMAL_PLACES)
+
+
 def _clean_by_model(raw: Any) -> dict[str, dict[str, float]]:
     """Coerce a by_model dict from S3/Athena JSON into canonical numeric entries."""
     cleaned: dict[str, dict[str, float]] = {}
@@ -87,8 +98,10 @@ class UsageStats:
     All fields default to 0 for backward compatibility - an old stats.json
     missing a newly added field reads as 0, not an error.
 
-    total_bedrock_*_tokens and total_estimated_cost are sums over by_model, which holds
-    per-model {input_tokens, output_tokens, estimated_cost}.
+    total_bedrock_*_tokens are sums over by_model, which holds per-model
+    {input_tokens, output_tokens, estimated_cost} for LLM calls only.
+    total_estimated_cost is the sum of the whole estimatedCost map, so it also includes
+    BDA and Textract page costs and can exceed the sum of by_model costs.
     """
 
     total_records: int = 0
@@ -121,13 +134,23 @@ class UsageStats:
         return asdict(self)
 
     @classmethod
-    def from_model_usage(cls, by_model: dict[str, dict[str, float]]) -> UsageStats:
-        """Build from per-model usage, deriving the token and cost totals."""
+    def from_model_usage(
+        cls, by_model: dict[str, dict[str, float]], estimated_cost: float | None = None
+    ) -> UsageStats:
+        """Build from per-model usage, deriving the token totals.
+
+        total_estimated_cost is estimated_cost when given (the record's whole cost,
+        including service costs); otherwise it is the sum of the per-model costs.
+        """
         return cls(
             total_bedrock_input_tokens=int(sum(e[MODEL_INPUT_TOKENS] for e in by_model.values())),
             total_bedrock_output_tokens=int(sum(e[MODEL_OUTPUT_TOKENS] for e in by_model.values())),
-            total_estimated_cost=round(
-                sum(e[MODEL_ESTIMATED_COST] for e in by_model.values()), _COST_DECIMAL_PLACES
+            total_estimated_cost=(
+                round(estimated_cost, _COST_DECIMAL_PLACES)
+                if estimated_cost is not None
+                else round(
+                    sum(e[MODEL_ESTIMATED_COST] for e in by_model.values()), _COST_DECIMAL_PLACES
+                )
             ),
             by_model=by_model,
         )

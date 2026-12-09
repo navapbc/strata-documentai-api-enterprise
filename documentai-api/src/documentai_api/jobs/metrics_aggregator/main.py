@@ -24,7 +24,12 @@ from documentai_api.constants.metrics import (
     TimingMetrics,
 )
 from documentai_api.constants.processing import ExtractMethod
-from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage, model_usage_from_maps
+from documentai_api.dtos.usage_stats import (
+    UsageStats,
+    merge_model_usage,
+    model_usage_from_maps,
+    sum_estimated_cost,
+)
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.dates import validate_yyyymmdd_format
@@ -340,10 +345,14 @@ def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
             stats["usage_stats"]["total_bda_pages"] += int(bda_pages)
 
     by_model = model_usage_from_maps(record.get("tokens_by_model"), record.get("estimated_cost"))
+    # whole-record cost: every estimatedCost entry (LLM, BDA, Textract), not just by_model
+    total_cost = sum_estimated_cost(record.get("estimated_cost"))
     if not by_model:
         by_model = _legacy_model_usage(record)
-    record_usage = UsageStats.from_model_usage(by_model)
-    if record_usage.by_model:
+        # legacy records have no cost map; their cost is priced from the token counts
+        total_cost += sum(e["estimated_cost"] for e in by_model.values())
+    record_usage = UsageStats.from_model_usage(by_model, estimated_cost=total_cost)
+    if record_usage.by_model or total_cost:
         _add_model_usage(stats["usage_stats"], record_usage)
 
     # timing stats

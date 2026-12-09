@@ -311,7 +311,15 @@ def test_generate_daily_usage_prices_and_merges_legacy_model_rows(monkeypatch):
     monkeypatch.setenv("GLUE_DATABASE_NAME", "db")
     monkeypatch.setenv("DDB_RAW_DATA_TABLE_NAME", "tbl")
     monkeypatch.setenv("ATHENA_WORKGROUP_NAME", "wg")
-    scalar = [{"date": "2026-06-15", "tenant_id": "t", "total_records": "2"}]
+    # scalar total sums whole cost maps: 0.5 LLM + 0.1 BDA/Textract page cost
+    scalar = [
+        {
+            "date": "2026-06-15",
+            "tenant_id": "t",
+            "total_records": "2",
+            "total_estimated_cost": "0.6",
+        }
+    ]
     base = {"date": "2026-06-15", "tenant_id": "t", "model_id": "m1"}
     model_rows = [
         {**base, "input_tokens": "1000.0", "output_tokens": "100.0", "estimated_cost": "0.5"},
@@ -333,4 +341,5 @@ def test_generate_daily_usage_prices_and_merges_legacy_model_rows(monkeypatch):
         "estimated_cost": 0.75,
     }
     assert row["total_bedrock_input_tokens"] == 1300
-    assert row["total_estimated_cost"] == 0.75
+    # 0.6 from the cost maps (incl. service cost) + 0.25 priced legacy; by_model is LLM-only
+    assert row["total_estimated_cost"] == pytest.approx(0.85)
