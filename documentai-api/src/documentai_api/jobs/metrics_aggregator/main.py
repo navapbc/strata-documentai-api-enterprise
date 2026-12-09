@@ -24,10 +24,11 @@ from documentai_api.constants.metrics import (
     TimingMetrics,
 )
 from documentai_api.constants.processing import ExtractMethod
-from documentai_api.dtos.usage_stats import UsageStats, model_usage_from_maps
+from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage, model_usage_from_maps
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.dates import validate_yyyymmdd_format
+from documentai_api.utils.llm_cost import compute_llm_cost
 from documentai_api.utils.response_codes import ResponseCodes
 
 logger = get_logger(__name__)
@@ -217,6 +218,40 @@ def _initialize_stats(target_date: str) -> dict[str, Any]:
     }
 
 
+def _legacy_model_usage(record: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """Per-model usage for a record written before tokensByModel existed.
+
+    Reads the legacy preclassification_* / crop_* attributes, each attributed to its
+    *_model_id, and prices them from the token counts (no cost was recorded then).
+    Only used when the record has no current-format tokensByModel keys, so a record is
+    never counted from both sources.
+    """
+    legacy: dict[str, dict[str, float]] = {}
+    for prefix in ("preclassification", "crop"):
+        model_id = record.get(f"{prefix}_model_id")
+        if not model_id:
+            continue
+        in_tokens = out_tokens = 0
+        with contextlib.suppress(ValueError, TypeError):
+            in_tokens = int(record.get(f"{prefix}_input_tokens") or 0)
+        with contextlib.suppress(ValueError, TypeError):
+            out_tokens = int(record.get(f"{prefix}_output_tokens") or 0)
+        if not (in_tokens or out_tokens):
+            continue
+        cost = compute_llm_cost(model_id, in_tokens, out_tokens) or 0.0
+        merge_model_usage(
+            legacy,
+            {
+                model_id: {
+                    "input_tokens": in_tokens,
+                    "output_tokens": out_tokens,
+                    "estimated_cost": cost,
+                }
+            },
+        )
+    return legacy
+
+
 def _add_model_usage(usage_stats: dict[str, Any], record_usage: UsageStats) -> None:
     """Fold one record's per-model usage into the running usage_stats dict."""
     merged = UsageStats.from_aggregator({"usage_stats": usage_stats})
@@ -304,9 +339,10 @@ def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
         with contextlib.suppress(ValueError, TypeError):
             stats["usage_stats"]["total_bda_pages"] += int(bda_pages)
 
-    record_usage = UsageStats.from_model_usage(
-        model_usage_from_maps(record.get("tokens_by_model"), record.get("estimated_cost"))
-    )
+    by_model = model_usage_from_maps(record.get("tokens_by_model"), record.get("estimated_cost"))
+    if not by_model:
+        by_model = _legacy_model_usage(record)
+    record_usage = UsageStats.from_model_usage(by_model)
     if record_usage.by_model:
         _add_model_usage(stats["usage_stats"], record_usage)
 

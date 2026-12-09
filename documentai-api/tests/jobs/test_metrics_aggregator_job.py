@@ -813,3 +813,57 @@ def test_process_record_tolerates_unparsed_map_strings():
     record = {"file_name": "x.pdf", "tokens_by_model": "{a=1}", "estimated_cost": ""}
     _process_record(record, stats)
     assert stats["usage_stats"]["by_model"] == {}
+
+
+def _legacy_record(**extra):
+    return {
+        "file_name": "old.pdf",
+        "process_status": "success",
+        "created_at": "2026-06-20T10:00:00Z",
+        "preclassification_model_id": "us.amazon.nova-lite-v1:0",
+        "preclassification_input_tokens": "1000",
+        "preclassification_output_tokens": "50",
+        "crop_model_id": "us.amazon.nova-lite-v1:0",
+        "crop_input_tokens": "800",
+        "crop_output_tokens": "30",
+        **extra,
+    }
+
+
+def test_process_record_falls_back_to_legacy_columns():
+    """Records written before tokensByModel are counted from preclassification/crop columns."""
+    stats = _initialize_stats("2026-06-20")
+    _process_record(_legacy_record(), stats)
+
+    usage = stats["usage_stats"]
+    assert usage["total_bedrock_input_tokens"] == 1800
+    assert usage["total_bedrock_output_tokens"] == 80
+    assert usage["by_model"]["us.amazon.nova-lite-v1:0"]["input_tokens"] == 1800
+    assert usage["total_estimated_cost"] > 0  # priced from token counts
+
+
+def test_process_record_legacy_fallback_skips_empty_values():
+    stats = _initialize_stats("2026-06-20")
+    record = _legacy_record(
+        preclassification_input_tokens="",
+        preclassification_output_tokens="",
+        crop_input_tokens="invalid",
+        crop_output_tokens="",
+    )
+    _process_record(record, stats)
+    assert stats["usage_stats"]["by_model"] == {}
+    assert stats["usage_stats"]["total_bedrock_input_tokens"] == 0
+
+
+def test_process_record_current_keys_win_over_legacy_columns():
+    """A record with both sources is counted once, from the maps."""
+    stats = _initialize_stats("2026-12-09")
+    record = _legacy_record(
+        tokens_by_model={"m1#a#b#in": "10", "m1#a#b#out": "2"},
+        estimated_cost={"m1#a#b#in": "0.5"},
+    )
+    _process_record(record, stats)
+
+    usage = stats["usage_stats"]
+    assert usage["total_bedrock_input_tokens"] == 10
+    assert list(usage["by_model"]) == ["m1"]
