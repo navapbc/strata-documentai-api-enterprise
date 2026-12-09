@@ -19,8 +19,8 @@ from opentelemetry import trace
 
 from documentai_api.constants.defaults import SystemDefaults
 from documentai_api.constants.processing import (
-    LlmUsageSubReason,
-    UsageReason,
+    PipelineOperation,
+    PipelineStep,
 )
 from documentai_api.logging import get_logger
 from documentai_api.services.textract import TextractWord
@@ -148,8 +148,8 @@ def _check_empty_quadrants_for_text(
                 model_id=model_id,
                 temperature=0.0,
                 ddb_key=ddb_key,
-                reason=UsageReason.BLUR,
-                sub_reason=LlmUsageSubReason.QUADRANT_CHECK,
+                pipeline_step=PipelineStep.BLUR,
+                operation=PipelineOperation.QUADRANT_CHECK,
             )
             text = response["output"]["message"]["content"][0]["text"]
             match = _YES_NO_RE.search(text)
@@ -281,7 +281,7 @@ def detect_blur(
             span.set_attribute("document.content_type", content_type)
             if words is None:
                 words = invoke_words_and_track(
-                    image_bytes, ddb_key=ddb_key, reason=UsageReason.BLUR
+                    image_bytes, ddb_key=ddb_key, pipeline_step=PipelineStep.BLUR
                 )
         elapsed = round(time.time() - start, 2)
 

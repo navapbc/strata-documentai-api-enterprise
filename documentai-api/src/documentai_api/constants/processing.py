@@ -216,7 +216,7 @@ class LlmTokenDirection(StrEnum):
     OUT = "out"
 
 
-class UsageReason(StrEnum):
+class PipelineStep(StrEnum):
     """High-level pipeline stage that consumed tokens or billed pages (LLM, BDA and Textract cost)."""
 
     PRECLASSIFICATION = "preclassification"
@@ -224,7 +224,7 @@ class UsageReason(StrEnum):
     BLUR = "blur"
 
 
-class LlmUsageSubReason(StrEnum):
+class PipelineOperation(StrEnum):
     """Specific operation within a pipeline stage."""
 
     CLASSIFICATION = "classification"
@@ -254,6 +254,17 @@ class ServiceCostSubReason(StrEnum):
 
 # unit slot of a service cost key, mirroring "in"/"out" for LLM token keys
 SERVICE_COST_UNIT_PAGES = "pages"
+
+
+class CostEntryType(StrEnum):
+    MODEL = "model"
+    SERVICE = "service"
+
+
+class CostEntryUnit(StrEnum):
+    IN = "in"
+    OUT = "out"
+    PAGES = "pages"
 
 
 class S3MetadataKeys:

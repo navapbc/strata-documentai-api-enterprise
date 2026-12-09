@@ -13,7 +13,7 @@ from pypdf import PdfReader
 
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
-from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
+from documentai_api.constants.processing import PipelineOperation, PipelineStep
 from documentai_api.dtos.classification import (
     BedrockClassificationResult,
     PreclassificationMatchResult,
@@ -177,8 +177,8 @@ def _invoke_preclassification(
                 messages=messages,
                 model_id=model_id,
                 ddb_key=ddb_key,
-                reason=UsageReason.PRECLASSIFICATION,
-                sub_reason=LlmUsageSubReason.CLASSIFICATION,
+                pipeline_step=PipelineStep.PRECLASSIFICATION,
+                operation=PipelineOperation.CLASSIFICATION,
             )
         elapsed = round(time.time() - start, 2)
 
@@ -453,8 +453,8 @@ def find_matching_blueprint(
                 model_id=model_id,
                 temperature=0.0,
                 ddb_key=ddb_key,
-                reason=UsageReason.PRECLASSIFICATION,
-                sub_reason=LlmUsageSubReason.BLUEPRINT_MATCH,
+                pipeline_step=PipelineStep.PRECLASSIFICATION,
+                operation=PipelineOperation.BLUEPRINT_MATCH,
             )
 
         elapsed = round(time.time() - start, 2)

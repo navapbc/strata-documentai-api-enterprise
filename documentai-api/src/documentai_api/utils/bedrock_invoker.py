@@ -1,6 +1,6 @@
 from typing import Any
 
-from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
+from documentai_api.constants.processing import PipelineOperation, PipelineStep
 from documentai_api.logging import get_logger
 from documentai_api.services.bedrock import invoke_model
 from documentai_api.utils.ddb import write_tokens_by_model
@@ -13,8 +13,8 @@ def invoke_and_track(
     model_id: str,
     messages: list[Any],
     ddb_key: str,
-    reason: UsageReason,
-    sub_reason: LlmUsageSubReason,
+    pipeline_step: PipelineStep,
+    operation: PipelineOperation,
     max_tokens: int = 256,
     temperature: float | None = None,
     system: list[Any] | None = None,
@@ -32,8 +32,8 @@ def invoke_and_track(
             write_tokens_by_model(
                 ddb_key,
                 model_id,
-                reason,
-                sub_reason,
+                pipeline_step,
+                operation,
                 usage.get("inputTokens", 0),
                 usage.get("outputTokens", 0),
             )

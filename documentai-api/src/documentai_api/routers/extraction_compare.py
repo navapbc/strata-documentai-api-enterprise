@@ -11,7 +11,7 @@ from documentai_api.annotations import AdminClaims, SuperAdminClaims
 from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.processing import (
     ExtractMethod,
-    LlmUsageSubReason,
+    PipelineOperation,
     TextractOperation,
 )
 from documentai_api.logging import get_logger
@@ -45,7 +45,7 @@ router = APIRouter(
 )
 
 _OCR_MAPPING = ExtractMethod.OCR_MAPPING.value
-_OCR_MAPPING_REASON = LlmUsageSubReason.OCR_MAPPING.value
+_OCR_MAPPING_REASON = PipelineOperation.OCR_MAPPING.value
 _PRIMARY_REASON = "primary"
 _SHARED_REASON = "shared"
 _LAYOUT_OCR = TextractOperation.ANALYZE_DOCUMENT_LAYOUT.value
@@ -164,7 +164,7 @@ def get_compare_result(claims: AdminClaims, job_id: str) -> CompareResponse:
         out_c = compute_llm_output_cost(usage.model_id, usage.output_tokens)
         if in_c is None or out_c is None:  # unpriced model
             continue
-        bucket = _OCR_MAPPING_REASON if usage.sub_reason == _OCR_MAPPING_REASON else _SHARED_REASON
+        bucket = _OCR_MAPPING_REASON if usage.operation == _OCR_MAPPING_REASON else _SHARED_REASON
         cost_by_reason[bucket] = round(cost_by_reason.get(bucket, 0.0) + in_c + out_c, 8)
 
     cost_by_reason[_OCR_MAPPING_REASON] = round(

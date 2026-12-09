@@ -54,15 +54,15 @@ def test_compute_bda_cost(is_custom, expected):
 
 def test_compute_service_cost_prices_from_key():
     from documentai_api.constants.processing import (
+        PipelineStep,
         ServiceCostService,
         ServiceCostSubReason,
-        UsageReason,
     )
     from documentai_api.dtos.service_cost import ServiceCostKey
     from documentai_api.utils.llm_cost import compute_service_cost
 
     def key(service, sub):
-        return ServiceCostKey(service, UsageReason.EXTRACTION, sub)
+        return ServiceCostKey(service, PipelineStep.EXTRACTION, sub)
 
     assert (
         compute_service_cost(key(ServiceCostService.BDA, ServiceCostSubReason.BDA_CUSTOM_OUTPUT), 2)
@@ -84,15 +84,15 @@ def test_compute_service_cost_rejects_mismatched_key():
     import pytest
 
     from documentai_api.constants.processing import (
+        PipelineStep,
         ServiceCostService,
         ServiceCostSubReason,
-        UsageReason,
     )
     from documentai_api.dtos.service_cost import ServiceCostKey
     from documentai_api.utils.llm_cost import compute_service_cost
 
     bad = ServiceCostKey(
-        ServiceCostService.BDA, UsageReason.EXTRACTION, ServiceCostSubReason.ANALYZE_ID
+        ServiceCostService.BDA, PipelineStep.EXTRACTION, ServiceCostSubReason.ANALYZE_ID
     )
     with pytest.raises(ValueError, match="No pricing"):
         compute_service_cost(bad, 1)

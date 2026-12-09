@@ -2,7 +2,8 @@
 
 from typing import Any
 
-from documentai_api.models.base import BaseApiResponse
+from documentai_api.constants.processing import CostEntryType, CostEntryUnit
+from documentai_api.models.base import BaseApiResponse, CamelCaseResponse
 
 
 class DocumentListItem(BaseApiResponse):
@@ -24,6 +25,15 @@ class DocumentListResponse(BaseApiResponse):
     documents: list[DocumentListItem]
     count: int
     next_cursor: str | None = None
+
+
+class CostEstimateEntry(CamelCaseResponse):
+    type: CostEntryType
+    name: str
+    pipeline_step: str
+    operation: str
+    unit: CostEntryUnit
+    cost_usd: float
 
 
 class DocumentDetail(BaseApiResponse):
@@ -53,6 +63,8 @@ class DocumentDetail(BaseApiResponse):
     external_document_id: str
     batch_id: str
     fields: dict[str, Any] | None = None
+    cost_estimate: list[CostEstimateEntry] | None = None
+    total_cost_usd: float | None = None
 
 
 class DocumentPreviewResponse(BaseApiResponse):

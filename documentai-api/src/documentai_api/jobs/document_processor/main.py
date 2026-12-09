@@ -30,9 +30,9 @@ from documentai_api.classifiers.document_classification import (
 )
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import (
+    PipelineStep,
     ProcessStatus,
     S3MetadataKeys,
-    UsageReason,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.processing import (
@@ -389,7 +389,7 @@ def _invoke_ocr_mapping_path(
         # to page 1 to avoid UnsupportedDocumentException.
         ocr_bytes = truncate_to_pages(file_bytes, max_pages=1)
         ocr_blocks = invoke_layout_ocr_and_track(
-            ocr_bytes, ddb_key=ddb_key, reason=UsageReason.EXTRACTION
+            ocr_bytes, ddb_key=ddb_key, pipeline_step=PipelineStep.EXTRACTION
         )
         ocr_key = f"{output_prefix}/ocr-mapping/ocr/{ddb_key}.json"
         s3_service.put_object(
