@@ -207,8 +207,6 @@ def test_optimize_crop_happy_path(s3_bucket, mocker):
             bbox=(200, 200, 600, 600),
             crop_result=CropResult(
                 duration_seconds=Decimal("0.5"),
-                input_tokens=100,
-                output_tokens=50,
                 model_id="test-model",
             ),
         ),
@@ -307,8 +305,6 @@ def test_optimize_crop_and_grayscale_single_write(s3_bucket, mocker):
             bbox=(200, 200, 600, 600),
             crop_result=CropResult(
                 duration_seconds=Decimal("0.5"),
-                input_tokens=100,
-                output_tokens=50,
                 model_id="test-model",
             ),
         ),

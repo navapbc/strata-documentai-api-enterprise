@@ -96,7 +96,7 @@ def test_extract_textract_identity_duplicate_dates_falls_back_despite_supplement
         return_value=analyze_id_passport_response,
     )
     mocker.patch(
-        "documentai_api.utils.textract._call_nova_supplemental",
+        "documentai_api.utils.textract._call_supplemental_extraction",
         return_value=[{"field_name": "sex", "value": "F", "block_index": 0}],
     )
 

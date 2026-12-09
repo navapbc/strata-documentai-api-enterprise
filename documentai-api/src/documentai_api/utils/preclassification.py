@@ -13,14 +13,15 @@ from pypdf import PdfReader
 
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
+from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
 from documentai_api.dtos.classification import (
     BedrockClassificationResult,
     PreclassificationMatchResult,
 )
 from documentai_api.forms.spec.registry import get_registry
 from documentai_api.logging import get_logger
-from documentai_api.services.bedrock import invoke_model
 from documentai_api.services.textract import TextractLine
+from documentai_api.utils.bedrock import invoke_and_track
 from documentai_api.utils.otel_context import submit_with_otel_context
 from documentai_api.utils.pdf import chunk_pdf, truncate_pdf_to_pages
 from documentai_api.utils.schemas import DocumentSchema
@@ -115,8 +116,6 @@ def _aggregate_preclassification_results(
     if failed_count:
         logger.warning(f"{failed_count} of {len(results)} classification chunk(s) failed")
 
-    input_tokens = sum(r.input_tokens or 0 for r in successful) or None
-    output_tokens = sum(r.output_tokens or 0 for r in successful) or None
     duration_seconds = max(
         (r.duration_seconds for r in successful if r.duration_seconds is not None), default=None
     )
@@ -147,15 +146,17 @@ def _aggregate_preclassification_results(
             else all(r.category_match for r in successful if r.category_match is not None)
         ),
         is_identity_document=any(r.is_identity_document for r in successful),
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
         duration_seconds=duration_seconds,
         model_id=first_chunk.model_id,
     )
 
 
 def _invoke_preclassification(
-    document_bytes: bytes, content_type: str, user_category: str | None, model_id: str
+    document_bytes: bytes,
+    content_type: str,
+    user_category: str | None,
+    model_id: str,
+    ddb_key: str = "",
 ) -> BedrockClassificationResult | None:
     """Send a single content block to Bedrock and return the parsed result, or None on failure."""
     prompt = PreClassificationDefaults.PROMPT.replace(
@@ -172,10 +173,15 @@ def _invoke_preclassification(
         with tracer.start_as_current_span("bedrock.preclassify") as span:
             span.set_attribute("bedrock.model_id", model_id)
             span.set_attribute("document.content_type", content_type)
-            response = invoke_model(messages=messages, model_id=model_id)
+            response = invoke_and_track(
+                messages=messages,
+                model_id=model_id,
+                ddb_key=ddb_key,
+                reason=LlmUsageReason.PRECLASSIFICATION,
+                sub_reason=LlmUsageSubReason.CLASSIFICATION,
+            )
         elapsed = round(time.time() - start, 2)
 
-        usage = response.get("usage", {})
         text = response["output"]["message"]["content"][0]["text"]
 
         try:
@@ -193,8 +199,6 @@ def _invoke_preclassification(
             has_multipage_inconsistency_reason=parsed.has_multipage_inconsistency_reason,
             category_match=parsed.category_match if user_category else None,
             is_identity_document=parsed.is_identity_document,
-            input_tokens=usage.get("inputTokens"),
-            output_tokens=usage.get("outputTokens"),
             duration_seconds=Decimal(str(elapsed)),
             model_id=model_id,
         )
@@ -214,7 +218,7 @@ def _invoke_preclassification(
 
 
 def preclassify_document(
-    document_bytes: bytes, content_type: str, user_category: str | None = None
+    document_bytes: bytes, content_type: str, user_category: str | None = None, ddb_key: str = ""
 ) -> BedrockClassificationResult:
     """Classify document type and count using Bedrock vision model."""
     if content_type not in SUPPORTED_CLASSIFICATION_TYPES:
@@ -250,13 +254,14 @@ def preclassify_document(
                     content_type,
                     user_category,
                     model_id,
+                    ddb_key,
                 )
                 for chunk in chunks
             ]
         return _aggregate_preclassification_results([f.result() for f in futures])
     else:
         result = _invoke_preclassification(
-            document_bytes, content_type, user_category, get_classification_model_id()
+            document_bytes, content_type, user_category, get_classification_model_id(), ddb_key
         )
         if result is None:
             return BedrockClassificationResult(
@@ -388,7 +393,7 @@ def _build_blueprint_prompt(schemas: dict[str, DocumentSchema]) -> str:
 
 
 def find_matching_blueprint(
-    document_bytes: bytes, content_type: str, category: str | None = None
+    document_bytes: bytes, content_type: str, category: str | None = None, ddb_key: str = ""
 ) -> PreclassificationMatchResult:
     """Match a document against available BDA blueprints.
 
@@ -443,10 +448,16 @@ def find_matching_blueprint(
             span.set_attribute("bedrock.model_id", model_id)
             span.set_attribute("document.content_type", content_type)
             span.set_attribute("blueprint.schema_count", len(schemas))
-            response = invoke_model(messages=messages, model_id=model_id, temperature=0.0)
+            response = invoke_and_track(
+                messages=messages,
+                model_id=model_id,
+                temperature=0.0,
+                ddb_key=ddb_key,
+                reason=LlmUsageReason.PRECLASSIFICATION,
+                sub_reason=LlmUsageSubReason.BLUEPRINT_MATCH,
+            )
 
         elapsed = round(time.time() - start, 2)
-        usage = response.get("usage", {})
         text = response["output"]["message"]["content"][0]["text"]
 
         try:
@@ -454,8 +465,6 @@ def find_matching_blueprint(
         except ValidationError as e:
             logger.warning(f"Blueprint matching returned invalid output: {e}")
             return PreclassificationMatchResult(
-                input_tokens=usage.get("inputTokens"),
-                output_tokens=usage.get("outputTokens"),
                 duration_seconds=Decimal(str(elapsed)),
             )
 
@@ -484,8 +493,6 @@ def find_matching_blueprint(
             matched_document_type=matched,
             confidence=max(0.0, min(1.0, parsed.confidence)),
             category=matched_schema.category if matched_schema else None,
-            input_tokens=usage.get("inputTokens"),
-            output_tokens=usage.get("outputTokens"),
             duration_seconds=Decimal(str(elapsed)),
         )
     except Exception as e:

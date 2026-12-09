@@ -18,7 +18,7 @@ from documentai_api.utils.extraction_timing import get_elapsed_time_seconds
 from documentai_api.utils.ssm import is_textract_identity_enabled
 from documentai_api.utils.textract import (
     extract_fields_from_analyze_id,
-    extract_supplemental_fields_via_nova,
+    extract_supplemental_fields,
     get_id_type,
 )
 
@@ -86,8 +86,8 @@ def extract_textract_identity(
             try:
                 with tracer.start_as_current_span("bedrock.supplemental_extraction") as span:
                     span.set_attribute("document.key", ddb_key)
-                    supplemental = extract_supplemental_fields_via_nova(
-                        all_blocks, *supplemental_config
+                    supplemental = extract_supplemental_fields(
+                        all_blocks, *supplemental_config, ddb_key=ddb_key
                     )
                 fields.update(supplemental)
             except Exception as e:

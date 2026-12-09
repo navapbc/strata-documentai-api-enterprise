@@ -8,10 +8,12 @@ from freezegun import freeze_time
 from documentai_api.constants.processing import (
     ExtractMethod,
     LlmUsageReason,
+    LlmUsageSubReason,
     ProcessStatus,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
+from documentai_api.dtos.llm_usage import LlmTokenUsage
 from documentai_api.dtos.processing import InternalApiResponse
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.utils import ddb as ddb_util
@@ -713,79 +715,172 @@ def test_upsert_ddb_is_standard_form_false(ddb_doc_metadata_table):
 
 
 def test_write_tokens_by_model_creates_entry(ddb_doc_metadata_table):
-    """First write creates a composite-keyed entry in tokensByModel."""
+    """First write creates flat #in/#out keys in tokensByModel."""
     object_key = "tokens-create"
     ddb_doc_metadata_table.put_item(
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
         }
     )
 
     ddb_util.write_tokens_by_model(
-        object_key, "us.amazon.nova-pro-v1:0", LlmUsageReason.PRECLASSIFICATION, 100, 50
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.CLASSIFICATION,
+        100,
+        50,
     )
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
-    entry = item[DocumentMetadata.TOKENS_BY_MODEL][
-        f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}"
+    tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
+    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    assert tokens[f"{stem}#in"] == Decimal(100)
+    assert tokens[f"{stem}#out"] == Decimal(50)
+
+
+def test_write_tokens_by_model_rounds_cost(ddb_doc_metadata_table):
+    """Float noise is dropped: 24 Nova Pro output tokens is $0.0000768, not ...0000001."""
+    object_key = "tokens-cost-rounding"
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
+        }
+    )
+
+    ddb_util.write_tokens_by_model(
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.BLUEPRINT_MATCH,
+        0,
+        24,
+    )
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
+    assert item[DocumentMetadata.ESTIMATED_COST][f"{stem}#out"] == Decimal("0.0000768")
+
+
+def test_write_tokens_by_model_accumulates_same_key(ddb_doc_metadata_table):
+    """Two writes to the same token key stem add up rather than overwrite."""
+    object_key = "tokens-add"
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
+        }
+    )
+
+    ddb_util.write_tokens_by_model(
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.CLASSIFICATION,
+        100,
+        50,
+    )
+    ddb_util.write_tokens_by_model(
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.CLASSIFICATION,
+        200,
+        75,
+    )
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
+    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    assert tokens[f"{stem}#in"] == Decimal(300)
+    assert tokens[f"{stem}#out"] == Decimal(125)
+
+    assert ddb_util.get_token_usage_by_reason(object_key) == [
+        LlmTokenUsage(
+            "us.amazon.nova-pro-v1:0",
+            LlmUsageReason.PRECLASSIFICATION,
+            LlmUsageSubReason.CLASSIFICATION,
+            input_tokens=300,
+            output_tokens=125,
+        )
     ]
-    assert entry["inputTokens"] == Decimal(100)
-    assert entry["outputTokens"] == Decimal(50)
 
 
 def test_write_tokens_by_model_accumulates_same_model(ddb_doc_metadata_table):
-    """Different reasons under the same model get separate composite keys."""
+    """Different reasons under the same model get separate token key stems."""
     object_key = "tokens-accumulate"
     ddb_doc_metadata_table.put_item(
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
         }
     )
 
     ddb_util.write_tokens_by_model(
-        object_key, "us.amazon.nova-pro-v1:0", LlmUsageReason.PRECLASSIFICATION, 100, 50
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.CLASSIFICATION,
+        100,
+        50,
     )
     ddb_util.write_tokens_by_model(
-        object_key, "us.amazon.nova-pro-v1:0", LlmUsageReason.BLUEPRINT_MATCH, 200, 75
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.BLUEPRINT_MATCH,
+        200,
+        75,
     )
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    assert tokens[f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}"][
-        "inputTokens"
-    ] == Decimal(100)
-    assert tokens[f"us.amazon.nova-pro-v1:0#{LlmUsageReason.BLUEPRINT_MATCH}"][
-        "inputTokens"
-    ] == Decimal(200)
+    c1 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    c2 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
+    assert tokens[f"{c1}#in"] == Decimal(100)
+    assert tokens[f"{c2}#in"] == Decimal(200)
 
 
 def test_write_tokens_by_model_separate_keys_per_model(ddb_doc_metadata_table):
-    """Different model IDs produce separate composite keys."""
+    """Different model IDs produce separate token key stems."""
     object_key = "tokens-separate"
     ddb_doc_metadata_table.put_item(
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
         }
     )
 
     ddb_util.write_tokens_by_model(
-        object_key, "us.amazon.nova-pro-v1:0", LlmUsageReason.OCR_MAPPING, 100, 50
+        object_key,
+        "us.amazon.nova-pro-v1:0",
+        LlmUsageReason.EXTRACTION,
+        LlmUsageSubReason.OCR_MAPPING,
+        100,
+        50,
     )
     ddb_util.write_tokens_by_model(
-        object_key, "us.amazon.nova-lite-v1:0", LlmUsageReason.PRECLASSIFICATION, 200, 75
+        object_key,
+        "us.amazon.nova-lite-v1:0",
+        LlmUsageReason.PRECLASSIFICATION,
+        LlmUsageSubReason.CLASSIFICATION,
+        200,
+        75,
     )
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    assert tokens[f"us.amazon.nova-pro-v1:0#{LlmUsageReason.OCR_MAPPING}"][
-        "inputTokens"
-    ] == Decimal(100)
-    assert tokens[f"us.amazon.nova-lite-v1:0#{LlmUsageReason.PRECLASSIFICATION}"][
-        "inputTokens"
-    ] == Decimal(200)
+    c1 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}"
+    c2 = f"us.amazon.nova-lite-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    assert tokens[f"{c1}#in"] == Decimal(100)
+    assert tokens[f"{c2}#in"] == Decimal(200)
 
 
 # =============================================================================
@@ -800,11 +895,11 @@ def test_sum_token_usage_by_model_collapses_reasons(ddb_doc_metadata_table):
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}": {
+                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}": {
                     "inputTokens": Decimal(100),
                     "outputTokens": Decimal(50),
                 },
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.BLUEPRINT_MATCH}": {
+                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}": {
                     "inputTokens": Decimal(200),
                     "outputTokens": Decimal(75),
                 },
@@ -824,11 +919,11 @@ def test_sum_token_usage_by_model_separate_models(ddb_doc_metadata_table):
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.OCR_MAPPING}": {
+                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}": {
                     "inputTokens": Decimal(100),
                     "outputTokens": Decimal(50),
                 },
-                f"us.amazon.nova-lite-v1:0#{LlmUsageReason.CROP_DETECTION}": {
+                f"us.amazon.nova-lite-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}": {
                     "inputTokens": Decimal(200),
                     "outputTokens": Decimal(75),
                 },
@@ -855,6 +950,76 @@ def test_sum_token_usage_by_model_empty_map(ddb_doc_metadata_table):
     )
 
     assert ddb_util.sum_token_usage_by_model(object_key) == {}
+
+
+# =============================================================================
+# get_token_usage_by_reason
+# =============================================================================
+
+
+def test_get_token_usage_by_reason_reads_legacy_two_part_keys(ddb_doc_metadata_table):
+    """Legacy {model}#{sub_reason} nested maps come back with an empty reason."""
+    object_key = "usage-legacy-two-part"
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.TOKENS_BY_MODEL: {
+                f"us.amazon.nova-pro-v1:0#{LlmUsageSubReason.OCR_MAPPING}": {
+                    "inputTokens": Decimal(100),
+                    "outputTokens": Decimal(50),
+                },
+            },
+        }
+    )
+
+    assert ddb_util.get_token_usage_by_reason(object_key) == [
+        LlmTokenUsage(
+            "us.amazon.nova-pro-v1:0",
+            "",
+            LlmUsageSubReason.OCR_MAPPING,
+            input_tokens=100,
+            output_tokens=50,
+        )
+    ]
+
+
+def test_get_token_usage_by_reason_mixes_flat_and_legacy_keys(ddb_doc_metadata_table):
+    """Flat #in/#out pairs fold together; legacy entries are read alongside them."""
+    object_key = "usage-mixed"
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.TOKENS_BY_MODEL: {
+                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#in": Decimal(
+                    10
+                ),
+                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#out": Decimal(
+                    5
+                ),
+                "us.amazon.nova-lite-v1:0#preclassification": {
+                    "inputTokens": Decimal(200),
+                    "outputTokens": Decimal(75),
+                },
+            },
+        }
+    )
+
+    usage = sorted(ddb_util.get_token_usage_by_reason(object_key), key=lambda u: u.model_id)
+
+    assert usage == [
+        LlmTokenUsage("us.amazon.nova-lite-v1:0", "", "preclassification", 200, 75),
+        LlmTokenUsage(
+            "us.amazon.nova-pro-v1:0",
+            LlmUsageReason.EXTRACTION,
+            LlmUsageSubReason.CROP,
+            input_tokens=10,
+            output_tokens=5,
+        ),
+    ]
+
+
+def test_get_token_usage_by_reason_missing_record(ddb_doc_metadata_table):
+    assert ddb_util.get_token_usage_by_reason("nonexistent-key") == []
 
 
 @pytest.mark.parametrize("is_compare", [True, False])

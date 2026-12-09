@@ -221,10 +221,11 @@ def get_id_type(response: dict[str, Any]) -> str | None:
     return None
 
 
-def extract_supplemental_fields_via_nova(
+def extract_supplemental_fields(
     blocks: list[dict[str, Any]],
     supplemental_fields: dict[str, str],
     supplemental_prompt: str,
+    ddb_key: str,
 ) -> dict[str, Any]:
     """Extract supplemental fields from Blocks via Nova Micro.
 
@@ -238,8 +239,8 @@ def extract_supplemental_fields_via_nova(
         return {}
 
     try:
-        extracted_fields = _call_nova_supplemental(
-            word_blocks, supplemental_fields, supplemental_prompt
+        extracted_fields = _call_supplemental_extraction(
+            word_blocks, supplemental_fields, supplemental_prompt, ddb_key
         )
     except Exception as e:
         logger.warning(f"Nova supplemental field extraction failed: {e}")
@@ -279,13 +280,15 @@ def _get_word_blocks(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return result
 
 
-def _call_nova_supplemental(
+def _call_supplemental_extraction(
     word_blocks: list[dict[str, Any]],
     supplemental_fields: dict[str, str],
     supplemental_prompt: str,
+    ddb_key: str,
 ) -> list[dict[str, Any]]:
     """Call Nova Micro to identify supplemental fields from word blocks."""
-    from documentai_api.services.bedrock import invoke_model
+    from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+    from documentai_api.utils.bedrock import invoke_and_track
     from documentai_api.utils.json_parsing import parse_llm_json
     from documentai_api.utils.ssm import get_supplemental_extraction_model_id
 
@@ -306,11 +309,15 @@ def _call_nova_supplemental(
         blocks_json=json.dumps(indexed_blocks),
     )
 
-    response = invoke_model(
-        model_id=get_supplemental_extraction_model_id(),
+    model_id = get_supplemental_extraction_model_id()
+    response = invoke_and_track(
+        model_id=model_id,
         messages=[{"role": "user", "content": [{"text": prompt}]}],
         max_tokens=512,
         temperature=0.0,
+        ddb_key=ddb_key,
+        reason=LlmUsageReason.EXTRACTION,
+        sub_reason=LlmUsageSubReason.SUPPLEMENTAL,
     )
 
     output_text = response["output"]["message"]["content"][0]["text"]

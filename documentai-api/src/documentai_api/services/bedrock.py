@@ -36,6 +36,4 @@ def invoke_model(
 
     if system is not None:
         kwargs["system"] = system
-    response = client.converse(**kwargs)
-
-    return response
+    return client.converse(**kwargs)

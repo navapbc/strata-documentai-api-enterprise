@@ -44,12 +44,16 @@ class DocumentMetadata:
     PRECLASSIFICATION_CATEGORY = "preclassificationCategory"
     PRECLASSIFICATION_CATEGORY_MATCH = "preclassificationCategoryMatch"
     PRECLASSIFICATION_CONFIDENCE = "preclassificationConfidence"
+    # legacy: written before tokensByModel; no longer written, kept as read
+    # fallbacks for records from older deployments
     PRECLASSIFICATION_INPUT_TOKENS = "preclassificationInputTokens"
     PRECLASSIFICATION_OUTPUT_TOKENS = "preclassificationOutputTokens"
     PRECLASSIFICATION_DURATION_SECONDS = "preclassificationDurationSeconds"
     PRECLASSIFICATION_MODEL_ID = "preclassificationModelId"
     PRECLASSIFICATION_BLUEPRINT_MATCHED_TYPE = "preclassificationBlueprintMatchedType"
     PRECLASSIFICATION_BLUEPRINT_MATCH_CONFIDENCE = "preclassificationBlueprintMatchConfidence"
+    # legacy: written before tokensByModel; no longer written, kept as read
+    # fallbacks for records from older deployments
     PRECLASSIFICATION_BLUEPRINT_MATCH_INPUT_TOKENS = "preclassificationBlueprintMatchInputTokens"
     PRECLASSIFICATION_BLUEPRINT_MATCH_OUTPUT_TOKENS = "preclassificationBlueprintMatchOutputTokens"
     PRECLASSIFICATION_BLUEPRINT_MATCH_DURATION_SECONDS = (
@@ -66,6 +70,8 @@ class DocumentMetadata:
     CROP_BOUNDING_BOX = "cropBoundingBox"
     CROP_RETAINED_PERCENTAGE = "cropRetainedPercentage"
     CROP_DURATION_SECONDS = "cropDurationSeconds"
+    # legacy: written before tokensByModel; no longer written, kept as read
+    # fallbacks for records from older deployments
     CROP_INPUT_TOKENS = "cropInputTokens"
     CROP_OUTPUT_TOKENS = "cropOutputTokens"
     CROP_MODEL_ID = "cropModelId"
@@ -146,6 +152,11 @@ class DocumentMetadata:
     API_RESPONSES_BY_METHOD = "apiResponsesByMethod"
     DURATIONS_BY_METHOD = "durationsByMethod"
     TOKENS_BY_MODEL = "tokensByModel"
+    # Per-document cost map in USD, keyed {service_or_model}#{reason}#{sub_reason}#{unit}.
+    # Holds LLM costs today (unit in/out, same keys as tokensByModel). Meant to also
+    # hold per-page BDA/Textract costs later (unit pages, e.g.
+    # bda#extraction#customOutput#pages), so it can be summed for a document's total.
+    ESTIMATED_COST = "estimatedCost"
     # nested fields within durationsByMethod map
     EXTRACTION_DURATION_SECONDS = "extractionDurationSeconds"
     PROCESSING_STARTED_AT = "processingStartedAt"

@@ -7,7 +7,12 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason
+from documentai_api.constants.processing import (
+    ExtractMethod,
+    LlmUsageReason,
+    LlmUsageSubReason,
+)
+from documentai_api.dtos.llm_usage import LlmTokenUsage
 from documentai_api.routers.extraction_compare import get_compare_result
 from documentai_api.schemas.document_metadata import DocumentMetadata
 
@@ -42,7 +47,7 @@ def _record(primary_method: str, responses: dict[str, str] | None = None) -> dic
 def compare_mocks(mocker: Any) -> Callable[..., None]:
     def _apply(
         primary_method: str = ExtractMethod.TEXTRACT.value,
-        by_reason: dict[str, dict[str, int]] | None = None,
+        by_reason: list[LlmTokenUsage] | None = None,
         record: dict[str, Any] | None = None,
     ) -> None:
         mocker.patch(
@@ -50,7 +55,7 @@ def compare_mocks(mocker: Any) -> Callable[..., None]:
             return_value=record if record is not None else _record(primary_method),
         )
         mocker.patch(f"{_MODULE}.sum_token_usage_by_model", return_value={})
-        mocker.patch(f"{_MODULE}.get_token_usage_by_reason", return_value=by_reason or {})
+        mocker.patch(f"{_MODULE}.get_token_usage_by_reason", return_value=by_reason or [])
 
     return _apply
 
@@ -61,23 +66,50 @@ def test_layout_fee_is_added_to_ocr_mapping_cost(compare_mocks):
     result = get_compare_result(_CLAIMS, "job-1")
 
     assert result.is_completed is True
-    assert result.cost_by_reason[LlmUsageReason.OCR_MAPPING] == pytest.approx(_LAYOUT_FEE)
+    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(_LAYOUT_FEE)
 
 
 def test_layout_fee_adds_to_ocr_mapping_token_cost(compare_mocks):
     compare_mocks(
         ExtractMethod.BDA.value,
-        by_reason={
-            f"{_NOVA_PRO}#{LlmUsageReason.OCR_MAPPING}": {
-                "inputTokens": 1_000_000,
-                "outputTokens": 0,
-            }
-        },
+        by_reason=[
+            LlmTokenUsage(
+                _NOVA_PRO,
+                LlmUsageReason.EXTRACTION,
+                LlmUsageSubReason.OCR_MAPPING,
+                input_tokens=1_000_000,
+            )
+        ],
     )
 
     result = get_compare_result(_CLAIMS, "job-1")
 
-    assert result.cost_by_reason[LlmUsageReason.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
+    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
+
+
+def test_non_ocr_mapping_usage_is_shared_cost(compare_mocks):
+    compare_mocks(
+        ExtractMethod.BDA.value,
+        by_reason=[
+            LlmTokenUsage(
+                _NOVA_PRO,
+                LlmUsageReason.EXTRACTION,
+                LlmUsageSubReason.OCR_MAPPING,
+                input_tokens=1_000_000,
+            ),
+            LlmTokenUsage(
+                _NOVA_PRO,
+                LlmUsageReason.PRECLASSIFICATION,
+                LlmUsageSubReason.CLASSIFICATION,
+                input_tokens=1_000_000,
+            ),
+        ],
+    )
+
+    result = get_compare_result(_CLAIMS, "job-1")
+
+    assert result.cost_by_reason[LlmUsageSubReason.OCR_MAPPING] == pytest.approx(0.80 + _LAYOUT_FEE)
+    assert result.cost_by_reason["shared"] == pytest.approx(0.80)
 
 
 def test_layout_fee_is_not_in_shared_or_primary_cost(compare_mocks):

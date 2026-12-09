@@ -9,7 +9,11 @@ from starlette.datastructures import Headers
 
 from documentai_api.annotations import AdminClaims, SuperAdminClaims
 from documentai_api.constants.api import ApiVisualizationTag
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason, TextractOperation
+from documentai_api.constants.processing import (
+    ExtractMethod,
+    LlmUsageSubReason,
+    TextractOperation,
+)
 from documentai_api.logging import get_logger
 from documentai_api.models.extraction_compare import (
     CompareFieldResult,
@@ -25,7 +29,12 @@ from documentai_api.utils.ddb import (
     sum_token_usage_by_model,
 )
 from documentai_api.utils.jwt_auth import is_super_admin
-from documentai_api.utils.llm_cost import compute_bda_cost, compute_llm_cost, compute_textract_cost
+from documentai_api.utils.llm_cost import (
+    compute_bda_cost,
+    compute_llm_input_cost,
+    compute_llm_output_cost,
+    compute_textract_cost,
+)
 
 logger = get_logger(__name__)
 
@@ -36,7 +45,7 @@ router = APIRouter(
 )
 
 _OCR_MAPPING = ExtractMethod.OCR_MAPPING.value
-_OCR_MAPPING_REASON = LlmUsageReason.OCR_MAPPING.value
+_OCR_MAPPING_REASON = LlmUsageSubReason.OCR_MAPPING.value
 _PRIMARY_REASON = "primary"
 _SHARED_REASON = "shared"
 _LAYOUT_OCR = TextractOperation.ANALYZE_DOCUMENT_LAYOUT.value
@@ -126,12 +135,12 @@ def get_compare_result(claims: AdminClaims, job_id: str) -> CompareResponse:
     object_key = record.get(DocumentMetadata.FILE_NAME, "")
     pages = 1
     tokens = sum_token_usage_by_model(object_key)
-    cost: dict[str, float] = {
-        model_id: round(c, 8)
-        for model_id, entry in tokens.items()
-        if (c := compute_llm_cost(model_id, entry["inputTokens"], entry["outputTokens"]))
-        is not None
-    }
+    cost: dict[str, float] = {}
+    for model_id, entry in tokens.items():
+        in_c = compute_llm_input_cost(model_id, entry["inputTokens"])
+        out_c = compute_llm_output_cost(model_id, entry["outputTokens"])
+        if in_c is not None and out_c is not None:
+            cost[model_id] = round(in_c + out_c, 8)
 
     if primary_method == ExtractMethod.TEXTRACT.value:
         cost[ExtractMethod.TEXTRACT.value] = compute_textract_cost(pages)
@@ -150,13 +159,13 @@ def get_compare_result(claims: AdminClaims, job_id: str) -> CompareResponse:
     # ocrMapping = OCR mapping extraction tokens + the Textract layout OCR fee
     # primary = textract flat fee (when applicable)
     cost_by_reason: dict[str, float] = {}
-    for composite_key, entry in get_token_usage_by_reason(object_key).items():
-        model_id, _, reason = composite_key.partition("#")
-        c = compute_llm_cost(model_id, entry["inputTokens"], entry["outputTokens"])
-        if c is None:
+    for usage in get_token_usage_by_reason(object_key):
+        in_c = compute_llm_input_cost(usage.model_id, usage.input_tokens)
+        out_c = compute_llm_output_cost(usage.model_id, usage.output_tokens)
+        if in_c is None or out_c is None:  # unpriced model
             continue
-        bucket = _OCR_MAPPING_REASON if reason == _OCR_MAPPING_REASON else _SHARED_REASON
-        cost_by_reason[bucket] = round(cost_by_reason.get(bucket, 0.0) + c, 8)
+        bucket = _OCR_MAPPING_REASON if usage.sub_reason == _OCR_MAPPING_REASON else _SHARED_REASON
+        cost_by_reason[bucket] = round(cost_by_reason.get(bucket, 0.0) + in_c + out_c, 8)
 
     cost_by_reason[_OCR_MAPPING_REASON] = round(
         cost_by_reason.get(_OCR_MAPPING_REASON, 0.0) + cost[_LAYOUT_OCR], 8

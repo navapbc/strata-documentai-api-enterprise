@@ -50,8 +50,6 @@ class BedrockClassificationResult:
     has_multipage_inconsistency_reason: str = ""
     category_match: bool | None = None
     is_identity_document: bool = False
-    input_tokens: int | None = None
-    output_tokens: int | None = None
     duration_seconds: Decimal | None = None
     model_id: str | None = None
 
@@ -64,6 +62,4 @@ class PreclassificationMatchResult:
     confidence: float = 0.0
     category: str | None = None
     missing_pages: list[int] = field(default_factory=list)
-    input_tokens: int | None = None
-    output_tokens: int | None = None
     duration_seconds: Decimal | None = None

@@ -209,13 +209,30 @@ class OutputFormatType(StrEnum):
     CSV = "csv"
 
 
+class LlmTokenDirection(StrEnum):
+    """Whether a token count is for the model's input or its output."""
+
+    IN = "in"
+    OUT = "out"
+
+
 class LlmUsageReason(StrEnum):
-    """Which pipeline step consumed the tokens."""
+    """High-level pipeline stage that consumed the tokens."""
 
     PRECLASSIFICATION = "preclassification"
+    EXTRACTION = "extraction"
+    BLUR = "blur"
+
+
+class LlmUsageSubReason(StrEnum):
+    """Specific operation within a pipeline stage."""
+
+    CLASSIFICATION = "classification"
     BLUEPRINT_MATCH = "blueprintMatch"
+    CROP = "crop"
+    QUADRANT_CHECK = "quadrantCheck"
+    SUPPLEMENTAL = "supplemental"
     OCR_MAPPING = "ocrMapping"
-    CROP_DETECTION = "cropDetection"
 
 
 class S3MetadataKeys:

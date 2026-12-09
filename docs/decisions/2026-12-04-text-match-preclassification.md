@@ -100,7 +100,7 @@ For `image/*` uploads, the blur step already calls Textract. The pipeline uses a
 | Blueprint disabled for the tenant | Yes | The disabled outcome stands |
 | Any | Blur rejects it (blurry or no document) | The blur rejection wins |
 
-**Cost:** zero additional Textract calls. No latency or Bedrock saving: both Bedrock calls have already started, and a hit does not shorten the wait. The replaced vision result's token counts are discarded, so `tokensByModel` shows `{}` for these jobs even though two Bedrock calls were made, and Bedrock spend for image forms is under-reported.
+**Cost:** zero additional Textract calls. No latency or Bedrock saving: both Bedrock calls have already started, and a hit does not shorten the wait. Token usage is recorded at each Bedrock call (`invoke_and_track`), so both calls still appear in `tokensByModel` and `estimatedCost` even though their vision result is replaced. (When this ADR was written, tokens were taken from the result and discarded with it, so these jobs showed `{}`.)
 
 **Why LINE blocks, not WORD blocks:** key phrases are multi-word strings (e.g. `"SECTION II - HEALTH CARE PROVIDER"`). Individual WORD tokens can never match a multi-word phrase. Textract LINE blocks contain the full text of a printed line as a single string, which is the correct granularity for phrase matching.
 
@@ -134,7 +134,7 @@ When adding phrases for a new form, the question to ask is: could this phrase ap
 
 - The flat-set matching approach will not scale to forms with overlapping phrases. A third form that shares a phrase with an existing form requires a redesign to per-page matching with a minimum group count.
 - Image-only PDFs pay OCR at upload whether or not they are forms, adding roughly 3-4s warm and a per-page Textract charge.
-- Image uploads of standard forms still pay for both Bedrock calls, with no latency gain, and the spend is not recorded in `tokensByModel`.
+- Image uploads of standard forms still pay for both Bedrock calls, with no latency gain. The spend is recorded in `tokensByModel` and `estimatedCost`.
 - A mixed text-and-scan PDF is not converted and misses the text match.
 - One failed Textract page makes the whole upload-time conversion fall back to Bedrock.
 - `missingPages` page numbers are spec labels, not PDF page indices. Callers that display them must treat them as opaque identifiers.

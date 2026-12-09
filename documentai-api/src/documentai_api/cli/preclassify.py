@@ -44,7 +44,6 @@ def main(
     typer.echo(f"is_identity_document:        {result.is_identity_document}")
     typer.echo(f"model_id:                    {result.model_id}")
     typer.echo(f"duration_seconds:            {result.duration_seconds}s")
-    typer.echo(f"tokens (in/out):             {result.input_tokens}/{result.output_tokens}")
 
 
 if __name__ == "__main__":

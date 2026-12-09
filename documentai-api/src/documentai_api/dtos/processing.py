@@ -78,8 +78,6 @@ class CropResult:
     bounding_box: tuple[float, float, float, float] | None = None
     retained_percentage: Decimal | None = None
     duration_seconds: Decimal | None = None
-    input_tokens: int | None = None
-    output_tokens: int | None = None
     model_id: str | None = None
 
 

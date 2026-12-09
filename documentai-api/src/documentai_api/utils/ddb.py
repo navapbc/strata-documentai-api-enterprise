@@ -11,11 +11,14 @@ from documentai_api.constants.defaults import SystemDefaults
 from documentai_api.constants.processing import (
     DeletionType,
     ExtractMethod,
+    LlmTokenDirection,
     LlmUsageReason,
+    LlmUsageSubReason,
     ProcessStatus,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, UpdateDdbRecord
+from documentai_api.dtos.llm_usage import LlmTokenKey, LlmTokenUsage
 from documentai_api.dtos.processing import InternalApiResponse, ProcessingTimes
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
@@ -32,6 +35,7 @@ from documentai_api.utils.extraction_timing import (
     calculate_processing_times,
     calculate_wait_time,
 )
+from documentai_api.utils.llm_cost import compute_llm_input_cost, compute_llm_output_cost
 
 logger = get_logger(__name__)
 
@@ -497,53 +501,110 @@ def set_extract_method(object_key: str, method: ExtractMethod, started_at: str) 
 
 
 def sum_token_usage_by_model(object_key: str) -> dict[str, dict[str, int]]:
-    """Return per-model token totals for a document.
-
-    Collapses composite "{model_id}#{reason}" keys into per-model sums.
-    """
-    record = get_ddb_record(object_key)
-    tokens_by_model = (record.get(DocumentMetadata.TOKENS_BY_MODEL) or {}) if record else {}
+    """Return per-model token totals for a document, across all reasons."""
     totals: dict[str, dict[str, int]] = {}
-    for composite_key, entry in tokens_by_model.items():
-        model_id, _, _ = composite_key.partition("#")
-        bucket = totals.setdefault(model_id, {"inputTokens": 0, "outputTokens": 0})
-        bucket["inputTokens"] += int(entry.get("inputTokens", 0))
-        bucket["outputTokens"] += int(entry.get("outputTokens", 0))
-
+    for usage in get_token_usage_by_reason(object_key):
+        bucket = totals.setdefault(usage.model_id, {"inputTokens": 0, "outputTokens": 0})
+        bucket["inputTokens"] += usage.input_tokens
+        bucket["outputTokens"] += usage.output_tokens
     return totals
 
 
-def get_token_usage_by_reason(object_key: str) -> dict[str, dict[str, int]]:
-    """Return token totals keyed by "{model_id}#{reason}" as stored in DDB."""
+def get_token_usage_by_reason(object_key: str) -> list[LlmTokenUsage]:
+    """Return one LlmTokenUsage per model + reason + sub_reason for a document.
+
+    Reads both flat keys ({model}#{reason}#{sub_reason}#{direction} -> count),
+    folding each #in/#out pair together, and legacy nested-map keys
+    ({model}#{sub_reason} or {model}#{reason}#{sub_reason} ->
+    {inputTokens, outputTokens}).
+    """
     record = get_ddb_record(object_key)
     tokens_by_model = (record.get(DocumentMetadata.TOKENS_BY_MODEL) or {}) if record else {}
-    return {
-        k: {
-            "inputTokens": int(v.get("inputTokens", 0)),
-            "outputTokens": int(v.get("outputTokens", 0)),
-        }
-        for k, v in tokens_by_model.items()
-    }
+    totals: dict[tuple[str, str, str], list[int]] = {}
+    for raw_key, value in tokens_by_model.items():
+        tk = LlmTokenKey.parse(raw_key)
+        if tk is not None:
+            counts = totals.setdefault((tk.model_id, tk.reason, tk.sub_reason), [0, 0])
+            counts[0 if tk.is_input else 1] += int(value)
+            continue
+
+        if not isinstance(value, dict):
+            logger.warning(f"Skipping unrecognized tokensByModel key {raw_key!r} on {object_key}")
+            continue
+
+        parts = raw_key.split("#")
+        reason = parts[1] if len(parts) == 3 else ""
+        sub_reason = parts[-1] if len(parts) > 1 else ""
+        counts = totals.setdefault((parts[0], reason, sub_reason), [0, 0])
+        counts[0] += int(value.get("inputTokens", 0))
+        counts[1] += int(value.get("outputTokens", 0))
+
+    return [
+        LlmTokenUsage(model_id, reason, sub_reason, input_tokens, output_tokens)
+        for (model_id, reason, sub_reason), (input_tokens, output_tokens) in totals.items()
+    ]
+
+
+# Cheapest priced rate is $0.035 per 1M tokens (3.5e-8 per token), so 10 places
+# keeps single-token precision while dropping float noise like 0.0000768000000001.
+_COST_DECIMAL_PLACES = 10
+
+
+def _cost_to_decimal(cost: float) -> Decimal:
+    return Decimal(str(round(cost, _COST_DECIMAL_PLACES)))
 
 
 def write_tokens_by_model(
     object_key: str,
     model_id: str,
     reason: LlmUsageReason,
+    sub_reason: LlmUsageSubReason,
     input_tokens: int,
     output_tokens: int,
 ) -> None:
-    """Write per-model, per-reason token counts into the tokensByModel map.
+    """Accumulate per-model, per-reason token counts and costs into tokensByModel and estimatedCost.
 
-    Keyed by "{model_id}#{reason}" to avoid nested path initialization issues.
-    tokensByModel is guaranteed to exist as an empty map from upsert_ddb.
+    Uses ADD so concurrent/repeated calls accumulate rather than overwrite.
+    Keys are {model}#{reason}#{sub_reason}#{direction} with numeric values.
+
+    estimatedCost is the document's whole cost map, not only LLM cost: this writes
+    its LLM entries, and per-page BDA/Textract costs are meant to be added under
+    the same 4-part shape with unit "pages" (see DocumentMetadata.ESTIMATED_COST).
     """
-    composite_key = f"{model_id}#{reason}"
+    tk_in = LlmTokenKey(
+        model_id=model_id, reason=reason, sub_reason=sub_reason, direction=LlmTokenDirection.IN
+    )
+    tk_out = LlmTokenKey(
+        model_id=model_id, reason=reason, sub_reason=sub_reason, direction=LlmTokenDirection.OUT
+    )
+    in_cost = compute_llm_input_cost(model_id, input_tokens)
+    out_cost = compute_llm_output_cost(model_id, output_tokens)
+    add_expr = (
+        f"{DocumentMetadata.TOKENS_BY_MODEL}.#kin :in, "
+        f"{DocumentMetadata.TOKENS_BY_MODEL}.#kout :out"
+    )
+    expr_values: dict[str, Any] = {
+        ":in": Decimal(input_tokens),
+        ":out": Decimal(output_tokens),
+    }
+    expr_names: dict[str, str] = {
+        "#kin": str(tk_in),
+        "#kout": str(tk_out),
+    }
+
+    if in_cost is not None:
+        add_expr += f", {DocumentMetadata.ESTIMATED_COST}.#kcin :cin"
+        expr_values[":cin"] = _cost_to_decimal(in_cost)
+        expr_names["#kcin"] = str(tk_in)
+    if out_cost is not None:
+        add_expr += f", {DocumentMetadata.ESTIMATED_COST}.#kcout :cout"
+        expr_values[":cout"] = _cost_to_decimal(out_cost)
+        expr_names["#kcout"] = str(tk_out)
     _execute_ddb_update(
         object_key,
-        f"SET {DocumentMetadata.TOKENS_BY_MODEL}.#key = :entry",
-        {":entry": {"inputTokens": Decimal(input_tokens), "outputTokens": Decimal(output_tokens)}},
-        expression_names={"#key": composite_key},
+        f"ADD {add_expr}",
+        expr_values,
+        expression_names=expr_names,
     )
 
 
@@ -685,9 +746,12 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             expr_values[":matchedSfId"] = data.matched_standard_form_id
 
         expr_fields.append(
-            f"{DocumentMetadata.TOKENS_BY_MODEL} = if_not_exists({DocumentMetadata.TOKENS_BY_MODEL}, :emptyTokenMap)"
+            f"{DocumentMetadata.TOKENS_BY_MODEL} = if_not_exists({DocumentMetadata.TOKENS_BY_MODEL}, :emptyMap)"
         )
-        expr_values[":emptyTokenMap"] = {}
+        expr_fields.append(
+            f"{DocumentMetadata.ESTIMATED_COST} = if_not_exists({DocumentMetadata.ESTIMATED_COST}, :emptyMap)"
+        )
+        expr_values[":emptyMap"] = {}
 
         # internal_api_response and pre_classification are handled by dedicated
         # paths below, so exclude them here - dumping them is dead work and would
@@ -711,28 +775,6 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             expr_values,
             expression_names={"#ttl": DocumentMetadata.TIME_TO_LIVE},
         )
-
-        if data.pre_classification and data.pre_classification.model_id:
-            model_id = data.pre_classification.model_id
-            if data.pre_classification.input_tokens or data.pre_classification.output_tokens:
-                write_tokens_by_model(
-                    data.object_key,
-                    model_id,
-                    LlmUsageReason.PRECLASSIFICATION,
-                    data.pre_classification.input_tokens or 0,
-                    data.pre_classification.output_tokens or 0,
-                )
-            if (
-                data.pre_classification.blueprint_match_input_tokens
-                or data.pre_classification.blueprint_match_output_tokens
-            ):
-                write_tokens_by_model(
-                    data.object_key,
-                    model_id,
-                    LlmUsageReason.BLUEPRINT_MATCH,
-                    data.pre_classification.blueprint_match_input_tokens or 0,
-                    data.pre_classification.blueprint_match_output_tokens or 0,
-                )
 
         # finalize terminal statuses: enqueue metrics
         if data.process_status and ProcessStatus.is_classified(data.process_status):

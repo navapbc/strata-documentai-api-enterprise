@@ -8,6 +8,7 @@ real Bedrock and require AWS credentials:
 
 import io
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,7 @@ def _mock_invoke_response(parsed: dict[str, Any]) -> dict[str, Any]:
 
 def _patch_invoke(monkeypatch: pytest.MonkeyPatch, response: dict[str, Any]) -> None:
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model", lambda **kwargs: response
+        "documentai_api.utils.preclassification.invoke_and_track", lambda **kwargs: response
     )
 
 
@@ -143,7 +144,7 @@ def test_unrecognized_type_passes_through(monkeypatch):
 
 def test_invocation_failure_returns_default(monkeypatch):
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model",
+        "documentai_api.utils.preclassification.invoke_and_track",
         lambda **kwargs: (_ for _ in ()).throw(RuntimeError("Bedrock timeout")),
     )
 
@@ -155,7 +156,7 @@ def test_invocation_failure_returns_default(monkeypatch):
 
 def test_invalid_json_response_returns_default(monkeypatch):
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model",
+        "documentai_api.utils.preclassification.invoke_and_track",
         lambda **kwargs: {
             "output": {"message": {"content": [{"text": "not valid json"}]}},
             "usage": {"inputTokens": 1, "outputTokens": 1},
@@ -171,7 +172,7 @@ def test_invalid_json_response_returns_default(monkeypatch):
 def test_non_object_json_response_returns_default(monkeypatch):
     """A well-formed but non-object JSON output (e.g. a list) fails schema validation."""
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model",
+        "documentai_api.utils.preclassification.invoke_and_track",
         lambda **kwargs: {
             "output": {"message": {"content": [{"text": '["tax_documents", 0.9]'}]}},
             "usage": {"inputTokens": 1, "outputTokens": 1},
@@ -240,7 +241,7 @@ def test_image_content_type_format_extraction(monkeypatch, content_type, expecte
             }
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capture_invoke)
 
     preclassify_document(SAMPLE_IMAGE, content_type)
 
@@ -260,7 +261,7 @@ def test_pdf_uses_document_block(monkeypatch):
             }
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capture_invoke)
 
     pdf_bytes = b"%PDF-1.4 fake"
     preclassify_document(pdf_bytes, "application/pdf")
@@ -281,7 +282,7 @@ def test_corrupt_pdf_falls_back_to_original_bytes(monkeypatch):
             {"document_type": "other_document", "confidence": 0.0, "max_document_count_on_page": 1}
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capture_invoke)
 
     bad_pdf = b"%PDF-1.4 this is not a real pdf"
     preclassify_document(bad_pdf, "application/pdf")
@@ -305,7 +306,7 @@ def small_window(monkeypatch):
 def test_multi_chunk_all_chunks_fail_returns_default(monkeypatch):
     """When every chunk fails, returns other_document at 0.0."""
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model",
+        "documentai_api.utils.preclassification.invoke_and_track",
         lambda **kwargs: (_ for _ in ()).throw(RuntimeError("Bedrock timeout")),
     )
 
@@ -331,7 +332,7 @@ def test_multi_chunk_pdf_calls_invoke_once_per_chunk(monkeypatch):
             {"document_type": "tax_documents", "confidence": 0.9, "max_document_count_on_page": 1}
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", counting_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", counting_invoke)
 
     pdf = generate_blank_pdf(num_pages=7)
     result = preclassify_document(pdf, "application/pdf")
@@ -359,7 +360,9 @@ def test_multi_chunk_one_chunk_fails_does_not_flag_inconsistency(monkeypatch):
         call_index[0] += 1
         return resp
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", sequential_invoke)
+    monkeypatch.setattr(
+        "documentai_api.utils.preclassification.invoke_and_track", sequential_invoke
+    )
 
     pdf = generate_blank_pdf(num_pages=PreClassificationDefaults.PAGES_PER_CLASSIFICATION_CALL + 1)
     result = preclassify_document(pdf, "application/pdf")
@@ -377,7 +380,9 @@ def _sequential_invoke(monkeypatch: pytest.MonkeyPatch, payloads: list[dict[str,
         call_index[0] += 1
         return resp
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", sequential_invoke)
+    monkeypatch.setattr(
+        "documentai_api.utils.preclassification.invoke_and_track", sequential_invoke
+    )
 
 
 @pytest.mark.usefixtures("small_window")
@@ -441,7 +446,7 @@ def test_pdf_longer_than_page_limit_is_truncated_before_classification(monkeypat
             {"document_type": "tax_documents", "confidence": 0.9, "max_document_count_on_page": 1}
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capturing_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capturing_invoke)
 
     preclassify_document(generate_blank_pdf(num_pages=32), "application/pdf")
 
@@ -449,8 +454,26 @@ def test_pdf_longer_than_page_limit_is_truncated_before_classification(monkeypat
 
 
 @pytest.mark.usefixtures("small_window")
-def test_multi_chunk_token_sums(monkeypatch):
-    """Input and output tokens are summed across all chunks."""
+def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
+    """Tokens from each chunk are added, not overwritten."""
+    from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+    from documentai_api.dtos.llm_usage import LlmTokenUsage
+    from documentai_api.schemas.document_metadata import DocumentMetadata
+    from documentai_api.utils import ddb as ddb_util
+
+    object_key = "multi-chunk-tokens"
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.TOKENS_BY_MODEL: {},
+            DocumentMetadata.ESTIMATED_COST: {},
+        }
+    )
+
+    monkeypatch.setattr(
+        "documentai_api.utils.preclassification.get_classification_model_id",
+        lambda: "us.amazon.nova-pro-v1:0",
+    )
 
     def counting_invoke(**kwargs):
         return {
@@ -472,14 +495,35 @@ def test_multi_chunk_token_sums(monkeypatch):
             "usage": {"inputTokens": 100, "outputTokens": 50},
         }
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", counting_invoke)
+    # Patch below invoke_and_track so its real token write runs.
+    monkeypatch.setattr("documentai_api.utils.bedrock.invoke_model", counting_invoke)
+
+    # Chunks write from worker threads; real DDB applies concurrent ADDs atomically,
+    # the in-memory test table may not, so serialize the writes here.
+    write_lock = threading.Lock()
+    real_write = ddb_util.write_tokens_by_model
+
+    def serialized_write(*args, **kwargs):
+        with write_lock:
+            real_write(*args, **kwargs)
+
+    monkeypatch.setattr("documentai_api.utils.bedrock.write_tokens_by_model", serialized_write)
 
     pages = PreClassificationDefaults.PAGES_PER_CLASSIFICATION_CALL * 2
     pdf = generate_blank_pdf(num_pages=pages)
-    result = preclassify_document(pdf, "application/pdf")
+    result = preclassify_document(pdf, "application/pdf", ddb_key=object_key)
 
-    assert result.input_tokens == 200
-    assert result.output_tokens == 100
+    assert result.document_type == "tax_documents"
+
+    assert ddb_util.get_token_usage_by_reason(object_key) == [
+        LlmTokenUsage(
+            "us.amazon.nova-pro-v1:0",
+            LlmUsageReason.PRECLASSIFICATION,
+            LlmUsageSubReason.CLASSIFICATION,
+            input_tokens=200,
+            output_tokens=100,
+        )
+    ]
 
 
 def test_message_structure(monkeypatch):
@@ -497,7 +541,7 @@ def test_message_structure(monkeypatch):
             }
         )
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capture_invoke)
 
     preclassify_document(SAMPLE_IMAGE, "image/png")
 
@@ -599,10 +643,20 @@ def test_get_model_id_reads_ssm(monkeypatch):
 
 
 def test_invoke_uses_max_tokens(monkeypatch):
-    """Verify invoke_model is called with max_tokens=256."""
+    """Verify invoke_and_track is called with max_tokens=256."""
     captured = {}
 
-    def mock_invoke_model(model_id, messages, max_tokens=256, temperature=None):
+    def mock_invoke_and_track(
+        *,
+        model_id,
+        messages,
+        ddb_key,
+        reason,
+        sub_reason,
+        max_tokens=256,
+        temperature=None,
+        system=None,
+    ):
         captured["max_tokens"] = max_tokens
         captured["model_id"] = model_id
         captured["temperature"] = temperature
@@ -619,7 +673,9 @@ def test_invoke_uses_max_tokens(monkeypatch):
             "usage": {"inputTokens": 1, "outputTokens": 1},
         }
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", mock_invoke_model)
+    monkeypatch.setattr(
+        "documentai_api.utils.preclassification.invoke_and_track", mock_invoke_and_track
+    )
     monkeypatch.setattr(
         "documentai_api.utils.preclassification.get_classification_model_id", lambda: "test-model"
     )
