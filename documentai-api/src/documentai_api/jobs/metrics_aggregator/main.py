@@ -6,6 +6,7 @@ Writes aggregated stats to S3 for historical analysis.
 
 import contextlib
 import json
+import re
 import time
 from datetime import datetime, timedelta
 from typing import Any
@@ -23,9 +24,11 @@ from documentai_api.constants.metrics import (
     TimingMetrics,
 )
 from documentai_api.constants.processing import ExtractMethod
+from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage, model_usage_from_maps
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.dates import validate_yyyymmdd_format
+from documentai_api.utils.llm_cost import compute_llm_cost
 from documentai_api.utils.response_codes import ResponseCodes
 
 logger = get_logger(__name__)
@@ -99,6 +102,18 @@ def _finalize_timing(stats: dict[str, Any]) -> None:
             )
 
 
+_ATHENA_MAP_ENTRY = re.compile(r"([^{},=\s][^{},=]*)=([^{},]*)(?:,\s*|\})")
+
+
+def _parse_athena_map(raw: str) -> dict[str, str]:
+    """Parse Athena's text rendering of a map, e.g. "{a#b#c#in=10, a#b#c#out=2}".
+
+    A legacy nested map is flattened into its inner keys (e.g. "inputTokens"), which are
+    not in the 4-part key format and so are ignored downstream.
+    """
+    return dict(_ATHENA_MAP_ENTRY.findall(raw + "}")) if raw else {}
+
+
 def _execute_athena_query(query: str, database_name: str, workgroup_name: str) -> str:
     """Execute Athena query and return execution ID."""
     athena = AWSClientFactory.get_athena_client()
@@ -140,7 +155,10 @@ def _get_athena_results(execution_id: str) -> list[dict[str, Any]]:
         for row in page["ResultSet"]["Rows"][1:]:  # Skip header
             record = {}
             for i, col in enumerate(page["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]):
-                record[col["Name"]] = row["Data"][i].get("VarCharValue", "")
+                value = row["Data"][i].get("VarCharValue", "")
+                record[col["Name"]] = (
+                    _parse_athena_map(value) if col.get("Type") == "map" else value
+                )
             results.append(record)
 
     return results
@@ -194,8 +212,54 @@ def _initialize_stats(target_date: str) -> dict[str, Any]:
             "total_bda_pages": 0,
             "total_bedrock_input_tokens": 0,
             "total_bedrock_output_tokens": 0,
+            "total_estimated_cost": 0.0,
+            "by_model": {},
         },
     }
+
+
+def _legacy_model_usage(record: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """Per-model usage for a record written before tokensByModel existed.
+
+    Reads the legacy preclassification_* / crop_* attributes, each attributed to its
+    *_model_id, and prices them from the token counts (no cost was recorded then).
+    Only used when the record has no current-format tokensByModel keys, so a record is
+    never counted from both sources.
+    """
+    legacy: dict[str, dict[str, float]] = {}
+    for prefix in ("preclassification", "crop"):
+        model_id = record.get(f"{prefix}_model_id")
+        if not model_id:
+            continue
+        in_tokens = out_tokens = 0
+        with contextlib.suppress(ValueError, TypeError):
+            in_tokens = int(record.get(f"{prefix}_input_tokens") or 0)
+        with contextlib.suppress(ValueError, TypeError):
+            out_tokens = int(record.get(f"{prefix}_output_tokens") or 0)
+        if not (in_tokens or out_tokens):
+            continue
+        cost = compute_llm_cost(model_id, in_tokens, out_tokens) or 0.0
+        merge_model_usage(
+            legacy,
+            {
+                model_id: {
+                    "input_tokens": in_tokens,
+                    "output_tokens": out_tokens,
+                    "estimated_cost": cost,
+                }
+            },
+        )
+    return legacy
+
+
+def _add_model_usage(usage_stats: dict[str, Any], record_usage: UsageStats) -> None:
+    """Fold one record's per-model usage into the running usage_stats dict."""
+    merged = UsageStats.from_aggregator({"usage_stats": usage_stats})
+    merged = UsageStats.sum([merged, record_usage])
+    usage_stats["total_bedrock_input_tokens"] = merged.total_bedrock_input_tokens
+    usage_stats["total_bedrock_output_tokens"] = merged.total_bedrock_output_tokens
+    usage_stats["total_estimated_cost"] = merged.total_estimated_cost
+    usage_stats["by_model"] = merged.by_model
 
 
 def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
@@ -275,17 +339,12 @@ def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
         with contextlib.suppress(ValueError, TypeError):
             stats["usage_stats"]["total_bda_pages"] += int(bda_pages)
 
-    for col in ("preclassification_input_tokens", "crop_input_tokens"):
-        val = record.get(col)
-        if val:
-            with contextlib.suppress(ValueError, TypeError):
-                stats["usage_stats"]["total_bedrock_input_tokens"] += int(val)
-
-    for col in ("preclassification_output_tokens", "crop_output_tokens"):
-        val = record.get(col)
-        if val:
-            with contextlib.suppress(ValueError, TypeError):
-                stats["usage_stats"]["total_bedrock_output_tokens"] += int(val)
+    by_model = model_usage_from_maps(record.get("tokens_by_model"), record.get("estimated_cost"))
+    if not by_model:
+        by_model = _legacy_model_usage(record)
+    record_usage = UsageStats.from_model_usage(by_model)
+    if record_usage.by_model:
+        _add_model_usage(stats["usage_stats"], record_usage)
 
     # timing stats
     total_time = record.get("total_processing_time_seconds")

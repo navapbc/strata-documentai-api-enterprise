@@ -155,7 +155,9 @@ async def get_usage(
         data = await _read_daily_usage(bucket, month, effective_tenant)
         days = [DailyUsage(**d) for d in data]
         if output_format == OutputFormatType.CSV:
-            return build_csv_response([d.model_dump(by_alias=True) for d in days])
+            return build_csv_response(
+                [d.model_dump(by_alias=True, exclude={"by_model"}) for d in days]
+            )
         return DailyUsageResponse(month=month, days=days)
 
     # Monthly
@@ -195,8 +197,8 @@ async def get_usage(
             additions = UsageStats.from_aggregator(today_stats[0])
             matched = next((t for t in tenants_raw if t.get("tenant_id") == tid), None)
             if matched:
-                for k, v in additions.to_dict().items():
-                    matched[k] = matched.get(k, 0) + v
+                merged = UsageStats.sum([UsageStats.from_dict(matched), additions])
+                matched.update(merged.to_dict())
             else:
                 tenants_raw.append({"tenant_id": tid, **additions.to_dict()})
 
@@ -214,6 +216,8 @@ async def get_usage(
     ]
 
     if output_format == OutputFormatType.CSV:
-        return build_csv_response([t.model_dump(by_alias=True) for t in tenants])
+        return build_csv_response(
+            [t.model_dump(by_alias=True, exclude={"by_model"}) for t in tenants]
+        )
 
     return MonthlyUsageResponse(month=month, tenants=tenants)

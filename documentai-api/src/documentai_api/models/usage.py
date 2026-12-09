@@ -11,6 +11,14 @@ from documentai_api.models.base import BaseApiResponse
 # in sync (tests/dtos/test_usage_stats.py::test_usage_stats_fields_match_response_models).
 
 
+class ModelUsage(BaseApiResponse):
+    """Tokens and estimated cost for one model."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost: float = 0.0
+
+
 class TenantUsage(BaseApiResponse):
     """Tenant usage row.
 
@@ -27,6 +35,8 @@ class TenantUsage(BaseApiResponse):
     total_bda_pages: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
+    total_estimated_cost: float = 0.0
+    by_model: dict[str, ModelUsage] = Field(default_factory=dict)
 
 
 class DailyUsage(BaseApiResponse):
@@ -37,6 +47,8 @@ class DailyUsage(BaseApiResponse):
     total_file_size_bytes: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
+    total_estimated_cost: float = 0.0
+    by_model: dict[str, ModelUsage] = Field(default_factory=dict)
     partial: bool = False
 
 
