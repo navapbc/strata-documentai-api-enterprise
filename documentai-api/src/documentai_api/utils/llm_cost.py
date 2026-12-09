@@ -2,7 +2,12 @@ import importlib.resources
 import json
 from functools import lru_cache
 
-from documentai_api.constants.processing import TextractOperation
+from documentai_api.constants.processing import (
+    ServiceCostService,
+    ServiceCostSubReason,
+    TextractOperation,
+)
+from documentai_api.dtos.service_cost import ServiceCostKey
 
 
 @lru_cache(maxsize=1)
@@ -54,3 +59,28 @@ def compute_bda_cost(pages: int, is_custom: bool) -> float:
     pricing = _load_model_cost()["bda"]
     rate = pricing["custom_output_per_page"] if is_custom else pricing["standard_output_per_page"]
     return float(pages * rate)
+
+
+TEXTRACT_OPERATION_BY_SUB_REASON = {
+    ServiceCostSubReason.ANALYZE_ID: TextractOperation.ANALYZE_ID,
+    ServiceCostSubReason.ANALYZE_DOCUMENT_LAYOUT: TextractOperation.ANALYZE_DOCUMENT_LAYOUT,
+    ServiceCostSubReason.DETECT_DOCUMENT_TEXT: TextractOperation.DETECT_DOCUMENT_TEXT,
+}
+
+
+def compute_service_cost(key: ServiceCostKey, pages: int) -> float:
+    """Return the cost in USD for a per-page service entry, priced from its key.
+
+    Raises ValueError if the key's service and sub_reason don't form a billable operation,
+    so a cost can't be recorded under a mismatched key.
+    """
+    if key.service == ServiceCostService.BDA:
+        if key.sub_reason == ServiceCostSubReason.BDA_CUSTOM_OUTPUT:
+            return compute_bda_cost(pages, is_custom=True)
+        if key.sub_reason == ServiceCostSubReason.BDA_STANDARD_OUTPUT:
+            return compute_bda_cost(pages, is_custom=False)
+    elif key.service == ServiceCostService.TEXTRACT:
+        operation = TEXTRACT_OPERATION_BY_SUB_REASON.get(key.sub_reason)
+        if operation is not None:
+            return compute_textract_cost(pages, operation)
+    raise ValueError(f"No pricing for service cost key: {key}")

@@ -37,7 +37,7 @@ def test_extract_textract_identity_returns_result_on_success(mocker):
         return_value=True,
     )
     mocker.patch(
-        "documentai_api.extractors.textract.analyze_id",
+        "documentai_api.utils.textract_invoker.analyze_id",
         return_value=json.loads(
             (FIXTURE_DIR / "analyze_id_drivers_license_fields_only.json").read_text()
         ),
@@ -60,13 +60,37 @@ def test_extract_textract_identity_returns_result_on_success(mocker):
     assert call_args[1] == ExtractMethod.TEXTRACT
 
 
+def test_extract_textract_identity_tracks_analyze_id_cost(mocker):
+    from documentai_api.constants.processing import TextractOperation, UsageReason
+
+    mocker.patch(
+        "documentai_api.extractors.textract.is_textract_identity_enabled",
+        return_value=True,
+    )
+    mocker.patch(
+        "documentai_api.utils.textract_invoker.analyze_id",
+        return_value=json.loads(
+            (FIXTURE_DIR / "analyze_id_drivers_license_fields_only.json").read_text()
+        ),
+    )
+    mocker.patch("documentai_api.extractors.textract.get_ddb_record", return_value={})
+    mocker.patch("documentai_api.extractors.textract.set_extract_method")
+    mock_track = mocker.patch("documentai_api.utils.textract_invoker.track_textract_cost")
+
+    extract_textract_identity("image/jpeg", b"bytes", "test-key")
+
+    mock_track.assert_called_once_with(
+        "test-key", UsageReason.EXTRACTION, TextractOperation.ANALYZE_ID
+    )
+
+
 def test_extract_textract_identity_returns_none_on_textract_failure(mocker):
     mocker.patch(
         "documentai_api.extractors.textract.is_textract_identity_enabled",
         return_value=True,
     )
     mocker.patch(
-        "documentai_api.extractors.textract.analyze_id",
+        "documentai_api.utils.textract_invoker.analyze_id",
         side_effect=Exception("Textract down"),
     )
 
@@ -92,7 +116,7 @@ def test_extract_textract_identity_duplicate_dates_falls_back_despite_supplement
             }
 
     mocker.patch(
-        "documentai_api.extractors.textract.analyze_id",
+        "documentai_api.utils.textract_invoker.analyze_id",
         return_value=analyze_id_passport_response,
     )
     mocker.patch(

@@ -23,6 +23,7 @@ from documentai_api.utils.bda import (
     get_text_from_standard_blueprint,
 )
 from documentai_api.utils.extraction_timing import get_elapsed_time_seconds
+from documentai_api.utils.service_cost import track_bda_cost
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -64,6 +65,12 @@ def _process_bda_result(
         raise ValueError("No BDA result JSON found")
 
     result, matched_blueprint = extract_bda_result(bda_result_json, bda_output_s3_uri)
+    # BDA bills per page sent whether or not a blueprint matched; custom output costs more
+    track_bda_cost(
+        file_name,
+        int(ddb_record.get(DocumentMetadata.PAGES_SENT_TO_BDA) or 0),
+        is_custom=bool(matched_blueprint.name),
+    )
     document_class = bda_result_json.get(BdaResponseFields.DOCUMENT_CLASS, {}).get(
         BdaResponseFields.DOCUMENT_TYPE
     )

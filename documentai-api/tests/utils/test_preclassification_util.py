@@ -456,7 +456,7 @@ def test_pdf_longer_than_page_limit_is_truncated_before_classification(monkeypat
 @pytest.mark.usefixtures("small_window")
 def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
     """Tokens from each chunk are added, not overwritten."""
-    from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+    from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
     from documentai_api.dtos.llm_usage import LlmTokenUsage
     from documentai_api.schemas.document_metadata import DocumentMetadata
     from documentai_api.utils import ddb as ddb_util
@@ -496,7 +496,7 @@ def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
         }
 
     # Patch below invoke_and_track so its real token write runs.
-    monkeypatch.setattr("documentai_api.utils.bedrock.invoke_model", counting_invoke)
+    monkeypatch.setattr("documentai_api.utils.bedrock_invoker.invoke_model", counting_invoke)
 
     # Chunks write from worker threads; real DDB applies concurrent ADDs atomically,
     # the in-memory test table may not, so serialize the writes here.
@@ -507,7 +507,9 @@ def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
         with write_lock:
             real_write(*args, **kwargs)
 
-    monkeypatch.setattr("documentai_api.utils.bedrock.write_tokens_by_model", serialized_write)
+    monkeypatch.setattr(
+        "documentai_api.utils.bedrock_invoker.write_tokens_by_model", serialized_write
+    )
 
     pages = PreClassificationDefaults.PAGES_PER_CLASSIFICATION_CALL * 2
     pdf = generate_blank_pdf(num_pages=pages)
@@ -518,7 +520,7 @@ def test_multi_chunk_token_sums(monkeypatch, ddb_doc_metadata_table):
     assert ddb_util.get_token_usage_by_reason(object_key) == [
         LlmTokenUsage(
             "us.amazon.nova-pro-v1:0",
-            LlmUsageReason.PRECLASSIFICATION,
+            UsageReason.PRECLASSIFICATION,
             LlmUsageSubReason.CLASSIFICATION,
             input_tokens=200,
             output_tokens=100,

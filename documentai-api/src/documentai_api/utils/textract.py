@@ -1,4 +1,7 @@
-"""Utilities for Textract AnalyzeID: parsing and field extraction helpers."""
+"""Utilities for Textract AnalyzeID: parsing and field extraction helpers.
+
+To call Textract with cost tracking, see utils/textract_invoker.py.
+"""
 
 import json
 from collections.abc import Mapping
@@ -287,8 +290,8 @@ def _call_supplemental_extraction(
     ddb_key: str,
 ) -> list[dict[str, Any]]:
     """Call Nova Micro to identify supplemental fields from word blocks."""
-    from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
-    from documentai_api.utils.bedrock import invoke_and_track
+    from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
+    from documentai_api.utils.bedrock_invoker import invoke_and_track
     from documentai_api.utils.json_parsing import parse_llm_json
     from documentai_api.utils.ssm import get_supplemental_extraction_model_id
 
@@ -316,7 +319,7 @@ def _call_supplemental_extraction(
         max_tokens=512,
         temperature=0.0,
         ddb_key=ddb_key,
-        reason=LlmUsageReason.EXTRACTION,
+        reason=UsageReason.EXTRACTION,
         sub_reason=LlmUsageSubReason.SUPPLEMENTAL,
     )
 

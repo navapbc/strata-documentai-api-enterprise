@@ -1,6 +1,6 @@
 from typing import Any
 
-from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
 from documentai_api.logging import get_logger
 from documentai_api.services.bedrock import invoke_model
 from documentai_api.utils.ddb import write_tokens_by_model
@@ -13,7 +13,7 @@ def invoke_and_track(
     model_id: str,
     messages: list[Any],
     ddb_key: str,
-    reason: LlmUsageReason,
+    reason: UsageReason,
     sub_reason: LlmUsageSubReason,
     max_tokens: int = 256,
     temperature: float | None = None,

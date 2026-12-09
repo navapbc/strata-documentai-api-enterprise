@@ -14,7 +14,7 @@ from documentai_api.classifiers.api_response import finalize_v1_response
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
-from documentai_api.constants.processing import ProcessStatus
+from documentai_api.constants.processing import ProcessStatus, UsageReason
 from documentai_api.dtos.classification import PreclassificationMatchResult
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
 from documentai_api.dtos.processing import InternalApiResponse, PreExtractionResult
@@ -25,7 +25,7 @@ from documentai_api.schemas.tenants import TenantRecord
 from documentai_api.services import cloudwatch as cloudwatch_service
 from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
-from documentai_api.services.textract import TextractLine, TextractWord, get_words_and_lines
+from documentai_api.services.textract import TextractLine, TextractWord
 from documentai_api.utils.bbox_detection import BboxResult
 from documentai_api.utils.blur_detection import BlurResult, detect_blur
 from documentai_api.utils.ddb import update_ddb, upsert_ddb
@@ -47,6 +47,7 @@ from documentai_api.utils.ssm import (
     is_multipage_document_flagging_enabled,
 )
 from documentai_api.utils.tenants import get_tenant
+from documentai_api.utils.textract_invoker import invoke_words_and_lines_and_track
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -257,7 +258,9 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str, ddb_key: str) -> _Bl
     ocr_lines: list[TextractLine] = []
     if content_type and content_type.startswith("image/"):
         try:
-            ocr_words, ocr_lines = get_words_and_lines(file_bytes)
+            ocr_words, ocr_lines = invoke_words_and_lines_and_track(
+                file_bytes, ddb_key=ddb_key, reason=UsageReason.PRECLASSIFICATION
+            )
         except Exception as e:
             logger.warning(f"Textract word fetch failed before blur detection: {e}")
 

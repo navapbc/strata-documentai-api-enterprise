@@ -53,6 +53,18 @@ def reset_env():
     return env
 
 
+@pytest.fixture(autouse=True)
+def stub_service_cost_writes():
+    """Keep BDA/Textract cost tracking off DynamoDB in tests that don't assert on it.
+
+    Without this, every test that reaches a tracked call tries a real write and the
+    failure is swallowed (tracking never raises), hiding noise and real mistakes.
+    Tests that assert on tracking patch the same target themselves.
+    """
+    with patch("documentai_api.utils.service_cost.write_service_cost") as stub:
+        yield stub
+
+
 @pytest.fixture
 def real_aws_credentials(reset_env):
     """Restore AWS credentials cleared by the session-scoped reset_env fixture."""

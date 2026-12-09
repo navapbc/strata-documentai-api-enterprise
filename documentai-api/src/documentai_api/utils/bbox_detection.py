@@ -9,10 +9,10 @@ from decimal import Decimal
 from PIL import Image
 
 from documentai_api.constants.defaults import PreprocessingBoundingBoxDefaults, SystemDefaults
-from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
 from documentai_api.dtos.processing import CropResult
 from documentai_api.logging import get_logger
-from documentai_api.utils.bedrock import invoke_and_track
+from documentai_api.utils.bedrock_invoker import invoke_and_track
 from documentai_api.utils.ssm import get_bounding_box_model_id
 
 logger = get_logger(__name__)
@@ -105,7 +105,7 @@ def detect_document_bbox(image_bytes: bytes, content_type: str, ddb_key: str) ->
             model_id=model_id,
             messages=messages,
             ddb_key=ddb_key,
-            reason=LlmUsageReason.EXTRACTION,
+            reason=UsageReason.EXTRACTION,
             sub_reason=LlmUsageSubReason.CROP,
         )
         elapsed = round(time.time() - start, 2)

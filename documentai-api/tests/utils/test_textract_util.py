@@ -150,7 +150,7 @@ def test_extract_supplemental_fields(analyze_id_response, mocker):
             }
         }
     }
-    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock_invoker.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
     fields = extract_supplemental_fields(
@@ -199,7 +199,7 @@ def test_full_textract_pipeline_with_nova_supplemental(analyze_id_response, mock
             }
         }
     }
-    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock_invoker.invoke_model", return_value=nova_response)
 
     fields = extract_fields_from_analyze_id(analyze_id_response, DL_FIELD_MAP)
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
@@ -220,7 +220,8 @@ def test_extract_supplemental_fields_nova_failure_returns_empty(analyze_id_respo
     from documentai_api.utils.textract import extract_supplemental_fields
 
     mocker.patch(
-        "documentai_api.utils.bedrock.invoke_model", side_effect=Exception("Bedrock timeout")
+        "documentai_api.utils.bedrock_invoker.invoke_model",
+        side_effect=Exception("Bedrock timeout"),
     )
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
@@ -256,7 +257,7 @@ def test_extract_supplemental_fields_unmatched_block_omits_field(analyze_id_resp
             }
         }
     }
-    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock_invoker.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
     fields = extract_supplemental_fields(
@@ -316,7 +317,7 @@ def test_passport_supplemental_fields_via_nova(analyze_id_passport_response, moc
             }
         }
     }
-    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock_invoker.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_passport_response["IdentityDocuments"][0]["Blocks"]
     fields = extract_supplemental_fields(
@@ -354,7 +355,7 @@ def test_passport_nova_supplemental_skips_unrecognized_fields(analyze_id_passpor
             }
         }
     }
-    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock_invoker.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_passport_response["IdentityDocuments"][0]["Blocks"]
     fields = extract_supplemental_fields(

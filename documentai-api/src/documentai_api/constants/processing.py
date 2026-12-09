@@ -216,8 +216,8 @@ class LlmTokenDirection(StrEnum):
     OUT = "out"
 
 
-class LlmUsageReason(StrEnum):
-    """High-level pipeline stage that consumed the tokens."""
+class UsageReason(StrEnum):
+    """High-level pipeline stage that consumed tokens or billed pages (LLM, BDA and Textract cost)."""
 
     PRECLASSIFICATION = "preclassification"
     EXTRACTION = "extraction"
@@ -233,6 +233,27 @@ class LlmUsageSubReason(StrEnum):
     QUADRANT_CHECK = "quadrantCheck"
     SUPPLEMENTAL = "supplemental"
     OCR_MAPPING = "ocrMapping"
+
+
+class ServiceCostService(StrEnum):
+    """Per-page billed services whose cost is recorded in estimatedCost."""
+
+    BDA = "bda"
+    TEXTRACT = "textract"
+
+
+class ServiceCostSubReason(StrEnum):
+    """Specific billed operation of a per-page service."""
+
+    BDA_CUSTOM_OUTPUT = "customOutput"
+    BDA_STANDARD_OUTPUT = "standardOutput"
+    ANALYZE_ID = "analyzeId"
+    ANALYZE_DOCUMENT_LAYOUT = "analyzeDocumentLayout"
+    DETECT_DOCUMENT_TEXT = "detectDocumentText"
+
+
+# unit slot of a service cost key, mirroring "in"/"out" for LLM token keys
+SERVICE_COST_UNIT_PAGES = "pages"
 
 
 class S3MetadataKeys:

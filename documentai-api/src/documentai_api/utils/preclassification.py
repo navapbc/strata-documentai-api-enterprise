@@ -13,7 +13,7 @@ from pypdf import PdfReader
 
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
 from documentai_api.constants.file_validation import FileValidation
-from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+from documentai_api.constants.processing import LlmUsageSubReason, UsageReason
 from documentai_api.dtos.classification import (
     BedrockClassificationResult,
     PreclassificationMatchResult,
@@ -21,7 +21,7 @@ from documentai_api.dtos.classification import (
 from documentai_api.forms.spec.registry import get_registry
 from documentai_api.logging import get_logger
 from documentai_api.services.textract import TextractLine
-from documentai_api.utils.bedrock import invoke_and_track
+from documentai_api.utils.bedrock_invoker import invoke_and_track
 from documentai_api.utils.otel_context import submit_with_otel_context
 from documentai_api.utils.pdf import chunk_pdf, truncate_pdf_to_pages
 from documentai_api.utils.schemas import DocumentSchema
@@ -177,7 +177,7 @@ def _invoke_preclassification(
                 messages=messages,
                 model_id=model_id,
                 ddb_key=ddb_key,
-                reason=LlmUsageReason.PRECLASSIFICATION,
+                reason=UsageReason.PRECLASSIFICATION,
                 sub_reason=LlmUsageSubReason.CLASSIFICATION,
             )
         elapsed = round(time.time() - start, 2)
@@ -453,7 +453,7 @@ def find_matching_blueprint(
                 model_id=model_id,
                 temperature=0.0,
                 ddb_key=ddb_key,
-                reason=LlmUsageReason.PRECLASSIFICATION,
+                reason=UsageReason.PRECLASSIFICATION,
                 sub_reason=LlmUsageSubReason.BLUEPRINT_MATCH,
             )
 

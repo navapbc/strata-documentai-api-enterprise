@@ -7,9 +7,9 @@ from freezegun import freeze_time
 
 from documentai_api.constants.processing import (
     ExtractMethod,
-    LlmUsageReason,
     LlmUsageSubReason,
     ProcessStatus,
+    UsageReason,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, PreClassificationDdbFields, UpdateDdbRecord
@@ -728,7 +728,7 @@ def test_write_tokens_by_model_creates_entry(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.CLASSIFICATION,
         100,
         50,
@@ -736,7 +736,7 @@ def test_write_tokens_by_model_creates_entry(ddb_doc_metadata_table):
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    stem = f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
     assert tokens[f"{stem}#in"] == Decimal(100)
     assert tokens[f"{stem}#out"] == Decimal(50)
 
@@ -755,14 +755,14 @@ def test_write_tokens_by_model_rounds_cost(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.BLUEPRINT_MATCH,
         0,
         24,
     )
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
-    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
+    stem = f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
     assert item[DocumentMetadata.ESTIMATED_COST][f"{stem}#out"] == Decimal("0.0000768")
 
 
@@ -780,7 +780,7 @@ def test_write_tokens_by_model_accumulates_same_key(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.CLASSIFICATION,
         100,
         50,
@@ -788,7 +788,7 @@ def test_write_tokens_by_model_accumulates_same_key(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.CLASSIFICATION,
         200,
         75,
@@ -796,14 +796,14 @@ def test_write_tokens_by_model_accumulates_same_key(ddb_doc_metadata_table):
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    stem = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    stem = f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
     assert tokens[f"{stem}#in"] == Decimal(300)
     assert tokens[f"{stem}#out"] == Decimal(125)
 
     assert ddb_util.get_token_usage_by_reason(object_key) == [
         LlmTokenUsage(
             "us.amazon.nova-pro-v1:0",
-            LlmUsageReason.PRECLASSIFICATION,
+            UsageReason.PRECLASSIFICATION,
             LlmUsageSubReason.CLASSIFICATION,
             input_tokens=300,
             output_tokens=125,
@@ -825,7 +825,7 @@ def test_write_tokens_by_model_accumulates_same_model(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.CLASSIFICATION,
         100,
         50,
@@ -833,7 +833,7 @@ def test_write_tokens_by_model_accumulates_same_model(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.BLUEPRINT_MATCH,
         200,
         75,
@@ -841,8 +841,8 @@ def test_write_tokens_by_model_accumulates_same_model(ddb_doc_metadata_table):
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    c1 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
-    c2 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
+    c1 = f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    c2 = f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}"
     assert tokens[f"{c1}#in"] == Decimal(100)
     assert tokens[f"{c2}#in"] == Decimal(200)
 
@@ -861,7 +861,7 @@ def test_write_tokens_by_model_separate_keys_per_model(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-pro-v1:0",
-        LlmUsageReason.EXTRACTION,
+        UsageReason.EXTRACTION,
         LlmUsageSubReason.OCR_MAPPING,
         100,
         50,
@@ -869,7 +869,7 @@ def test_write_tokens_by_model_separate_keys_per_model(ddb_doc_metadata_table):
     ddb_util.write_tokens_by_model(
         object_key,
         "us.amazon.nova-lite-v1:0",
-        LlmUsageReason.PRECLASSIFICATION,
+        UsageReason.PRECLASSIFICATION,
         LlmUsageSubReason.CLASSIFICATION,
         200,
         75,
@@ -877,8 +877,8 @@ def test_write_tokens_by_model_separate_keys_per_model(ddb_doc_metadata_table):
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     tokens = item[DocumentMetadata.TOKENS_BY_MODEL]
-    c1 = f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}"
-    c2 = f"us.amazon.nova-lite-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
+    c1 = f"us.amazon.nova-pro-v1:0#{UsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}"
+    c2 = f"us.amazon.nova-lite-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}"
     assert tokens[f"{c1}#in"] == Decimal(100)
     assert tokens[f"{c2}#in"] == Decimal(200)
 
@@ -895,11 +895,11 @@ def test_sum_token_usage_by_model_collapses_reasons(ddb_doc_metadata_table):
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}": {
+                f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.CLASSIFICATION}": {
                     "inputTokens": Decimal(100),
                     "outputTokens": Decimal(50),
                 },
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}": {
+                f"us.amazon.nova-pro-v1:0#{UsageReason.PRECLASSIFICATION}#{LlmUsageSubReason.BLUEPRINT_MATCH}": {
                     "inputTokens": Decimal(200),
                     "outputTokens": Decimal(75),
                 },
@@ -919,11 +919,11 @@ def test_sum_token_usage_by_model_separate_models(ddb_doc_metadata_table):
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}": {
+                f"us.amazon.nova-pro-v1:0#{UsageReason.EXTRACTION}#{LlmUsageSubReason.OCR_MAPPING}": {
                     "inputTokens": Decimal(100),
                     "outputTokens": Decimal(50),
                 },
-                f"us.amazon.nova-lite-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}": {
+                f"us.amazon.nova-lite-v1:0#{UsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}": {
                     "inputTokens": Decimal(200),
                     "outputTokens": Decimal(75),
                 },
@@ -990,10 +990,10 @@ def test_get_token_usage_by_reason_mixes_flat_and_legacy_keys(ddb_doc_metadata_t
         Item={
             DocumentMetadata.FILE_NAME: object_key,
             DocumentMetadata.TOKENS_BY_MODEL: {
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#in": Decimal(
+                f"us.amazon.nova-pro-v1:0#{UsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#in": Decimal(
                     10
                 ),
-                f"us.amazon.nova-pro-v1:0#{LlmUsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#out": Decimal(
+                f"us.amazon.nova-pro-v1:0#{UsageReason.EXTRACTION}#{LlmUsageSubReason.CROP}#out": Decimal(
                     5
                 ),
                 "us.amazon.nova-lite-v1:0#preclassification": {
@@ -1010,7 +1010,7 @@ def test_get_token_usage_by_reason_mixes_flat_and_legacy_keys(ddb_doc_metadata_t
         LlmTokenUsage("us.amazon.nova-lite-v1:0", "", "preclassification", 200, 75),
         LlmTokenUsage(
             "us.amazon.nova-pro-v1:0",
-            LlmUsageReason.EXTRACTION,
+            UsageReason.EXTRACTION,
             LlmUsageSubReason.CROP,
             input_tokens=10,
             output_tokens=5,
@@ -1189,3 +1189,25 @@ def test_assert_uploaded_file_exists_omits_lifecycle_days_when_too_recent(mocker
     with pytest.raises(HTTPException) as exc_info:
         ddb_util.assert_uploaded_file_exists(record, "s3://input-bucket/input")
     assert exc_info.value.detail == "Preview file no longer exists"
+
+
+def test_write_service_cost_accumulates_under_pages_key(ddb_doc_metadata_table):
+    """Service costs ADD into estimatedCost under {service}#{reason}#{sub_reason}#pages."""
+    from documentai_api.constants.processing import ServiceCostService, ServiceCostSubReason
+    from documentai_api.dtos.service_cost import ServiceCostKey
+
+    object_key = "service-cost"
+    ddb_doc_metadata_table.put_item(
+        Item={DocumentMetadata.FILE_NAME: object_key, DocumentMetadata.ESTIMATED_COST: {}}
+    )
+    key = ServiceCostKey(
+        ServiceCostService.BDA, UsageReason.EXTRACTION, ServiceCostSubReason.BDA_CUSTOM_OUTPUT
+    )
+
+    ddb_util.write_service_cost(object_key, key, 1)
+    ddb_util.write_service_cost(object_key, key, 1)
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    assert item[DocumentMetadata.ESTIMATED_COST]["bda#extraction#customOutput#pages"] == Decimal(
+        "0.08"
+    )

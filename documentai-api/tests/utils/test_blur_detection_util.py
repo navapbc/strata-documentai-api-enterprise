@@ -164,6 +164,26 @@ def test_detect_blur_defaults_to_jpeg_when_no_content_type(mock_textract):
     assert result.is_not_document is True
 
 
+def test_detect_blur_tracks_textract_cost_when_fetching_words(mock_textract):
+    from documentai_api.constants.processing import TextractOperation, UsageReason
+
+    mock_textract.detect_document_text.return_value = _textract_response([])
+    with patch("documentai_api.utils.textract_invoker.track_textract_cost") as mock_track:
+        detect_blur(b"fake", "key-1", content_type="image/jpeg")
+
+    mock_track.assert_called_once_with(
+        "key-1", UsageReason.BLUR, TextractOperation.DETECT_DOCUMENT_TEXT
+    )
+
+
+def test_detect_blur_does_not_track_cost_when_words_prefetched(mock_textract):
+    with patch("documentai_api.utils.textract_invoker.track_textract_cost") as mock_track:
+        detect_blur(b"fake", "key-1", content_type="image/jpeg", words=[])
+
+    mock_track.assert_not_called()
+    mock_textract.detect_document_text.assert_not_called()
+
+
 # =============================================================================
 # Unit tests - detect_blur not-document
 # =============================================================================

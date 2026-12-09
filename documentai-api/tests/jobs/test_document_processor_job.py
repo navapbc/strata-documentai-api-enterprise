@@ -1073,7 +1073,9 @@ def test_main_invokes_ocr_mapping_when_flag_on_and_blueprint_matched(
     """When OCR mapping flag is on and a blueprint type is matched, OCR mapping enqueues and BDA runs."""
     monkeypatch.setenv("OCR_MAPPING_QUEUE_URL", "https://sqs/ocr-mapping-queue")
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
-    mock_get_ocr = mocker.patch(f"{_MAIN_MODULE}.get_layout_ocr_blocks", return_value=[])
+    mock_get_ocr = mocker.patch(
+        "documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[]
+    )
     mock_put = mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
     mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
 
@@ -1086,12 +1088,36 @@ def test_main_invokes_ocr_mapping_when_flag_on_and_blueprint_matched(
     mock_invoke_bda.assert_called_once()
 
 
+def test_main_tracks_layout_ocr_cost(
+    input_pdf, mocker, mock_invoke_bda, monkeypatch, ocr_mapping_ddb_record
+):
+    """The OCR mapping layout call is recorded as extraction cost on the document."""
+    from documentai_api.constants.processing import TextractOperation, UsageReason
+
+    monkeypatch.setenv("OCR_MAPPING_QUEUE_URL", "https://sqs/ocr-mapping-queue")
+    mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
+    mocker.patch("documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[])
+    mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
+    mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mock_track = mocker.patch("documentai_api.utils.textract_invoker.track_textract_cost")
+
+    main(input_pdf.key, input_pdf.bucket_name)
+
+    mock_track.assert_called_once()
+    args = mock_track.call_args.args
+    assert args[1] == UsageReason.EXTRACTION
+    assert args[2] == TextractOperation.ANALYZE_DOCUMENT_LAYOUT
+
+
 def test_main_bda_still_runs_when_ocr_mapping_fails(
     input_pdf, mocker, mock_invoke_bda, ocr_mapping_ddb_record
 ):
     """When OCR mapping enqueue raises, BDA still runs."""
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
-    mocker.patch(f"{_MAIN_MODULE}.get_layout_ocr_blocks", side_effect=RuntimeError("OCR down"))
+    mocker.patch(
+        "documentai_api.utils.textract_invoker.get_layout_ocr_blocks",
+        side_effect=RuntimeError("OCR down"),
+    )
 
     main(input_pdf.key, input_pdf.bucket_name)
 
@@ -1116,7 +1142,7 @@ def test_main_skips_ocr_mapping_when_queue_url_not_configured(
 ):
     """When OCR_MAPPING_QUEUE_URL is not set, nothing is enqueued and BDA still runs."""
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
-    mocker.patch(f"{_MAIN_MODULE}.get_layout_ocr_blocks", return_value=[])
+    mocker.patch("documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[])
     mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
     mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
 
