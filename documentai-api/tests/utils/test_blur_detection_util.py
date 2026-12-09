@@ -160,7 +160,7 @@ def test_detect_blur_non_image_skipped(content_type):
 
 def test_detect_blur_defaults_to_jpeg_when_no_content_type(mock_textract):
     mock_textract.detect_document_text.return_value = _textract_response([])
-    result = detect_blur(b"fake")
+    result = detect_blur(b"fake", "test-key")
     assert result.is_not_document is True
 
 

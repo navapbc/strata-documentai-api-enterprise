@@ -22,7 +22,7 @@ def _mock_invoke_response(parsed: dict[str, Any]) -> dict[str, Any]:
 
 def _patch_bbox_invoke(monkeypatch: pytest.MonkeyPatch, response: dict[str, Any]) -> None:
     monkeypatch.setattr(
-        "documentai_api.utils.bbox_detection.invoke_model", lambda **kwargs: response
+        "documentai_api.utils.bbox_detection.invoke_and_track", lambda **kwargs: response
     )
 
 
@@ -49,13 +49,13 @@ def _make_image_bytes(width: int, height: int, *, noise: bool = False, fmt: str 
 
 def test_detect_bbox_returns_box(monkeypatch):
     _patch_bbox_invoke(monkeypatch, _mock_invoke_response({"bounding_box": [100, 200, 800, 900]}))
-    result = detect_document_bbox(SAMPLE_IMAGE, "image/png")
+    result = detect_document_bbox(SAMPLE_IMAGE, "image/png", "test-key")
     assert result.bbox == (100.0, 200.0, 800.0, 900.0)
 
 
 def test_detect_bbox_null_returns_none(monkeypatch):
     _patch_bbox_invoke(monkeypatch, _mock_invoke_response({"bounding_box": None}))
-    result = detect_document_bbox(SAMPLE_IMAGE, "image/png")
+    result = detect_document_bbox(SAMPLE_IMAGE, "image/png", "test-key")
     assert result.bbox is None
 
 
@@ -70,12 +70,12 @@ def test_detect_bbox_null_returns_none(monkeypatch):
 )
 def test_detect_bbox_rejects_invalid(monkeypatch, box):
     _patch_bbox_invoke(monkeypatch, _mock_invoke_response({"bounding_box": box}))
-    result = detect_document_bbox(SAMPLE_IMAGE, "image/png")
+    result = detect_document_bbox(SAMPLE_IMAGE, "image/png", "test-key")
     assert result.bbox is None
 
 
 def test_detect_bbox_non_image_returns_none():
-    result = detect_document_bbox(b"%PDF-1.4", "application/pdf")
+    result = detect_document_bbox(b"%PDF-1.4", "application/pdf", "test-key")
     assert result.bbox is None
 
 
@@ -90,9 +90,9 @@ def test_detect_bbox_downscales_oversized_image(monkeypatch):
         sent["image"] = kwargs["messages"][0]["content"][0]["image"]
         return _mock_invoke_response({"bounding_box": [100, 200, 800, 900]})
 
-    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_and_track", capture_invoke)
 
-    result = detect_document_bbox(big, "image/png")
+    result = detect_document_bbox(big, "image/png", "test-key")
     assert result.bbox == (100.0, 200.0, 800.0, 900.0)
     sent_bytes = sent["image"]["source"]["bytes"]
     assert len(sent_bytes) <= int(SystemDefaults.BEDROCK_CONVERSE_MAX_IMAGE_BYTES)
@@ -139,8 +139,8 @@ def test_detect_bbox_swallows_errors(monkeypatch):
     def boom(**kwargs):
         raise RuntimeError("bedrock down")
 
-    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_model", boom)
-    result = detect_document_bbox(SAMPLE_IMAGE, "image/png")
+    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_and_track", boom)
+    result = detect_document_bbox(SAMPLE_IMAGE, "image/png", "test-key")
     assert result.bbox is None
 
 
@@ -185,9 +185,9 @@ def test_bbox_detection_uses_bbox_model_id(monkeypatch):
         used["model_id"] = kwargs["model_id"]
         return _mock_invoke_response({"bounding_box": [100, 200, 800, 900]})
 
-    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.bbox_detection.invoke_and_track", capture_invoke)
 
-    result = detect_document_bbox(SAMPLE_IMAGE, "image/png")
+    result = detect_document_bbox(SAMPLE_IMAGE, "image/png", "test-key")
     assert result.bbox == (100.0, 200.0, 800.0, 900.0)
     assert used["model_id"] == "bbox-model"
 
@@ -239,16 +239,12 @@ def test_detect_document_bbox_real(filename, monkeypatch, real_aws_credentials):
     image_bytes = filepath.read_bytes()
     content_type = _get_content_type(filename)
 
-    result = detect_document_bbox(image_bytes, content_type)
+    result = detect_document_bbox(image_bytes, content_type, "test-key")
     assert result.bbox is not None, f"{filename}: no bounding box detected"
 
     assert result.crop_result.model_id == "us.amazon.nova-lite-v1:0"
     assert result.crop_result.duration_seconds is not None
     assert result.crop_result.duration_seconds > 0
-    assert result.crop_result.input_tokens is not None
-    assert result.crop_result.input_tokens > 0
-    assert result.crop_result.output_tokens is not None
-    assert result.crop_result.output_tokens > 0
 
     x1, y1, x2, y2 = result.bbox
     assert 0 <= x1 < x2 <= 1000, f"{filename}: invalid x range in {result.bbox}"
@@ -293,7 +289,7 @@ def test_detect_document_bbox_oversized_real(monkeypatch, real_aws_credentials):
     image_bytes = buf.getvalue()
     assert len(image_bytes) > int(SystemDefaults.BEDROCK_CONVERSE_MAX_IMAGE_BYTES)
 
-    result = detect_document_bbox(image_bytes, "image/png")
+    result = detect_document_bbox(image_bytes, "image/png", "test-key")
     assert result.bbox is not None, f"{filename}: no bbox detected on oversized image"
 
     x1, y1, x2, y2 = result.bbox

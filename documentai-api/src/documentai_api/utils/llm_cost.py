@@ -15,15 +15,30 @@ def _load_model_cost() -> dict[str, dict[str, float]]:
 
 
 def compute_llm_cost(model_id: str, input_tokens: int, output_tokens: int) -> float | None:
-    """Return the cost in USD for a single model invocation, or None if the model is unpriced."""
+    """Return the total cost in USD for a single model invocation, or None if the model is unpriced."""
     pricing = _load_model_cost().get(model_id)
     if not pricing:
         return None
-
     return float(
         (input_tokens * pricing["input_per_1m"] + output_tokens * pricing["output_per_1m"])
         / 1_000_000
     )
+
+
+def compute_llm_input_cost(model_id: str, input_tokens: int) -> float | None:
+    """Return the input token cost in USD, or None if the model is unpriced."""
+    pricing = _load_model_cost().get(model_id)
+    if not pricing:
+        return None
+    return float(input_tokens * pricing["input_per_1m"] / 1_000_000)
+
+
+def compute_llm_output_cost(model_id: str, output_tokens: int) -> float | None:
+    """Return the output token cost in USD, or None if the model is unpriced."""
+    pricing = _load_model_cost().get(model_id)
+    if not pricing:
+        return None
+    return float(output_tokens * pricing["output_per_1m"] / 1_000_000)
 
 
 def compute_textract_cost(

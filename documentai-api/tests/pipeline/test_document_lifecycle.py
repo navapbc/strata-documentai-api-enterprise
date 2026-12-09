@@ -641,8 +641,6 @@ def test_upsert_initial_ddb_record_stores_blueprint_match_fields(
         matched_document_type="W2",
         confidence=0.92,
         category="income",
-        input_tokens=150,
-        output_tokens=25,
         duration_seconds=Decimal("1.23"),
     )
 
@@ -653,8 +651,6 @@ def test_upsert_initial_ddb_record_stores_blueprint_match_fields(
     assert float(
         item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_CONFIDENCE]
     ) == pytest.approx(0.92)
-    assert item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_INPUT_TOKENS] == 150
-    assert item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_OUTPUT_TOKENS] == 25
     assert float(
         item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_DURATION_SECONDS]
     ) == pytest.approx(1.23)
@@ -670,8 +666,6 @@ def test_upsert_initial_ddb_record_stores_blueprint_no_match(
     lifecycle_mocks[_Mock.FIND_MATCHING_BLUEPRINT].return_value = PreclassificationMatchResult(
         matched_document_type=None,
         confidence=0.0,
-        input_tokens=120,
-        output_tokens=18,
         duration_seconds=Decimal("0.95"),
     )
 
@@ -682,8 +676,6 @@ def test_upsert_initial_ddb_record_stores_blueprint_no_match(
     assert float(
         item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_CONFIDENCE]
     ) == pytest.approx(0.0)
-    assert item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_INPUT_TOKENS] == 120
-    assert item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_OUTPUT_TOKENS] == 18
     assert float(
         item[DocumentMetadata.PRECLASSIFICATION_BLUEPRINT_MATCH_DURATION_SECONDS]
     ) == pytest.approx(0.95)

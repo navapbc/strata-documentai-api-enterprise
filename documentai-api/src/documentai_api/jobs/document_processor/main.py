@@ -30,7 +30,6 @@ from documentai_api.classifiers.document_classification import (
 )
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import (
-    LlmUsageReason,
     ProcessStatus,
     S3MetadataKeys,
 )
@@ -60,7 +59,7 @@ from documentai_api.utils.bda_invoker import (
     skip_bda_if_unclassified,
 )
 from documentai_api.utils.dates import strip_time
-from documentai_api.utils.ddb import get_ddb_record, write_tokens_by_model
+from documentai_api.utils.ddb import get_ddb_record
 from documentai_api.utils.documents import truncate_to_pages
 from documentai_api.utils.image_optimization import optimize_s3_image
 from documentai_api.utils.s3 import parse_s3_uri
@@ -191,8 +190,6 @@ def _persist_optimization_metrics(
         else None,
         DocumentMetadata.CROP_RETAINED_PERCENTAGE: crop_result.retained_percentage,
         DocumentMetadata.CROP_DURATION_SECONDS: crop_result.duration_seconds,
-        DocumentMetadata.CROP_INPUT_TOKENS: crop_result.input_tokens,
-        DocumentMetadata.CROP_OUTPUT_TOKENS: crop_result.output_tokens,
         DocumentMetadata.CROP_MODEL_ID: crop_result.model_id,
         DocumentMetadata.GRAYSCALE_CONVERSION: grayscale_applied,
         DocumentMetadata.PROCESSED_FILE_SIZE_BYTES: processed_file_size_bytes,
@@ -216,19 +213,6 @@ def _persist_optimization_metrics(
         table_name = get_env_config().document_metadata_table_name
         ddb_service.update_item(
             table_name, {"fileName": ddb_key}, "SET " + ", ".join(updates), values
-        )
-
-    if (
-        crop_result.model_id
-        and crop_result.input_tokens is not None
-        and crop_result.output_tokens is not None
-    ):
-        write_tokens_by_model(
-            ddb_key,
-            crop_result.model_id,
-            LlmUsageReason.CROP_DETECTION,
-            crop_result.input_tokens,
-            crop_result.output_tokens,
         )
 
 

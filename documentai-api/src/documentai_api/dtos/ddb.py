@@ -43,10 +43,10 @@ class PreClassificationDdbFields(BaseModel):
     )
     input_tokens: int | None = Field(
         default=None, json_schema_extra=_ddb_metadata_map("preclassificationInputTokens", ":pcit")
-    )
+    )  # legacy: superseded by tokensByModel
     output_tokens: int | None = Field(
         default=None, json_schema_extra=_ddb_metadata_map("preclassificationOutputTokens", ":pcot")
-    )
+    )  # legacy: superseded by tokensByModel
     duration_seconds: Decimal | None = Field(
         default=None,
         json_schema_extra=_ddb_metadata_map("preclassificationDurationSeconds", ":pcds"),
@@ -70,13 +70,13 @@ class PreClassificationDdbFields(BaseModel):
         json_schema_extra=_ddb_metadata_map(
             "preclassificationBlueprintMatchInputTokens", ":pcbmit"
         ),
-    )
+    )  # legacy: superseded by tokensByModel
     blueprint_match_output_tokens: int | None = Field(
         default=None,
         json_schema_extra=_ddb_metadata_map(
             "preclassificationBlueprintMatchOutputTokens", ":pcbmot"
         ),
-    )
+    )  # legacy: superseded by tokensByModel
     blueprint_match_duration_seconds: Decimal | None = Field(
         default=None,
         json_schema_extra=_ddb_metadata_map(
@@ -123,8 +123,8 @@ class PreClassificationDdbFields(BaseModel):
             document_type=classification.document_type,
             confidence=classification.confidence,
             category_match=classification.category_match,
-            input_tokens=classification.input_tokens,
-            output_tokens=classification.output_tokens,
+            input_tokens=None,  # legacy: superseded by tokensByModel
+            output_tokens=None,  # legacy: superseded by tokensByModel
             duration_seconds=classification.duration_seconds,
             model_id=classification.model_id,
             max_document_count_on_page=classification.max_document_count_on_page,
@@ -135,10 +135,8 @@ class PreClassificationDdbFields(BaseModel):
             if blueprint_match
             else None,
             blueprint_match_confidence=blueprint_match.confidence if blueprint_match else None,
-            blueprint_match_input_tokens=blueprint_match.input_tokens if blueprint_match else None,
-            blueprint_match_output_tokens=blueprint_match.output_tokens
-            if blueprint_match
-            else None,
+            blueprint_match_input_tokens=None,  # legacy: superseded by tokensByModel
+            blueprint_match_output_tokens=None,  # legacy: superseded by tokensByModel
             blueprint_match_duration_seconds=blueprint_match.duration_seconds
             if blueprint_match
             else None,

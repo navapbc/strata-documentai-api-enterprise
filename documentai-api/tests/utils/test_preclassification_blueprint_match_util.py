@@ -52,7 +52,7 @@ def _mock_invoke_response(parsed: dict[str, Any]) -> dict[str, Any]:
 
 def _patch_invoke(monkeypatch: pytest.MonkeyPatch, response: dict[str, Any]) -> None:
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model", lambda **kwargs: response
+        "documentai_api.utils.preclassification.invoke_and_track", lambda **kwargs: response
     )
 
 
@@ -86,8 +86,6 @@ def test_find_matching_blueprint_returns_match(monkeypatch):
 
     assert result.matched_document_type == "W2"
     assert result.confidence == 0.92
-    assert result.input_tokens == 100
-    assert result.output_tokens == 50
     assert result.duration_seconds is not None
 
 
@@ -125,7 +123,7 @@ def test_find_matching_blueprint_returns_none_when_no_schemas(monkeypatch):
 
 def test_find_matching_blueprint_handles_invocation_failure(monkeypatch):
     monkeypatch.setattr(
-        "documentai_api.utils.preclassification.invoke_model",
+        "documentai_api.utils.preclassification.invoke_and_track",
         lambda **kwargs: (_ for _ in ()).throw(RuntimeError("timeout")),
     )
     monkeypatch.setattr("documentai_api.utils.schemas.get_all_schemas", lambda: SAMPLE_SCHEMAS)
@@ -147,8 +145,7 @@ def test_find_matching_blueprint_handles_invalid_json(monkeypatch):
     result = find_matching_blueprint(SAMPLE_IMAGE, "image/png")
 
     assert result.matched_document_type is None
-    assert result.input_tokens == 10
-    assert result.output_tokens == 5
+    assert result.duration_seconds is not None
 
 
 def test_find_matching_blueprint_confidence_clamped(monkeypatch):
@@ -168,7 +165,7 @@ def test_find_matching_blueprint_uses_pdf_document_block(monkeypatch):
         captured["messages"] = kwargs["messages"]
         return _mock_invoke_response({"matched_blueprint": None, "confidence": 0.0})
 
-    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_model", capture_invoke)
+    monkeypatch.setattr("documentai_api.utils.preclassification.invoke_and_track", capture_invoke)
     monkeypatch.setattr(
         "documentai_api.utils.preclassification.get_classification_model_id", lambda: "test-model"
     )
@@ -297,14 +294,10 @@ def test_find_matching_blueprint_real(
         )
         assert result.confidence >= 0.5, f"{filename}: confidence too low: {result.confidence}"
 
-    assert result.input_tokens is not None
-    assert result.input_tokens > 0
-    assert result.output_tokens is not None
-    assert result.output_tokens > 0
     assert result.duration_seconds is not None
     assert result.duration_seconds > 0
 
     print(
         f"\n{filename}: matched={result.matched_document_type}, confidence={result.confidence}, "
-        f"tokens={result.input_tokens}/{result.output_tokens}, duration={result.duration_seconds}s"
+        f"duration={result.duration_seconds}s"
     )

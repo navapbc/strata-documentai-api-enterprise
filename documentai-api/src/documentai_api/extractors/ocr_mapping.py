@@ -8,7 +8,7 @@ from typing import Any
 
 from opentelemetry import trace
 
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason
+from documentai_api.constants.processing import ExtractMethod, LlmUsageReason, LlmUsageSubReason
 from documentai_api.dtos.extraction import ExtractionResult
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
@@ -339,13 +339,17 @@ def _write_ocr_mapping_telemetry(
     from documentai_api.utils.ssm import get_ocr_mapping_model_id
 
     if input_tokens is not None and output_tokens is not None:
-        write_tokens_by_model(
-            ddb_key,
-            get_ocr_mapping_model_id(),
-            LlmUsageReason.OCR_MAPPING,
-            input_tokens,
-            output_tokens,
-        )
+        try:
+            write_tokens_by_model(
+                ddb_key,
+                get_ocr_mapping_model_id(),
+                LlmUsageReason.EXTRACTION,
+                LlmUsageSubReason.OCR_MAPPING,
+                input_tokens,
+                output_tokens,
+            )
+        except Exception as e:
+            logger.warning(f"OCR mapping token write failed for {ddb_key}: {e}")
 
 
 def run_ocr_mapping_extraction(

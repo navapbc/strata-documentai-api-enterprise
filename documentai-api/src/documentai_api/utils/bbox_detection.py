@@ -9,9 +9,10 @@ from decimal import Decimal
 from PIL import Image
 
 from documentai_api.constants.defaults import PreprocessingBoundingBoxDefaults, SystemDefaults
+from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
 from documentai_api.dtos.processing import CropResult
 from documentai_api.logging import get_logger
-from documentai_api.services.bedrock import invoke_model
+from documentai_api.utils.bedrock import invoke_and_track
 from documentai_api.utils.ssm import get_bounding_box_model_id
 
 logger = get_logger(__name__)
@@ -78,7 +79,7 @@ def _downscale_for_detection(image_bytes: bytes, content_type: str) -> tuple[byt
         return image_bytes, fmt
 
 
-def detect_document_bbox(image_bytes: bytes, content_type: str) -> BboxResult:
+def detect_document_bbox(image_bytes: bytes, content_type: str, ddb_key: str) -> BboxResult:
     """Detect the primary document's bounding box in an image via Bedrock vision model."""
     result = BboxResult()
 
@@ -100,13 +101,16 @@ def detect_document_bbox(image_bytes: bytes, content_type: str) -> BboxResult:
     try:
         model_id = get_bounding_box_model_id()
         start = time.time()
-        response = invoke_model(messages=messages, model_id=model_id)
+        response = invoke_and_track(
+            model_id=model_id,
+            messages=messages,
+            ddb_key=ddb_key,
+            reason=LlmUsageReason.EXTRACTION,
+            sub_reason=LlmUsageSubReason.CROP,
+        )
         elapsed = round(time.time() - start, 2)
 
-        usage = response.get("usage", {})
         result.crop_result.duration_seconds = Decimal(str(elapsed))
-        result.crop_result.input_tokens = usage.get("inputTokens")
-        result.crop_result.output_tokens = usage.get("outputTokens")
         result.crop_result.model_id = model_id
 
         text = response["output"]["message"]["content"][0]["text"]

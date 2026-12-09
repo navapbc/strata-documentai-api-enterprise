@@ -18,6 +18,7 @@ from typing import Any
 from opentelemetry import trace
 
 from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
 from documentai_api.logging import get_logger
 from documentai_api.services.textract import TextractWord, get_words
 from documentai_api.utils.ssm import get_blur_quadrant_model_id
@@ -107,7 +108,7 @@ def _crop_quadrant(image_bytes: bytes, quadrant_name: str) -> tuple[bytes, str]:
 
 
 def _check_empty_quadrants_for_text(
-    image_bytes: bytes, quadrant_names: list[str]
+    image_bytes: bytes, quadrant_names: list[str], ddb_key: str
 ) -> dict[str, bool]:
     """Ask the LLM which empty quadrants contain blurred/smeared former text.
 
@@ -115,8 +116,8 @@ def _check_empty_quadrants_for_text(
     Uses _downscale_for_detection on the crop to handle Converse size limits.
     Parses response with regex (not json.loads) to tolerate malformed output.
     """
-    from documentai_api.services.bedrock import invoke_model
     from documentai_api.utils.bbox_detection import _downscale_for_detection
+    from documentai_api.utils.bedrock import invoke_and_track
 
     model_id = get_blur_quadrant_model_id()
     results: dict[str, bool] = {}
@@ -137,11 +138,14 @@ def _check_empty_quadrants_for_text(
                 }
             ]
 
-            response = invoke_model(
+            response = invoke_and_track(
                 messages=messages,
                 max_tokens=8,
                 model_id=model_id,
                 temperature=0.0,
+                ddb_key=ddb_key,
+                reason=LlmUsageReason.BLUR,
+                sub_reason=LlmUsageSubReason.QUADRANT_CHECK,
             )
             text = response["output"]["message"]["content"][0]["text"]
             match = _YES_NO_RE.search(text)
@@ -238,6 +242,7 @@ def _page_fallback_result(
 
 def detect_blur(
     image_bytes: bytes,
+    ddb_key: str,
     content_type: str | None = None,
     words: list[TextractWord] | None = None,
 ) -> BlurResult:
@@ -306,7 +311,9 @@ def detect_blur(
                 if len(qwords) == 0 and word_count >= SystemDefaults.BLUR_TEXT_DENSE_MIN_WORDS
             ]
             if empty_quadrant_names:
-                llm_results = _check_empty_quadrants_for_text(image_bytes, empty_quadrant_names)
+                llm_results = _check_empty_quadrants_for_text(
+                    image_bytes, empty_quadrant_names, ddb_key
+                )
                 llm_checked = True
                 for name, has_text in llm_results.items():
                     quadrant_stats[name] = {

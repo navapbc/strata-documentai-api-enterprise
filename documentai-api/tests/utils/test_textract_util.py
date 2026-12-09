@@ -117,12 +117,12 @@ def test_get_id_type_empty_response():
 
 
 # =============================================================================
-# extract_supplemental_fields_via_nova
+# extract_supplemental_fields
 # =============================================================================
 
 
-def test_extract_supplemental_fields_via_nova(analyze_id_response, mocker):
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+def test_extract_supplemental_fields(analyze_id_response, mocker):
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     nova_response = {
         "output": {
@@ -150,11 +150,11 @@ def test_extract_supplemental_fields_via_nova(analyze_id_response, mocker):
             }
         }
     }
-    mocker.patch("documentai_api.services.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
-    fields = extract_supplemental_fields_via_nova(
-        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT
+    fields = extract_supplemental_fields(
+        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
 
     assert "PERSONAL_DETAILS.SEX" in fields
@@ -170,7 +170,7 @@ def test_extract_supplemental_fields_via_nova(analyze_id_response, mocker):
 def test_full_textract_pipeline_with_nova_supplemental(analyze_id_response, mocker):
     from documentai_api.utils.textract import (
         extract_fields_from_analyze_id,
-        extract_supplemental_fields_via_nova,
+        extract_supplemental_fields,
     )
 
     nova_response = {
@@ -199,12 +199,12 @@ def test_full_textract_pipeline_with_nova_supplemental(analyze_id_response, mock
             }
         }
     }
-    mocker.patch("documentai_api.services.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
 
     fields = extract_fields_from_analyze_id(analyze_id_response, DL_FIELD_MAP)
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
-    supplemental = extract_supplemental_fields_via_nova(
-        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT
+    supplemental = extract_supplemental_fields(
+        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
     fields.update(supplemental)
 
@@ -217,23 +217,23 @@ def test_full_textract_pipeline_with_nova_supplemental(analyze_id_response, mock
 
 
 def test_extract_supplemental_fields_nova_failure_returns_empty(analyze_id_response, mocker):
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     mocker.patch(
-        "documentai_api.services.bedrock.invoke_model", side_effect=Exception("Bedrock timeout")
+        "documentai_api.utils.bedrock.invoke_model", side_effect=Exception("Bedrock timeout")
     )
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
     assert (
-        extract_supplemental_fields_via_nova(
-            all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT
+        extract_supplemental_fields(
+            all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
         )
         == {}
     )
 
 
 def test_extract_supplemental_fields_unmatched_block_omits_field(analyze_id_response, mocker):
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     nova_response = {
         "output": {
@@ -256,11 +256,11 @@ def test_extract_supplemental_fields_unmatched_block_omits_field(analyze_id_resp
             }
         }
     }
-    mocker.patch("documentai_api.services.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
-    fields = extract_supplemental_fields_via_nova(
-        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT
+    fields = extract_supplemental_fields(
+        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
     assert "PERSONAL_DETAILS.SEX" not in fields
 
@@ -296,7 +296,7 @@ def test_get_id_type_passport(analyze_id_passport_response):
 
 
 def test_passport_supplemental_fields_via_nova(analyze_id_passport_response, mocker):
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     nova_response = {
         "output": {
@@ -316,11 +316,11 @@ def test_passport_supplemental_fields_via_nova(analyze_id_passport_response, moc
             }
         }
     }
-    mocker.patch("documentai_api.services.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_passport_response["IdentityDocuments"][0]["Blocks"]
-    fields = extract_supplemental_fields_via_nova(
-        all_blocks, PASSPORT_SUPPLEMENTAL_FIELDS, PASSPORT_SUPPLEMENTAL_PROMPT
+    fields = extract_supplemental_fields(
+        all_blocks, PASSPORT_SUPPLEMENTAL_FIELDS, PASSPORT_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
 
     assert fields["sex"]["value"] == "F"
@@ -331,7 +331,7 @@ def test_passport_supplemental_fields_via_nova(analyze_id_passport_response, moc
 
 
 def test_passport_nova_supplemental_skips_unrecognized_fields(analyze_id_passport_response, mocker):
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     nova_response = {
         "output": {
@@ -354,11 +354,11 @@ def test_passport_nova_supplemental_skips_unrecognized_fields(analyze_id_passpor
             }
         }
     }
-    mocker.patch("documentai_api.services.bedrock.invoke_model", return_value=nova_response)
+    mocker.patch("documentai_api.utils.bedrock.invoke_model", return_value=nova_response)
 
     all_blocks = analyze_id_passport_response["IdentityDocuments"][0]["Blocks"]
-    fields = extract_supplemental_fields_via_nova(
-        all_blocks, PASSPORT_SUPPLEMENTAL_FIELDS, PASSPORT_SUPPLEMENTAL_PROMPT
+    fields = extract_supplemental_fields(
+        all_blocks, PASSPORT_SUPPLEMENTAL_FIELDS, PASSPORT_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
     assert fields == {}
 
@@ -421,7 +421,7 @@ def test_duplicate_dates_fall_back_to_bda_at_any_rotation(rotation, monkeypatch)
 def test_nova_extracts_physical_descriptors_from_real_dl(analyze_id_response, monkeypatch):
     """Hit real Nova Micro and verify it identifies physical descriptor fields."""
     from documentai_api.services.aws_client_factory import AWSClientFactory
-    from documentai_api.utils.textract import extract_supplemental_fields_via_nova
+    from documentai_api.utils.textract import extract_supplemental_fields
 
     AWSClientFactory._session = None
     AWSClientFactory.get_bedrock_runtime_client.cache_clear()
@@ -433,8 +433,8 @@ def test_nova_extracts_physical_descriptors_from_real_dl(analyze_id_response, mo
     AWSClientFactory.get_bedrock_runtime_client.cache_clear()
 
     all_blocks = analyze_id_response["IdentityDocuments"][0]["Blocks"]
-    fields = extract_supplemental_fields_via_nova(
-        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT
+    fields = extract_supplemental_fields(
+        all_blocks, DL_SUPPLEMENTAL_FIELDS, DL_SUPPLEMENTAL_PROMPT, ddb_key="test-key"
     )
 
     assert len(fields) >= 2, f"Expected at least 2 fields, got: {list(fields.keys())}"

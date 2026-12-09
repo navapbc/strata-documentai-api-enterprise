@@ -25,7 +25,7 @@ Image.MAX_IMAGE_PIXELS = SystemDefaults.MAX_IMAGE_PIXELS
 logger = get_logger(__name__)
 
 
-def get_bbox_if_enabled(file_bytes: bytes, content_type: str) -> BboxResult | None:
+def get_bbox_if_enabled(file_bytes: bytes, content_type: str, ddb_key: str) -> BboxResult | None:
     """Run bbox detection if the crop feature flag is enabled and content is an image.
 
     Returns None when crop is disabled or content_type is not an image, so callers
@@ -34,7 +34,7 @@ def get_bbox_if_enabled(file_bytes: bytes, content_type: str) -> BboxResult | No
     if not is_document_crop_enabled() or not content_type.startswith("image/"):
         return None
 
-    return detect_document_bbox(file_bytes, content_type)
+    return detect_document_bbox(file_bytes, content_type, ddb_key)
 
 
 def crop_image_to_bbox(
@@ -187,7 +187,9 @@ def optimize_s3_image(
     # --- Crop (best-effort: any failure leaves bytes untouched) ---
     if content_type.startswith("image/"):
         try:
-            bbox_result = precomputed_bbox or get_bbox_if_enabled(file_bytes, content_type)
+            bbox_result = precomputed_bbox or get_bbox_if_enabled(
+                file_bytes, content_type, object_key
+            )
             if bbox_result is not None:
                 result.crop_result = bbox_result.crop_result
                 if bbox_result.bbox is not None:

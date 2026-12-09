@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
 
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason, TextractOperation
+from documentai_api.constants.processing import ExtractMethod, LlmUsageSubReason, TextractOperation
 from documentai_api.models.extraction_compare import CompareFieldResult
 from documentai_api.utils.dates import get_utc_str
 from documentai_api.utils.md import to_table
@@ -171,7 +171,7 @@ def _cost_compare_section(
 
     shared = totals.get("shared", 0.0)
     primary = totals.get("primary", 0.0)
-    llm = totals.get(LlmUsageReason.OCR_MAPPING, 0.0)
+    llm = totals.get(LlmUsageSubReason.OCR_MAPPING, 0.0)
     ratio = (
         f"{primary / llm:.1f}x {'cheaper' if llm < primary else 'more expensive'}" if llm else "-"
     )
@@ -222,7 +222,7 @@ def _build_doc_summary_table(rows: list[_DocSummaryRow]) -> str:
         link = f"[{stem}](md/{stem}.md)"
         shared_cost = row.cost_by_reason.get("shared", 0.0)
         primary_cost = row.cost_by_reason.get("primary", 0.0) + shared_cost
-        llm_cost = row.cost_by_reason.get(LlmUsageReason.OCR_MAPPING, 0.0) + shared_cost
+        llm_cost = row.cost_by_reason.get(LlmUsageSubReason.OCR_MAPPING, 0.0) + shared_cost
         cost_delta = llm_cost - primary_cost
         primary_dur = row.durations.get(row.primary_method)
         llm_dur = row.durations.get(_ResultData.LLM)

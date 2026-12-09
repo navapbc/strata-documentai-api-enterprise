@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason
+from documentai_api.constants.processing import ExtractMethod, LlmUsageSubReason
 from documentai_api.models.extraction_compare import CompareFieldResult, CompareResponse
 from documentai_api.utils.dates import get_utc_str
 from documentai_api.utils.extraction_compare_client import (
@@ -154,7 +154,7 @@ def _build_comparison_ctx(
     if cost_by_reason:
         cbr = _CostByReason(
             shared=cost_by_reason.get("shared", 0.0),
-            ocr_mapping=cost_by_reason.get(LlmUsageReason.OCR_MAPPING, 0.0),
+            ocr_mapping=cost_by_reason.get(LlmUsageSubReason.OCR_MAPPING, 0.0),
             primary=cost_by_reason.get("primary", 0.0),
         )
 

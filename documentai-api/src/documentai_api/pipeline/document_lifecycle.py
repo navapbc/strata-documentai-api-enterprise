@@ -234,7 +234,7 @@ def insert_minimal_ddb_record(record: DocumentRecord) -> None:
     )
 
 
-def _get_blur_outcome(file_bytes: bytes, content_type: str) -> _BlurOutcome:
+def _get_blur_outcome(file_bytes: bytes, content_type: str, ddb_key: str) -> _BlurOutcome:
     """Run blur detection and return a terminal process_status if the document is rejected.
 
     Returns _BlurOutcome with process_status=None when blur detection passes or is
@@ -261,7 +261,7 @@ def _get_blur_outcome(file_bytes: bytes, content_type: str) -> _BlurOutcome:
         except Exception as e:
             logger.warning(f"Textract word fetch failed before blur detection: {e}")
 
-    blur_result = detect_blur(file_bytes, content_type, words=ocr_words)
+    blur_result = detect_blur(file_bytes, ddb_key, content_type=content_type, words=ocr_words)
 
     if blur_result.is_not_document:
         blur_result.blur_reason_text = BlurSkipReason.NOT_A_DOCUMENT
@@ -367,11 +367,11 @@ def _outcome_from_vision_classification(
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         blueprint_future: Future[PreclassificationMatchResult] = submit_with_otel_context(
-            executor, find_matching_blueprint, classification_bytes, content_type
+            executor, find_matching_blueprint, classification_bytes, content_type, None, ddb_key
         )
         try:
             preclassification = preclassify_document(
-                classification_bytes, content_type, user_provided_document_category or None
+                classification_bytes, content_type, user_provided_document_category or None, ddb_key
             )
         except Exception as e:
             logger.error(f"Preclassification failed for {ddb_key}, falling through to BDA: {e}")
@@ -584,7 +584,7 @@ def upsert_initial_ddb_record(
         else:
             with ThreadPoolExecutor(max_workers=3) as executor:
                 blur_future: Future[_BlurOutcome] = submit_with_otel_context(
-                    executor, _get_blur_outcome, file_bytes, content_type
+                    executor, _get_blur_outcome, file_bytes, content_type, ddb_key
                 )
                 preclassification_future: Future[_PreclassificationOutcome] = (
                     submit_with_otel_context(
@@ -599,7 +599,7 @@ def upsert_initial_ddb_record(
                     )
                 )
                 bbox_future: Future[BboxResult | None] = submit_with_otel_context(
-                    executor, get_bbox_if_enabled, file_bytes, content_type
+                    executor, get_bbox_if_enabled, file_bytes, content_type, ddb_key
                 )
 
             blur_outcome = blur_future.result()
