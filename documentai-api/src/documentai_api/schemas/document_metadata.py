@@ -153,9 +153,9 @@ class DocumentMetadata:
     DURATIONS_BY_METHOD = "durationsByMethod"
     TOKENS_BY_MODEL = "tokensByModel"
     # Per-document cost map in USD, keyed {service_or_model}#{reason}#{sub_reason}#{unit}.
-    # Holds LLM costs today (unit in/out, same keys as tokensByModel). Meant to also
-    # hold per-page BDA/Textract costs later (unit pages, e.g.
-    # bda#extraction#customOutput#pages), so it can be summed for a document's total.
+    # Holds LLM costs (unit in/out, same keys as tokensByModel) and per-page BDA/Textract
+    # costs (unit pages, e.g. bda#extraction#customOutput#pages), so it can be summed
+    # for a document's total.
     ESTIMATED_COST = "estimatedCost"
     # nested fields within durationsByMethod map
     EXTRACTION_DURATION_SECONDS = "extractionDurationSeconds"

@@ -18,10 +18,14 @@ from typing import Any
 from opentelemetry import trace
 
 from documentai_api.constants.defaults import SystemDefaults
-from documentai_api.constants.processing import LlmUsageReason, LlmUsageSubReason
+from documentai_api.constants.processing import (
+    LlmUsageSubReason,
+    UsageReason,
+)
 from documentai_api.logging import get_logger
-from documentai_api.services.textract import TextractWord, get_words
+from documentai_api.services.textract import TextractWord
 from documentai_api.utils.ssm import get_blur_quadrant_model_id
+from documentai_api.utils.textract_invoker import invoke_words_and_track
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -83,7 +87,7 @@ def _check_quadrant(
 
 
 # Regex to extract YES/NO from LLM output (single quadrant per call now).
-# Tolerant of markdown fences, stray text - same lesson as _parse_bbox in bedrock.py.
+# Tolerant of markdown fences, stray text - same lesson as _parse_bbox in bbox_detection.py.
 _YES_NO_RE = re.compile(r"\b(YES|NO)\b", re.IGNORECASE)
 
 
@@ -117,7 +121,7 @@ def _check_empty_quadrants_for_text(
     Parses response with regex (not json.loads) to tolerate malformed output.
     """
     from documentai_api.utils.bbox_detection import _downscale_for_detection
-    from documentai_api.utils.bedrock import invoke_and_track
+    from documentai_api.utils.bedrock_invoker import invoke_and_track
 
     model_id = get_blur_quadrant_model_id()
     results: dict[str, bool] = {}
@@ -144,7 +148,7 @@ def _check_empty_quadrants_for_text(
                 model_id=model_id,
                 temperature=0.0,
                 ddb_key=ddb_key,
-                reason=LlmUsageReason.BLUR,
+                reason=UsageReason.BLUR,
                 sub_reason=LlmUsageSubReason.QUADRANT_CHECK,
             )
             text = response["output"]["message"]["content"][0]["text"]
@@ -276,7 +280,9 @@ def detect_blur(
         with tracer.start_as_current_span("textract.detect_document_text") as span:
             span.set_attribute("document.content_type", content_type)
             if words is None:
-                words = get_words(image_bytes)
+                words = invoke_words_and_track(
+                    image_bytes, ddb_key=ddb_key, reason=UsageReason.BLUR
+                )
         elapsed = round(time.time() - start, 2)
 
         word_count = len(words)

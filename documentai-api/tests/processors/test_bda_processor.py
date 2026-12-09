@@ -83,6 +83,52 @@ def test_process_bda_result_no_matching_blueprint(text, expected_status):
         assert result.classification_data is not None
 
 
+def test_process_bda_result_records_bda_cost():
+    """BDA page cost is recorded from pagesSentToBda; custom when a blueprint matched."""
+    record = {**MOCK_DDB_RECORD, "pagesSentToBda": 3}
+    with (
+        patch("documentai_api.processors.bda.extract_bda_output_s3_uri", return_value=MOCK_S3_URI),
+        patch(
+            "documentai_api.processors.bda.get_bda_result_json",
+            return_value={"document_class": {"type": "invoice"}},
+        ),
+        patch("documentai_api.processors.bda.get_ddb_record_from_bda_output", return_value=record),
+        patch("documentai_api.processors.bda.extract_bda_result") as mock_extract,
+        patch("documentai_api.processors.bda.track_bda_cost") as mock_track,
+    ):
+        mock_extract.return_value = (
+            ExtractionResult(document_type="invoice"),
+            MatchedBlueprintInfo(name="invoice_blueprint", confidence=0.95),
+        )
+        bda_processor.process_bda_result(BDA_OUTPUT_BUCKET, BDA_OUTPUT_KEY)
+
+    mock_track.assert_called_once_with(MOCK_DDB_RECORD["fileName"], 3, is_custom=True)
+
+
+def test_process_bda_result_missing_pages_records_zero():
+    """A record with no pagesSentToBda passes 0 pages, which the tracker skips."""
+    with (
+        patch("documentai_api.processors.bda.extract_bda_output_s3_uri", return_value=MOCK_S3_URI),
+        patch(
+            "documentai_api.processors.bda.get_bda_result_json",
+            return_value={"document_class": {"type": "invoice"}},
+        ),
+        patch(
+            "documentai_api.processors.bda.get_ddb_record_from_bda_output",
+            return_value=MOCK_DDB_RECORD,
+        ),
+        patch("documentai_api.processors.bda.extract_bda_result") as mock_extract,
+        patch("documentai_api.processors.bda.track_bda_cost") as mock_track,
+    ):
+        mock_extract.return_value = (
+            ExtractionResult(document_type="invoice"),
+            MatchedBlueprintInfo(name="invoice_blueprint", confidence=0.95),
+        )
+        bda_processor.process_bda_result(BDA_OUTPUT_BUCKET, BDA_OUTPUT_KEY)
+
+    assert mock_track.call_args.args[1] == 0
+
+
 # =============================================================================
 # Extraction confidence floor (tests classify_extraction_result directly)
 # =============================================================================

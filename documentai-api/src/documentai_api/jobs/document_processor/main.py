@@ -32,6 +32,7 @@ from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import (
     ProcessStatus,
     S3MetadataKeys,
+    UsageReason,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.processing import (
@@ -52,7 +53,6 @@ from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
 from documentai_api.services import sqs as sqs_service
 from documentai_api.services.exceptions import is_retryable
-from documentai_api.services.textract import get_layout_ocr_blocks
 from documentai_api.utils.bda_invoker import (
     invoke_bedrock_data_automation,
     resolve_project_arn,
@@ -64,6 +64,7 @@ from documentai_api.utils.documents import truncate_to_pages
 from documentai_api.utils.image_optimization import optimize_s3_image
 from documentai_api.utils.s3 import parse_s3_uri
 from documentai_api.utils.ssm import is_ocr_mapping_enabled
+from documentai_api.utils.textract_invoker import invoke_layout_ocr_and_track
 from documentai_api.utils.uploads import validate_s3_object_is_bda_native
 
 logger = documentai_api.logging.get_logger(__name__)
@@ -387,7 +388,9 @@ def _invoke_ocr_mapping_path(
         # AnalyzeDocument is a sync single-page call; truncate multi-page PDFs/TIFFs
         # to page 1 to avoid UnsupportedDocumentException.
         ocr_bytes = truncate_to_pages(file_bytes, max_pages=1)
-        ocr_blocks = get_layout_ocr_blocks(ocr_bytes)
+        ocr_blocks = invoke_layout_ocr_and_track(
+            ocr_bytes, ddb_key=ddb_key, reason=UsageReason.EXTRACTION
+        )
         ocr_key = f"{output_prefix}/ocr-mapping/ocr/{ddb_key}.json"
         s3_service.put_object(
             output_bucket,

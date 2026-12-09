@@ -9,8 +9,8 @@ from fastapi import HTTPException
 
 from documentai_api.constants.processing import (
     ExtractMethod,
-    LlmUsageReason,
     LlmUsageSubReason,
+    UsageReason,
 )
 from documentai_api.dtos.llm_usage import LlmTokenUsage
 from documentai_api.routers.extraction_compare import get_compare_result
@@ -75,7 +75,7 @@ def test_layout_fee_adds_to_ocr_mapping_token_cost(compare_mocks):
         by_reason=[
             LlmTokenUsage(
                 _NOVA_PRO,
-                LlmUsageReason.EXTRACTION,
+                UsageReason.EXTRACTION,
                 LlmUsageSubReason.OCR_MAPPING,
                 input_tokens=1_000_000,
             )
@@ -93,13 +93,13 @@ def test_non_ocr_mapping_usage_is_shared_cost(compare_mocks):
         by_reason=[
             LlmTokenUsage(
                 _NOVA_PRO,
-                LlmUsageReason.EXTRACTION,
+                UsageReason.EXTRACTION,
                 LlmUsageSubReason.OCR_MAPPING,
                 input_tokens=1_000_000,
             ),
             LlmTokenUsage(
                 _NOVA_PRO,
-                LlmUsageReason.PRECLASSIFICATION,
+                UsageReason.PRECLASSIFICATION,
                 LlmUsageSubReason.CLASSIFICATION,
                 input_tokens=1_000_000,
             ),

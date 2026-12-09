@@ -50,3 +50,49 @@ def test_compute_textract_cost_defaults_to_analyze_id():
 )
 def test_compute_bda_cost(is_custom, expected):
     assert compute_bda_cost(5, is_custom) == pytest.approx(expected)
+
+
+def test_compute_service_cost_prices_from_key():
+    from documentai_api.constants.processing import (
+        ServiceCostService,
+        ServiceCostSubReason,
+        UsageReason,
+    )
+    from documentai_api.dtos.service_cost import ServiceCostKey
+    from documentai_api.utils.llm_cost import compute_service_cost
+
+    def key(service, sub):
+        return ServiceCostKey(service, UsageReason.EXTRACTION, sub)
+
+    assert (
+        compute_service_cost(key(ServiceCostService.BDA, ServiceCostSubReason.BDA_CUSTOM_OUTPUT), 2)
+        == 2 * 0.04
+    )
+    assert (
+        compute_service_cost(
+            key(ServiceCostService.BDA, ServiceCostSubReason.BDA_STANDARD_OUTPUT), 2
+        )
+        == 2 * 0.01
+    )
+    assert (
+        compute_service_cost(key(ServiceCostService.TEXTRACT, ServiceCostSubReason.ANALYZE_ID), 1)
+        == 0.025
+    )
+
+
+def test_compute_service_cost_rejects_mismatched_key():
+    import pytest
+
+    from documentai_api.constants.processing import (
+        ServiceCostService,
+        ServiceCostSubReason,
+        UsageReason,
+    )
+    from documentai_api.dtos.service_cost import ServiceCostKey
+    from documentai_api.utils.llm_cost import compute_service_cost
+
+    bad = ServiceCostKey(
+        ServiceCostService.BDA, UsageReason.EXTRACTION, ServiceCostSubReason.ANALYZE_ID
+    )
+    with pytest.raises(ValueError, match="No pricing"):
+        compute_service_cost(bad, 1)

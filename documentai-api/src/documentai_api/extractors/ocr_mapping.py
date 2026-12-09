@@ -8,7 +8,7 @@ from typing import Any
 
 from opentelemetry import trace
 
-from documentai_api.constants.processing import ExtractMethod, LlmUsageReason, LlmUsageSubReason
+from documentai_api.constants.processing import ExtractMethod, LlmUsageSubReason, UsageReason
 from documentai_api.dtos.extraction import ExtractionResult
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
@@ -343,7 +343,7 @@ def _write_ocr_mapping_telemetry(
             write_tokens_by_model(
                 ddb_key,
                 get_ocr_mapping_model_id(),
-                LlmUsageReason.EXTRACTION,
+                UsageReason.EXTRACTION,
                 LlmUsageSubReason.OCR_MAPPING,
                 input_tokens,
                 output_tokens,

@@ -12,14 +12,15 @@ from documentai_api.constants.processing import (
     DeletionType,
     ExtractMethod,
     LlmTokenDirection,
-    LlmUsageReason,
     LlmUsageSubReason,
     ProcessStatus,
+    UsageReason,
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, UpdateDdbRecord
 from documentai_api.dtos.llm_usage import LlmTokenKey, LlmTokenUsage
 from documentai_api.dtos.processing import InternalApiResponse, ProcessingTimes
+from documentai_api.dtos.service_cost import ServiceCostKey
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import ddb as ddb_service
@@ -35,7 +36,11 @@ from documentai_api.utils.extraction_timing import (
     calculate_processing_times,
     calculate_wait_time,
 )
-from documentai_api.utils.llm_cost import compute_llm_input_cost, compute_llm_output_cost
+from documentai_api.utils.llm_cost import (
+    compute_llm_input_cost,
+    compute_llm_output_cost,
+    compute_service_cost,
+)
 
 logger = get_logger(__name__)
 
@@ -557,7 +562,7 @@ def _cost_to_decimal(cost: float) -> Decimal:
 def write_tokens_by_model(
     object_key: str,
     model_id: str,
-    reason: LlmUsageReason,
+    reason: UsageReason,
     sub_reason: LlmUsageSubReason,
     input_tokens: int,
     output_tokens: int,
@@ -568,8 +573,8 @@ def write_tokens_by_model(
     Keys are {model}#{reason}#{sub_reason}#{direction} with numeric values.
 
     estimatedCost is the document's whole cost map, not only LLM cost: this writes
-    its LLM entries, and per-page BDA/Textract costs are meant to be added under
-    the same 4-part shape with unit "pages" (see DocumentMetadata.ESTIMATED_COST).
+    its LLM entries, and per-page BDA/Textract costs are written into the same map
+    by write_service_cost with unit "pages" (see DocumentMetadata.ESTIMATED_COST).
     """
     tk_in = LlmTokenKey(
         model_id=model_id, reason=reason, sub_reason=sub_reason, direction=LlmTokenDirection.IN
@@ -605,6 +610,21 @@ def write_tokens_by_model(
         f"ADD {add_expr}",
         expr_values,
         expression_names=expr_names,
+    )
+
+
+def write_service_cost(ddb_key: str, cost_key: ServiceCostKey, pages: int) -> None:
+    """Accumulate a per-page service cost (BDA/Textract) into estimatedCost.
+
+    The cost is priced from the key and page count, so callers can't record an arbitrary
+    amount. Uses ADD so repeated calls accumulate. Only the dollar amount is stored, under
+    {service}#{reason}#{sub_reason}#pages.
+    """
+    _execute_ddb_update(
+        ddb_key,
+        f"ADD {DocumentMetadata.ESTIMATED_COST}.#k :cost",
+        {":cost": _cost_to_decimal(compute_service_cost(cost_key, pages))},
+        expression_names={"#k": str(cost_key)},
     )
 
 

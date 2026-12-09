@@ -6,13 +6,12 @@ from datetime import UTC, datetime
 from opentelemetry import trace
 
 from documentai_api.constants.file_validation import TextractConfig
-from documentai_api.constants.processing import ExtractMethod
+from documentai_api.constants.processing import ExtractMethod, UsageReason
 from documentai_api.dtos.extraction import ExtractionResult
 from documentai_api.logging import get_logger
 from documentai_api.mappings import get_bda_field_map, get_document_class
 from documentai_api.mappings.textract import get_supplemental_config
 from documentai_api.schemas.document_metadata import DocumentMetadata
-from documentai_api.services.textract import analyze_id
 from documentai_api.utils.ddb import get_ddb_record, set_extract_method
 from documentai_api.utils.extraction_timing import get_elapsed_time_seconds
 from documentai_api.utils.ssm import is_textract_identity_enabled
@@ -21,6 +20,7 @@ from documentai_api.utils.textract import (
     extract_supplemental_fields,
     get_id_type,
 )
+from documentai_api.utils.textract_invoker import invoke_analyze_id_and_track
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -53,7 +53,9 @@ def extract_textract_identity(
         with tracer.start_as_current_span("textract.analyze_id") as span:
             span.set_attribute("document.content_type", content_type)
             span.set_attribute("document.key", ddb_key)
-            textract_response = analyze_id(file_bytes)
+            textract_response = invoke_analyze_id_and_track(
+                file_bytes, ddb_key=ddb_key, reason=UsageReason.EXTRACTION
+            )
         extract_completed_at = datetime.now(UTC)
     except Exception as e:
         logger.warning(f"Textract AnalyzeID failed for {ddb_key}, falling back to BDA: {e}")
