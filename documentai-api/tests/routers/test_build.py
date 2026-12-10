@@ -376,7 +376,7 @@ def test_submit_propagates_upload_source_from_build_metadata(
         patch("documentai_api.routers.build.merge_pages_to_pdf", return_value=io.BytesIO(b"pdf")),
         patch(
             "documentai_api.routers.build.upload_document_for_processing", new_callable=AsyncMock
-        ),
+        ) as mock_upload,
         patch("documentai_api.routers.build.insert_minimal_ddb_record") as mock_insert,
         patch("documentai_api.routers.build.mark_document_build_submitted"),
         patch("documentai_api.config.env.EnvConfig") as mock_aws_config,
@@ -387,6 +387,8 @@ def test_submit_propagates_upload_source_from_build_metadata(
     assert response.status_code == 202
     record = mock_insert.call_args.args[0]
     assert record.upload_source == upload_source
+    # the merged PDF is OCR'd at upload, so the upload needs the record's key for the cost
+    assert mock_upload.call_args.kwargs["ddb_key"] == record.ddb_key
 
 
 def test_upload_document_build_page_error_handling(

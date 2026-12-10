@@ -75,3 +75,70 @@ def test_invoke_uses_caller_reason_in_key():
             b"img", ddb_key="doc", pipeline_step=PipelineStep.PRECLASSIFICATION
         )
     assert str(write.call_args.args[1]) == "textract#preclassification#detectDocumentText#pages"
+
+
+@pytest.mark.parametrize(
+    ("features", "expected"),
+    [
+        (["FORMS"], ["analyze_document_forms"]),
+        (["FORMS", "TABLES"], ["analyze_document_forms", "analyze_document_tables"]),
+        (["TABLES", "LAYOUT"], ["analyze_document_tables"]),  # layout is free with tables
+        (["FORMS", "LAYOUT"], ["analyze_document_forms"]),
+        (["LAYOUT"], ["analyze_document_layout"]),
+        ([], []),
+    ],
+)
+def test_billed_form_operations(features, expected):
+    ops = textract_invoker.billed_form_operations(features)
+    assert [str(op) for op in ops] == expected
+
+
+def _start(feature_types):
+    return textract_invoker.invoke_start_document_analysis_and_track(
+        source_bucket="b",
+        source_key="k",
+        job_id="job",
+        feature_types=feature_types,
+        ddb_key="doc",
+        pipeline_step=PipelineStep.EXTRACTION,
+        pages=4,
+    )
+
+
+def test_start_document_analysis_records_cost_per_feature_and_returns_job_id():
+    with (
+        patch(f"{SERVICE}.start_document_analysis", return_value="tj-1") as call,
+        patch(WRITE) as write,
+    ):
+        assert _start(["FORMS", "TABLES"]) == "tj-1"
+
+    call.assert_called_once_with(
+        source_bucket="b", source_key="k", job_id="job", feature_types=["FORMS", "TABLES"]
+    )
+    recorded = {str(c.args[1]): c.args[2] for c in write.call_args_list}
+    assert recorded == {
+        "textract#extraction#analyzeDocumentForms#pages": 4,
+        "textract#extraction#analyzeDocumentTables#pages": 4,
+    }
+
+
+def test_start_document_analysis_defaults_to_forms_and_tables_for_pricing_and_call():
+    with (
+        patch(f"{SERVICE}.start_document_analysis", return_value="tj-1") as call,
+        patch(WRITE) as write,
+    ):
+        _start(None)
+
+    assert call.call_args.kwargs["feature_types"] == ["FORMS", "TABLES"]
+    assert write.call_count == 2
+
+
+def test_start_document_analysis_failure_records_no_cost():
+    with (
+        patch(f"{SERVICE}.start_document_analysis", side_effect=RuntimeError("boom")),
+        patch(WRITE) as write,
+        pytest.raises(RuntimeError),
+    ):
+        _start(["FORMS"])
+
+    write.assert_not_called()

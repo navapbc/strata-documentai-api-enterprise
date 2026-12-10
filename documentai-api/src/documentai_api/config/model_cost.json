@@ -6,6 +6,8 @@
   "textract": {
     "analyze_id_per_page": 0.025,
     "analyze_document_layout_per_page": 0.004,
+    "analyze_document_forms_per_page": 0.05,
+    "analyze_document_tables_per_page": 0.015,
     "detect_document_text_per_page": 0.0015
   },
   "us.amazon.nova-lite-v1:0": {
@@ -17,8 +19,8 @@
     "output_per_1m": 0.14
   },
   "us.amazon.nova-pro-v1:0": {
-    "input_per_1m": 0.80,
-    "output_per_1m": 3.20
+    "input_per_1m": 0.8,
+    "output_per_1m": 3.2
   },
   "us.amazon.nova-2-lite-v1:0": {
     "input_per_1m": 0.33,

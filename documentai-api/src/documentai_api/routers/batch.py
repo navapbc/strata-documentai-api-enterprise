@@ -146,6 +146,7 @@ async def _process_batch_files(
                     trace_id=trace_id,
                     batch_id=batch_id,
                     tenant_id=tenant_id,
+                    ddb_key=ddb_key,
                 )
             except ImageConversionError as e:
                 await asyncio.to_thread(

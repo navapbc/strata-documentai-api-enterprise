@@ -201,6 +201,8 @@ class TextractOperation(StrEnum):
 
     ANALYZE_ID = "analyze_id"
     ANALYZE_DOCUMENT_LAYOUT = "analyze_document_layout"
+    ANALYZE_DOCUMENT_FORMS = "analyze_document_forms"
+    ANALYZE_DOCUMENT_TABLES = "analyze_document_tables"
     DETECT_DOCUMENT_TEXT = "detect_document_text"
 
 
@@ -249,6 +251,8 @@ class ServiceCostSubReason(StrEnum):
     BDA_STANDARD_OUTPUT = "standardOutput"
     ANALYZE_ID = "analyzeId"
     ANALYZE_DOCUMENT_LAYOUT = "analyzeDocumentLayout"
+    ANALYZE_DOCUMENT_FORMS = "analyzeDocumentForms"
+    ANALYZE_DOCUMENT_TABLES = "analyzeDocumentTables"
     DETECT_DOCUMENT_TEXT = "detectDocumentText"
 
 

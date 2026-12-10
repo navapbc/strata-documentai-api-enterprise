@@ -808,6 +808,27 @@ def test_detail_cost_estimate_absent_returns_none(api_client, seeded_docs):
     response = api_client.get(f"{DOCUMENTS_URL}/test-job-id-1")
     assert response.status_code == 200
     assert response.json()["costEstimate"] is None
+    assert response.json()["totalCostUsd"] is None
+
+
+def test_detail_cost_estimate_empty_map_is_zero_not_absent(api_client, ddb_doc_metadata_table):
+    """An empty estimatedCost map means tracked with nothing billed: $0, not "no data"."""
+    ddb_doc_metadata_table.put_item(
+        Item={
+            DocumentMetadata.FILE_NAME: "cost-job-empty.pdf",
+            DocumentMetadata.JOB_ID: "job-cost-empty",
+            DocumentMetadata.TENANT_ID: TENANT_ADMIN_ID,
+            DocumentMetadata.PROCESS_STATUS: "completed",
+            DocumentMetadata.CREATED_AT: "2026-01-01T00:00:00Z",
+            DocumentMetadata.ESTIMATED_COST: {},
+        }
+    )
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(f"{DOCUMENTS_URL}/job-cost-empty")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["costEstimate"] == []
+    assert data["totalCostUsd"] == 0.0
 
 
 def test_detail_cost_estimate_skips_malformed_keys(api_client, ddb_doc_metadata_table):
@@ -860,4 +881,4 @@ def test_detail_cost_estimate_non_numeric_value_does_not_500(api_client, ddb_doc
     response = api_client.get(f"{DOCUMENTS_URL}/job-cost-3")
     assert response.status_code == 200
     data = response.json()
-    assert data["totalCostUsd"] is None
+    assert data["totalCostUsd"] == 0.0

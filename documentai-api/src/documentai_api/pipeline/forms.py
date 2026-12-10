@@ -9,7 +9,7 @@ from opentelemetry import trace
 
 from documentai_api.classifiers.document_classification import classify_extraction_result
 from documentai_api.constants.file_validation import FileValidation
-from documentai_api.constants.processing import ExtractMethod
+from documentai_api.constants.processing import ExtractMethod, PipelineStep
 from documentai_api.extractors.acroform import extract_acroform
 from documentai_api.extractors.flatform import match_form_output
 from documentai_api.forms.spec.footer import SEARCH_LINES
@@ -21,8 +21,9 @@ from documentai_api.forms.spec.types import FormDefinition
 from documentai_api.logging import get_logger
 from documentai_api.processors.forms import process_form_result
 from documentai_api.schemas.document_metadata import DocumentMetadata
-from documentai_api.services.textract import start_document_analysis
 from documentai_api.utils.ddb import get_ddb_record, set_extract_method
+from documentai_api.utils.documents import get_page_count
+from documentai_api.utils.textract_invoker import invoke_start_document_analysis_and_track
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -71,11 +72,19 @@ def run_standard_form_pipeline(
     if not job_id:
         raise ValueError(f"No jobId found in DDB record for {ddb_key}")
 
-    textract_job_id = start_document_analysis(
+    pages = (
+        int((record or {}).get(DocumentMetadata.PAGES_DETECTED) or 0)
+        or get_page_count(file_bytes)
+        or 1
+    )
+    textract_job_id = invoke_start_document_analysis_and_track(
         source_bucket=source_bucket,
         source_key=source_key,
         job_id=job_id,
         feature_types=form.form_textract_features,
+        ddb_key=ddb_key,
+        pipeline_step=PipelineStep.EXTRACTION,
+        pages=pages,
     )
     set_extract_method(ddb_key, ExtractMethod.TEXTRACT, started_at.isoformat())
     logger.info(f"Textract StartDocumentAnalysis started: JobId={textract_job_id} for {ddb_key}")

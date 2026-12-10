@@ -100,6 +100,7 @@ async def test_upload_document_for_processing_success(
         user_provided_document_category="income",
         job_id="test-job-id",
         trace_id="test-trace-id",
+        ddb_key=None,
     )
 
     uploaded_file_in_s3 = s3_bucket.Object("input/test-unique.pdf")
@@ -124,6 +125,7 @@ async def test_upload_always_saves_original_to_preprocessing(
         user_provided_document_category="income",
         job_id="test-job-id",
         trace_id="test-trace-id",
+        ddb_key=None,
     )
 
     # Original saved to preprocessing
@@ -227,6 +229,7 @@ async def test_upload_document_for_processing_s3_failure(
             original_file_name="test.pdf",
             content_type="application/pdf",
             tenant_id="test-tenant-id",
+            ddb_key=None,
         )
 
     assert exc_info.value.status_code == 500
@@ -245,7 +248,8 @@ async def test_upload_document_for_processing_invalid_category_type(
             original_file_name="test.pdf",
             content_type="application/pdf",
             tenant_id="test-tenant-id",
-            user_provided_document_category="invalid_string",  # should be enum
+            user_provided_document_category="invalid_string",  # should be enum,
+            ddb_key=None,
         )
 
 

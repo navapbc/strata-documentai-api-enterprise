@@ -39,6 +39,7 @@ async def dispatch_upload(
             job_id=job_id,
             trace_id=trace_id,
             tenant_id=tenant_id,
+            ddb_key=ddb_key,
         )
     except ImageConversionError as e:
         await asyncio.to_thread(

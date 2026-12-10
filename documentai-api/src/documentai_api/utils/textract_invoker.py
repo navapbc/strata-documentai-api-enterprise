@@ -16,6 +16,7 @@ from documentai_api.services.textract import (
     get_layout_ocr_blocks,
     get_words,
     get_words_and_lines,
+    start_document_analysis,
 )
 from documentai_api.utils.service_cost import track_textract_cost
 
@@ -54,3 +55,51 @@ def invoke_words_and_track(
     words = get_words(image_bytes)
     track_textract_cost(ddb_key, pipeline_step, TextractOperation.DETECT_DOCUMENT_TEXT)
     return words
+
+
+# StartDocumentAnalysis feature types used when a form doesn't list any (mirrors the service)
+DEFAULT_FORM_FEATURE_TYPES = ["FORMS", "TABLES"]
+
+
+def billed_form_operations(feature_types: list[str]) -> list[TextractOperation]:
+    """Return the billed operations for an AnalyzeDocument feature set.
+
+    Forms and Tables are billed per page each and add up. Layout is billed on its own
+    only when neither is requested; alongside them it is free.
+    """
+    operations = []
+    if "FORMS" in feature_types:
+        operations.append(TextractOperation.ANALYZE_DOCUMENT_FORMS)
+    if "TABLES" in feature_types:
+        operations.append(TextractOperation.ANALYZE_DOCUMENT_TABLES)
+    if not operations and "LAYOUT" in feature_types:
+        operations.append(TextractOperation.ANALYZE_DOCUMENT_LAYOUT)
+    return operations
+
+
+def invoke_start_document_analysis_and_track(
+    *,
+    source_bucket: str,
+    source_key: str,
+    job_id: str,
+    feature_types: list[str] | None,
+    ddb_key: str | None,
+    pipeline_step: PipelineStep,
+    pages: int,
+) -> str:
+    """Start an async Textract document analysis job, then record its cost.
+
+    Textract bills a job when it starts, so the cost is recorded here, not when the
+    result is fetched; a job that later fails is still billed. The feature types are
+    resolved once and used for both the call and the pricing.
+    """
+    features = feature_types or DEFAULT_FORM_FEATURE_TYPES
+    textract_job_id = start_document_analysis(
+        source_bucket=source_bucket,
+        source_key=source_key,
+        job_id=job_id,
+        feature_types=features,
+    )
+    for operation in billed_form_operations(features):
+        track_textract_cost(ddb_key, pipeline_step, operation, pages=pages)
+    return textract_job_id

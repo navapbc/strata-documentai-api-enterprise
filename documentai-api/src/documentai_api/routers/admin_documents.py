@@ -146,9 +146,13 @@ def _parse_confidence_scores(record: dict[str, Any]) -> list[dict[str, Any]] | N
 
 
 def _get_estimated_cost_map(record: dict[str, Any]) -> dict[str, Any] | None:
-    """Return the estimatedCost map from a DDB record, or None if absent/unparseable."""
+    """Return the estimatedCost map from a DDB record, or None if absent/unparseable.
+
+    An empty map is returned as {}: the record was written with cost tracking and nothing was
+    billed (e.g. a fillable PDF). Records from before tracking have no attribute at all.
+    """
     raw = record.get(DocumentMetadata.ESTIMATED_COST)
-    if not raw:
+    if raw is None or raw == "":
         return None
     if isinstance(raw, str):
         try:
@@ -161,7 +165,7 @@ def _get_estimated_cost_map(record: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] | None:
-    """Parse estimatedCost DDB map into structured CostEstimateEntry list.
+    """Parse estimatedCost DDB map into structured CostEstimateEntry list (empty if nothing billed).
 
     Keys matching LlmTokenKey or ServiceCostKey format become typed entries.
     Unrecognised keys are logged and skipped - they shouldn't exist since all
@@ -211,15 +215,18 @@ def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] 
 
         logger.warning(f"Unrecognised estimatedCost key {key!r} - skipping line item")
 
-    return entries or None
+    return entries
 
 
 def _parse_total_cost(record: dict[str, Any]) -> float | None:
-    """Return the authoritative document total from sum_estimated_cost, or None if absent."""
+    """Return the document total from sum_estimated_cost, or None if the record has no cost map.
+
+    0.0 means cost was tracked and nothing was billed, which differs from None (no tracking).
+    """
     raw = _get_estimated_cost_map(record)
     if raw is None:
         return None
-    return sum_estimated_cost(raw) or None
+    return sum_estimated_cost(raw)
 
 
 def _fetch_scoped_record(job_id: str, scope: str | None) -> dict[str, Any]:

@@ -225,6 +225,7 @@ def test_upload_document_for_processing_carries_preprocessing_write_time(mocker,
             original_file_name="doc.png",
             content_type="image/png",
             tenant_id="tenant",
+            ddb_key=None,
         )
     )
 
@@ -246,6 +247,7 @@ def test_upload_document_for_processing_omits_write_time_when_dest_is_preprocess
             original_file_name="page.pdf",
             content_type="application/pdf",
             tenant_id="tenant",
+            ddb_key=None,
         )
     )
 
@@ -274,6 +276,49 @@ def test_move_presigned_to_input_carries_the_clients_upload_time(mocker, monkeyp
     assert datetime.fromisoformat(metadata[S3MetadataKeys.PREPROCESSING_WRITTEN_AT]) == uploaded_at
 
 
+def test_move_presigned_to_input_passes_the_document_key_for_ocr_cost(mocker, monkeypatch):
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_INPUT_LOCATION, "s3://bucket/input")
+    mocker.patch(
+        "documentai_api.services.s3.get_object",
+        return_value={
+            "Metadata": {},
+            "ContentType": "application/pdf",
+            "Body": io.BytesIO(b"%PDF-"),
+            "LastModified": datetime(2026, 1, 1, tzinfo=UTC),
+        },
+    )
+    mocker.patch("documentai_api.services.s3.upload_file")
+    mock_convert = mocker.patch(
+        "documentai_api.utils.uploads.convert_scanned_pdf", return_value=b"%PDF-"
+    )
+
+    move_presigned_to_input("bucket", "preprocessing/tenant/presigned/doc.pdf", "tenant")
+
+    mock_convert.assert_called_once_with(b"%PDF-", "doc.pdf")
+
+
+def test_upload_document_for_processing_passes_the_document_key_for_ocr_cost(mocker, monkeypatch):
+    monkeypatch.setenv(EnvVarNames.DOCUMENTAI_PREPROCESSING_LOCATION, "s3://bucket/preprocessing")
+    mocker.patch("documentai_api.utils.uploads._save_original_to_preprocessing")
+    mocker.patch("documentai_api.services.s3.upload_file")
+    mock_convert = mocker.patch(
+        "documentai_api.utils.uploads.convert_scanned_pdf", return_value=b"data"
+    )
+
+    asyncio.run(
+        upload_document_for_processing(
+            src_file=io.BytesIO(b"data"),
+            dest_path="s3://bucket/input/tenant/doc.pdf",
+            original_file_name="doc.pdf",
+            content_type="application/pdf",
+            tenant_id="tenant",
+            ddb_key="doc.pdf",
+        )
+    )
+
+    mock_convert.assert_called_once_with(b"data", "doc.pdf")
+
+
 def test_upload_document_for_processing_skips_preprocessing_save_when_dest_is_preprocessing(
     mocker, monkeypatch
 ):
@@ -289,6 +334,7 @@ def test_upload_document_for_processing_skips_preprocessing_save_when_dest_is_pr
             original_file_name="page.pdf",
             content_type="application/pdf",
             tenant_id="tenant",
+            ddb_key=None,
         )
     )
 
@@ -308,6 +354,7 @@ def test_upload_document_for_processing_saves_preprocessing_when_dest_is_input(m
             original_file_name="doc.pdf",
             content_type="application/pdf",
             tenant_id="tenant",
+            ddb_key=None,
         )
     )
 
@@ -445,6 +492,7 @@ async def test_purge_removes_build_sourced_merged_pdf(s3_bucket, monkeypatch, bl
         original_file_name=unique_file_name,
         content_type="application/pdf",
         tenant_id=tenant_id,
+        ddb_key=None,
     )
 
     failures = purge_document_s3_artifacts(unique_file_name, tenant_id)

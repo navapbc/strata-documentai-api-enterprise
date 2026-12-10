@@ -32,7 +32,11 @@ export const PIPELINE_STEP_LABELS = {
 
 export const OPERATION_LABELS = {
   customOutput: "Custom Output",
+  standardOutput: "Standard Output",
   analyzeId: "Analyze ID",
+  analyzeDocumentForms: "Analyze Document (Forms)",
+  analyzeDocumentTables: "Analyze Document (Tables)",
+  analyzeDocumentLayout: "Analyze Document (Layout)",
   detectDocumentText: "Detect Document Text",
   ocrMapping: "OCR Mapping",
   blueprintMatch: "Blueprint Match",
