@@ -137,7 +137,7 @@ def convert_scanned_pdf(pdf_bytes: bytes, ddb_key: str | None) -> bytes:
 
         with tracer.start_as_current_span("pdf.embed_ocr_text"):
             result = embed_ocr_text(pdf_bytes, lines_per_page)
-        
+
         logger.info(
             f"Embedded OCR text layer into scanned PDF: {len(pdf_bytes):,} -> {len(result):,} bytes, "
             f"{page_count} page(s)"
