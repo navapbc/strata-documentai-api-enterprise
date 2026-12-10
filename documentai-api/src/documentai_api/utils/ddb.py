@@ -620,16 +620,19 @@ def write_tokens_by_model(
 
 
 def write_service_cost(ddb_key: str, cost_key: ServiceCostKey, pages: int) -> None:
-    """Accumulate a per-page service cost (BDA/Textract) into estimatedCost.
+    """Accumulate a per-page service cost (BDA/Textract) into estimatedCost and pagesByService.
 
     The cost is priced from the key and page count, so callers can't record an arbitrary
-    amount. Uses ADD so repeated calls accumulate. Only the dollar amount is stored, under
-    {service}#{pipeline_step}#{operation}#pages.
+    amount. Uses ADD so repeated calls accumulate. Both the dollar amount and the page count
+    are stored under the same key, in their respective maps.
     """
     _execute_ddb_update(
         ddb_key,
-        f"ADD {DocumentMetadata.ESTIMATED_COST}.#k :cost",
-        {":cost": _cost_to_decimal(compute_service_cost(cost_key, pages))},
+        f"ADD {DocumentMetadata.ESTIMATED_COST}.#k :cost, {DocumentMetadata.PAGES_BY_SERVICE}.#k :pages",
+        {
+            ":cost": _cost_to_decimal(compute_service_cost(cost_key, pages)),
+            ":pages": Decimal(pages),
+        },
         expression_names={"#k": str(cost_key)},
     )
 
@@ -776,6 +779,9 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
         )
         expr_fields.append(
             f"{DocumentMetadata.ESTIMATED_COST} = if_not_exists({DocumentMetadata.ESTIMATED_COST}, :emptyMap)"
+        )
+        expr_fields.append(
+            f"{DocumentMetadata.PAGES_BY_SERVICE} = if_not_exists({DocumentMetadata.PAGES_BY_SERVICE}, :emptyMap)"
         )
         expr_values[":emptyMap"] = {}
 

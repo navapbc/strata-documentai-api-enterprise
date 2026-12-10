@@ -1192,22 +1192,38 @@ def test_assert_uploaded_file_exists_omits_lifecycle_days_when_too_recent(mocker
 
 
 def test_write_service_cost_accumulates_under_pages_key(ddb_doc_metadata_table):
-    """Service costs ADD into estimatedCost under {service}#{reason}#{sub_reason}#pages."""
+    """Service costs ADD into estimatedCost and page counts ADD into pagesByService."""
     from documentai_api.constants.processing import ServiceCostService, ServiceCostSubReason
     from documentai_api.dtos.service_cost import ServiceCostKey
 
     object_key = "service-cost"
     ddb_doc_metadata_table.put_item(
-        Item={DocumentMetadata.FILE_NAME: object_key, DocumentMetadata.ESTIMATED_COST: {}}
+        Item={
+            DocumentMetadata.FILE_NAME: object_key,
+            DocumentMetadata.ESTIMATED_COST: {},
+            DocumentMetadata.PAGES_BY_SERVICE: {},
+        }
     )
     key = ServiceCostKey(
         ServiceCostService.BDA, PipelineStep.EXTRACTION, ServiceCostSubReason.BDA_CUSTOM_OUTPUT
     )
 
-    ddb_util.write_service_cost(object_key, key, 1)
+    ddb_util.write_service_cost(object_key, key, 3)
     ddb_util.write_service_cost(object_key, key, 1)
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
     assert item[DocumentMetadata.ESTIMATED_COST]["bda#extraction#customOutput#pages"] == Decimal(
-        "0.08"
+        "0.16"
     )
+    assert item[DocumentMetadata.PAGES_BY_SERVICE]["bda#extraction#customOutput#pages"] == Decimal(
+        4
+    )
+
+
+def test_upsert_ddb_initializes_pages_by_service_map(ddb_doc_metadata_table):
+    """upsert_ddb creates an empty pagesByService map alongside estimatedCost."""
+    object_key = "service-pages-init"
+    ddb_util.upsert_ddb(InitialDdbRecord(object_key=object_key, original_file_name="f.pdf"))
+
+    item = ddb_doc_metadata_table.get_item(Key={"fileName": object_key})["Item"]
+    assert item[DocumentMetadata.PAGES_BY_SERVICE] == {}

@@ -66,25 +66,67 @@ export function renderDocumentDetailSections(
       return "";
     }
     const grouped = new Map();
-    for (const { name, pipelineStep, operation, costUsd } of doc.costEstimate ??
-      []) {
+    for (const {
+      type,
+      name,
+      pipelineStep,
+      operation,
+      unit,
+      costUsd,
+      quantity,
+    } of doc.costEstimate ?? []) {
       const key = `${pipelineStep} / ${operation}`;
       if (!grouped.has(key)) {
-        grouped.set(key, { name, total: 0 });
+        grouped.set(key, {
+          type,
+          name,
+          total: 0,
+          inTokens: null,
+          outTokens: null,
+          pages: null,
+        });
       }
       const g = grouped.get(key);
       g.total += costUsd;
+      if (quantity != null) {
+        if (unit === "in") {
+          g.inTokens = (g.inTokens ?? 0) + quantity;
+        } else if (unit === "out") {
+          g.outTokens = (g.outTokens ?? 0) + quantity;
+        } else if (unit === "pages") {
+          g.pages = (g.pages ?? 0) + quantity;
+        }
+      }
     }
     const rows = [];
     let lineTotal = 0;
 
-    for (const [key, { name, total }] of grouped) {
+    for (const [
+      key,
+      { type, name, total, inTokens, outTokens, pages },
+    ] of grouped) {
       lineTotal += total;
       const [step, op] = key.split(" / ");
       const label = `${PIPELINE_STEP_LABELS[step] ?? step} / ${OPERATION_LABELS[op] ?? op}`;
+      let costDisplay;
+      if (type === "service" && pages != null && pages > 0) {
+        const rate = total / pages;
+        costDisplay = `${pages} ${pages === 1 ? "page" : "pages"} × ${_formatCost(rate)} = ${_formatCost(total)}`;
+      } else if (type === "model" && (inTokens != null || outTokens != null)) {
+        const parts = [];
+        if (inTokens != null) {
+          parts.push(`${inTokens.toLocaleString()} in`);
+        }
+        if (outTokens != null) {
+          parts.push(`${outTokens.toLocaleString()} out`);
+        }
+        costDisplay = `${parts.join(" / ")} tokens = ${_formatCost(total)}`;
+      } else {
+        costDisplay = _formatCost(total);
+      }
       rows.push(`<tr>
         <td class="detail-label">${esc(label)}${name ? `<br><span class="detail-sublabel">${esc(name)}</span>` : ""}</td>
-        <td>${esc(_formatCost(total))}</td>
+        <td>${esc(costDisplay)}</td>
       </tr>`);
     }
 

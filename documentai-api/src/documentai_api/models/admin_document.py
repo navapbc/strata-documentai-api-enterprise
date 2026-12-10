@@ -34,6 +34,9 @@ class CostEstimateEntry(CamelCaseResponse):
     operation: str
     unit: CostEntryUnit
     cost_usd: float
+    # Pages for service entries (BDA/Textract); token count for model entries.
+    # unit says what is being counted.
+    quantity: int | None = None
 
 
 class DocumentDetail(BaseApiResponse):

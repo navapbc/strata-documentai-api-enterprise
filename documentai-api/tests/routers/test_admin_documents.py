@@ -786,6 +786,13 @@ def test_detail_cost_estimate_parsed(api_client, ddb_doc_metadata_table):
                 "us.amazon.nova-lite-v1:0#extraction#crop#in": Decimal("0.00014616"),
                 "us.amazon.nova-lite-v1:0#extraction#crop#out": Decimal("0.00000720"),
             },
+            DocumentMetadata.PAGES_BY_SERVICE: {
+                "bda#extraction#customOutput#pages": Decimal(1),
+            },
+            DocumentMetadata.TOKENS_BY_MODEL: {
+                "us.amazon.nova-lite-v1:0#extraction#crop#in": Decimal(1220),
+                "us.amazon.nova-lite-v1:0#extraction#crop#out": Decimal(60),
+            },
         }
     )
     override_jwt(SUPER_ADMIN_CLAIMS)
@@ -796,7 +803,10 @@ def test_detail_cost_estimate_parsed(api_client, ddb_doc_metadata_table):
     assert entries["extraction#customOutput#pages"]["name"] == "bda"
     assert entries["extraction#customOutput#pages"]["type"] == "service"
     assert entries["extraction#customOutput#pages"]["costUsd"] == pytest.approx(0.04)
+    assert entries["extraction#customOutput#pages"]["quantity"] == 1
     assert entries["extraction#crop#in"]["type"] == "model"
+    assert entries["extraction#crop#in"]["quantity"] == 1220
+    assert entries["extraction#crop#out"]["quantity"] == 60
     assert entries["extraction#crop#out"]["costUsd"] == pytest.approx(0.00000720)
     # totalCostUsd matches sum_estimated_cost
     assert data["totalCostUsd"] == pytest.approx(0.04 + 0.00014616 + 0.00000720)
