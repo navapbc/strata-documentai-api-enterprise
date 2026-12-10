@@ -157,6 +157,10 @@ class DocumentMetadata:
     # costs (unit pages, e.g. bda#extraction#customOutput#pages), so it can be summed
     # for a document's total.
     ESTIMATED_COST = "estimatedCost"
+    # Parallel map to estimatedCost, same key shape, value = integer page count.
+    # Only written for service cost entries (BDA/Textract); absent for LLM token keys.
+    # Enables rendering "4 pages x $0.05 = $0.20" on cost line items.
+    PAGES_BY_SERVICE = "pagesByService"
     # nested fields within durationsByMethod map
     EXTRACTION_DURATION_SECONDS = "extractionDurationSeconds"
     PROCESSING_STARTED_AT = "processingStartedAt"

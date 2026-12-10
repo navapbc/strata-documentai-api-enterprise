@@ -5922,6 +5922,17 @@
           "costUsd": {
             "type": "number",
             "title": "Costusd"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
           }
         },
         "type": "object",

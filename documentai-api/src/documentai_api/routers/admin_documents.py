@@ -176,6 +176,9 @@ def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] 
     if raw is None:
         return None
 
+    pages_by_service_map = record.get(DocumentMetadata.PAGES_BY_SERVICE) or {}
+    tokens_by_model = record.get(DocumentMetadata.TOKENS_BY_MODEL) or {}
+
     entries = []
     for key, val in raw.items():
         try:
@@ -187,6 +190,7 @@ def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] 
         if len(parts) == 4:
             name, pipeline_step, operation, unit = parts
             if unit == SERVICE_COST_UNIT_PAGES:
+                raw_pages = pages_by_service_map.get(key)
                 entries.append(
                     CostEstimateEntry(
                         type=CostEntryType.SERVICE,
@@ -195,12 +199,14 @@ def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] 
                         operation=operation,
                         unit=CostEntryUnit.PAGES,
                         cost_usd=cost,
+                        quantity=int(raw_pages) if raw_pages is not None else None,
                     )
                 )
                 continue
 
             tk = LlmTokenKey.parse(key)
             if tk is not None:
+                raw_tokens = tokens_by_model.get(key)
                 entries.append(
                     CostEstimateEntry(
                         type=CostEntryType.MODEL,
@@ -209,6 +215,7 @@ def _parse_cost_estimate_map(record: dict[str, Any]) -> list[CostEstimateEntry] 
                         operation=tk.operation,
                         unit=CostEntryUnit(tk.direction.value),
                         cost_usd=cost,
+                        quantity=int(raw_tokens) if raw_tokens is not None else None,
                     )
                 )
                 continue
