@@ -2,16 +2,18 @@
 
 import io
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 import pypdfium2 as pdfium
 from opentelemetry import trace
 from PIL import Image
 
 from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
+from documentai_api.constants.processing import PipelineStep
 from documentai_api.logging import get_logger
-from documentai_api.services.textract import get_words_and_lines
 from documentai_api.utils.otel_context import submit_with_otel_context
 from documentai_api.utils.pdf import _has_text_layer, embed_ocr_text
+from documentai_api.utils.textract_invoker import invoke_words_and_lines_and_track
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -89,13 +91,18 @@ def _render_page_jpeg(page: pdfium.PdfPage, max_dimension_px: int) -> bytes:
     return buf.getvalue()
 
 
-def convert_scanned_pdf(pdf_bytes: bytes) -> bytes:
+def convert_scanned_pdf(pdf_bytes: bytes, ddb_key: str | None) -> bytes:
     """Embed an OCR text layer into a scanned PDF so pypdf can extract it.
 
     If the PDF already has an embedded text layer, returns the original bytes
     unchanged. Otherwise renders each page to a size-capped JPEG via pypdfium2, calls Textract
     DetectDocumentText on all pages in parallel, and embeds the resulting LINE
     text as invisible content streams. Capped at MAX_PAGES_PER_DOCUMENT pages.
+
+    Each OCR'd page is billed and records its own preclassification cost on the document
+    (ddb_key), so a page that fails is not billed. A PDF with a text layer is not OCR'd and
+    costs nothing. ddb_key is None when there is no document record yet (build page uploads),
+    which skips the cost.
 
     Falls back to the original bytes on any error.
     """
@@ -115,18 +122,22 @@ def convert_scanned_pdf(pdf_bytes: bytes) -> bytes:
             span.set_attribute("pdf.page_count", page_count)
             span.set_attribute("pdf.ocr_image_bytes", sum(len(img) for img in page_images))
 
+        ocr_page = partial(
+            invoke_words_and_lines_and_track,
+            ddb_key=ddb_key,
+            pipeline_step=PipelineStep.PRECLASSIFICATION,
+        )
         with (
             tracer.start_as_current_span("textract.detect_document_text_pages"),
             ThreadPoolExecutor(max_workers=len(page_images)) as executor,
         ):
-            futures = [
-                submit_with_otel_context(executor, get_words_and_lines, img) for img in page_images
-            ]
+            futures = [submit_with_otel_context(executor, ocr_page, img) for img in page_images]
 
         lines_per_page = [[ln.text for ln in f.result()[1]] for f in futures]
 
         with tracer.start_as_current_span("pdf.embed_ocr_text"):
             result = embed_ocr_text(pdf_bytes, lines_per_page)
+        
         logger.info(
             f"Embedded OCR text layer into scanned PDF: {len(pdf_bytes):,} -> {len(result):,} bytes, "
             f"{page_count} page(s)"

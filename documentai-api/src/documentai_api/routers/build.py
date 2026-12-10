@@ -105,6 +105,7 @@ async def add_page_to_build(
         trace_id=trace_id,
         build_id=build_id,
         tenant_id=tenant_id,
+        ddb_key=None,  # build pages have no document record until the build is submitted
     )
 
     _, prefix = parse_s3_uri(s3_location)
@@ -447,6 +448,7 @@ async def _submit_build(
             job_id=job_id,
             trace_id=trace_id,
             build_id=build_id,
+            ddb_key=unique_file_name,
         )
 
         return _SubmitResult(

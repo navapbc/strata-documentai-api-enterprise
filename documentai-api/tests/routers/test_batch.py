@@ -95,6 +95,27 @@ def test_batch_upload_success(api_client, pdf_file):
     assert len(data["jobs"]) == 2
 
 
+def test_batch_upload_passes_the_document_key_for_ocr_cost(api_client, pdf_file):
+    """The upload gets the same ddb_key as the inserted record, so OCR cost lands on it."""
+    with (
+        patch("documentai_api.utils.uploads.filetype.guess_mime", return_value="application/pdf"),
+        patch(
+            "documentai_api.routers.batch.upload_document_for_processing", new_callable=AsyncMock
+        ) as mock_upload,
+        patch("documentai_api.routers.batch.insert_minimal_ddb_record") as mock_insert,
+        patch("documentai_api.routers.batch.create_batch", return_value="2026-03-02T20:00:00Z"),
+        patch("documentai_api.routers.batch.update_batch_status"),
+        patch(
+            "documentai_api.routers.batch.get_batch",
+            return_value={"batchId": "test-batch", "createdAt": "2026-03-02T20:00:00Z"},
+        ),
+    ):
+        response = api_client.post("/v1/documents/batch", files=[("files", pdf_file("doc1.pdf"))])
+
+    assert response.status_code == 200
+    assert mock_upload.call_args.kwargs["ddb_key"] == mock_insert.call_args.args[0].ddb_key
+
+
 def test_batch_upload_with_external_fields(api_client, pdf_file):
     """Batch upload passes external fields to insert_minimal_ddb_record."""
     with (

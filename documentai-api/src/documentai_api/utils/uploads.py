@@ -318,7 +318,7 @@ def move_presigned_to_input(
 
     if FileValidation.is_pdf_content_type(content_type):
         with tracer.start_as_current_span("presigned.convert_scanned_pdf"):
-            file_bytes = convert_scanned_pdf(file_bytes)
+            file_bytes = convert_scanned_pdf(file_bytes, os.path.basename(src_key))
 
     filename = os.path.basename(src_key)
     input_location = get_env_config().input_location
@@ -341,8 +341,13 @@ async def upload_document_for_processing(
     trace_id: str | None = None,
     batch_id: str | None = None,
     build_id: str | None = None,
+    *,
+    ddb_key: str | None,
 ) -> None:
     """Upload a document file to S3 with traceability metadata.
+
+    ddb_key is the document's DynamoDB key, used to record the cost of OCR on a scanned PDF.
+    Callers without a document record (build page uploads) pass None, which skips the cost.
 
     Saves the original to preprocessing for audit unless the destination is
     already preprocessing (e.g. build pages written directly there).
@@ -396,7 +401,7 @@ async def upload_document_for_processing(
 
         src_file = BytesIO(converted_bytes)
     elif FileValidation.is_pdf_content_type(content_type):
-        src_file = BytesIO(await asyncio.to_thread(convert_scanned_pdf, file_bytes))
+        src_file = BytesIO(await asyncio.to_thread(convert_scanned_pdf, file_bytes, ddb_key))
     else:
         src_file = BytesIO(file_bytes)
 

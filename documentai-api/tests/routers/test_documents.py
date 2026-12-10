@@ -1107,3 +1107,31 @@ def test_create_document_demo_routes_to_correct_location(
     else:
         assert dest_path.startswith("s3://bucket/input/")
         assert "/input/demo/" not in dest_path
+
+
+def test_dispatch_upload_passes_the_document_key_for_ocr_cost(mocker):
+    import asyncio
+    import io
+
+    from documentai_api.pipeline.uploads import dispatch_upload
+
+    mock_upload = mocker.patch(
+        "documentai_api.pipeline.uploads.upload_document_for_processing",
+        new_callable=mocker.AsyncMock,
+    )
+
+    asyncio.run(
+        dispatch_upload(
+            src_file=io.BytesIO(b"x"),
+            dest_path="s3://bucket/input/tenant/doc.pdf",
+            original_file_name="doc.pdf",
+            content_type="application/pdf",
+            category=None,
+            job_id="job",
+            trace_id="trace",
+            ddb_key="doc.pdf",
+            tenant_id="tenant",
+        )
+    )
+
+    assert mock_upload.call_args.kwargs["ddb_key"] == "doc.pdf"

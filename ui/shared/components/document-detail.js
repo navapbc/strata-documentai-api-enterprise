@@ -61,7 +61,8 @@ export function renderDocumentDetailSections(
 ) {
   const seconds = (val) => (val != null ? `${val}s` : null);
   const costSection = (() => {
-    if (!doc.totalCostUsd && !doc.costEstimate?.length) {
+    // no total means the record has no cost data (it predates cost tracking)
+    if (doc.totalCostUsd == null && !doc.costEstimate?.length) {
       return "";
     }
     const grouped = new Map();
@@ -84,6 +85,12 @@ export function renderDocumentDetailSections(
       rows.push(`<tr>
         <td class="detail-label">${esc(label)}${name ? `<br><span class="detail-sublabel">${esc(name)}</span>` : ""}</td>
         <td>${esc(_formatCost(total))}</td>
+      </tr>`);
+    }
+
+    if (grouped.size === 0) {
+      rows.push(`<tr>
+        <td class="detail-label" colspan="2">No billable calls were recorded for this document.</td>
       </tr>`);
     }
 
