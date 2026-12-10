@@ -32,6 +32,8 @@ def test_compute_llm_cost_unknown_model_returns_none():
     [
         (TextractOperation.ANALYZE_ID, 3, 3 * 0.025),
         (TextractOperation.ANALYZE_DOCUMENT_LAYOUT, 3, 3 * 0.004),
+        (TextractOperation.ANALYZE_DOCUMENT_FORMS, 3, 3 * 0.05),
+        (TextractOperation.ANALYZE_DOCUMENT_TABLES, 3, 3 * 0.015),
         (TextractOperation.DETECT_DOCUMENT_TEXT, 3, 3 * 0.0015),
         (TextractOperation.ANALYZE_DOCUMENT_LAYOUT, 0, 0.0),
     ],

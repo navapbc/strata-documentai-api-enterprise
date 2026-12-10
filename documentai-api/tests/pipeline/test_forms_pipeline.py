@@ -71,7 +71,11 @@ def mock_classify(mocker):
 
 @pytest.fixture
 def mock_start_analysis(mocker):
-    return mocker.patch(f"{_MODULE}.start_document_analysis", return_value="textract-test-job-id")
+    # patched where the invoker calls it, so the cost tracking around it still runs
+    return mocker.patch(
+        "documentai_api.utils.textract_invoker.start_document_analysis",
+        return_value="textract-test-job-id",
+    )
 
 
 @pytest.fixture
@@ -136,6 +140,45 @@ def test_flat_pdf_starts_an_async_textract_job_with_the_forms_features(
     mock_set_extract_method.assert_called_once()
     mock_process_form_result.assert_not_called()
     mock_classify.assert_not_called()
+
+
+def test_flat_pdf_records_textract_cost_per_billed_feature_per_page(
+    mocker, mock_set_extract_method, mock_start_analysis, mock_get_ddb_record
+):
+    """The async job is billed at start: one cost entry per billed feature, per page."""
+    write = mocker.patch("documentai_api.utils.service_cost.write_service_cost")
+    mock_get_ddb_record.return_value = {
+        DocumentMetadata.JOB_ID: "test-job-id",
+        DocumentMetadata.PAGES_DETECTED: 3,
+    }
+    pdf = (_FIXTURES / f"{_STEM}-flat.pdf").read_bytes()
+
+    _run("application/pdf", pdf)
+
+    recorded = {str(call.args[1]): call.args[2] for call in write.call_args_list}
+    features = _form().form_textract_features
+    expected = {
+        cost_key: 3
+        for feature, cost_key in (
+            ("FORMS", "textract#extraction#analyzeDocumentForms#pages"),
+            ("TABLES", "textract#extraction#analyzeDocumentTables#pages"),
+        )
+        if feature in features
+    }
+    assert expected  # the form requests at least one billed feature
+    assert {k: v for k, v in recorded.items() if "analyzeDocument" in k} == expected
+
+
+def test_acroform_path_records_no_textract_cost(
+    mocker, mock_set_extract_method, mock_process_form_result, mock_classify, mock_start_analysis
+):
+    write = mocker.patch("documentai_api.utils.service_cost.write_service_cost")
+    pdf = (_FIXTURES / f"{_STEM}-fillable.pdf").read_bytes()
+
+    assert _run("application/pdf", pdf) is True
+
+    mock_start_analysis.assert_not_called()
+    write.assert_not_called()
 
 
 def test_acroform_is_only_tried_for_pdfs(

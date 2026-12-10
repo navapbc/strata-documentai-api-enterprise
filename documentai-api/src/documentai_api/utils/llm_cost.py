@@ -64,6 +64,8 @@ def compute_bda_cost(pages: int, is_custom: bool) -> float:
 TEXTRACT_OPERATION_BY_SUB_REASON = {
     ServiceCostSubReason.ANALYZE_ID: TextractOperation.ANALYZE_ID,
     ServiceCostSubReason.ANALYZE_DOCUMENT_LAYOUT: TextractOperation.ANALYZE_DOCUMENT_LAYOUT,
+    ServiceCostSubReason.ANALYZE_DOCUMENT_FORMS: TextractOperation.ANALYZE_DOCUMENT_FORMS,
+    ServiceCostSubReason.ANALYZE_DOCUMENT_TABLES: TextractOperation.ANALYZE_DOCUMENT_TABLES,
     ServiceCostSubReason.DETECT_DOCUMENT_TEXT: TextractOperation.DETECT_DOCUMENT_TEXT,
 }
 
