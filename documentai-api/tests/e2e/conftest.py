@@ -12,6 +12,7 @@ from typing import Any
 import boto3
 import pytest
 import requests
+import xdist  # type: ignore[import-untyped]
 from _pytest.monkeypatch import MonkeyPatch
 
 from documentai_api.logging import get_logger
@@ -21,6 +22,12 @@ from tests.e2e.http import api_request
 
 E2E_TENANT_BASE = "e2e-test-tenant"
 logger = get_logger(__name__)
+
+
+@pytest.fixture(scope="session")
+def worker_id(request: pytest.FixtureRequest) -> str:
+    """Override xdist's worker_id, remapping 'master' to 'local' for serial runs."""
+    return "local" if xdist.is_xdist_master(request) else xdist.get_xdist_worker_id(request)
 
 
 @dataclass(frozen=True)

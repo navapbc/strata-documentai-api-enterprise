@@ -71,6 +71,7 @@ def _build_daily_usage_query(database_name: str, table_name: str, yyyymm: str) -
         COUNT(bda_invocation_arn) AS total_bda_invocations,
         COALESCE(SUM(CAST(file_size_bytes AS BIGINT)), 0) AS total_file_size_bytes,
         COALESCE(SUM(CAST(pages_sent_to_bda AS BIGINT)), 0) AS total_bda_pages,
+        COALESCE(SUM(CAST(pages_detected AS BIGINT)), 0) AS total_pages_received,
         COALESCE(SUM(COALESCE(reduce(map_values(estimated_cost), CAST(0 AS DOUBLE),
             (s, v) -> s + COALESCE(TRY_CAST(v AS DOUBLE), 0), s -> s), 0)), 0)
             AS total_estimated_cost

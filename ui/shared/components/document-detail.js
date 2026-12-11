@@ -142,7 +142,7 @@ export function renderDocumentDetailSections(
       <td><strong>${esc(_formatCost(grandTotal))}</strong></td>
     </tr>`);
     return `<table class="detail-table detail-section cost-section">
-      <thead><tr><th colspan="2">Estimated cost</th></tr></thead>
+      <thead><tr><th colspan="2">Estimated processing cost</th></tr></thead>
       <tbody>${rows.join("")}</tbody>
     </table>`;
   })();

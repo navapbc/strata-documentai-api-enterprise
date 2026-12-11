@@ -33,6 +33,7 @@ class TenantUsage(BaseApiResponse):
     total_bda_invocations: int = 0
     total_file_size_bytes: int = 0
     total_bda_pages: int = 0
+    total_pages_received: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
     total_estimated_cost: float = 0.0
@@ -44,6 +45,7 @@ class DailyUsage(BaseApiResponse):
     total_records: int = 0
     total_bda_invocations: int = 0
     total_bda_pages: int = 0
+    total_pages_received: int = 0
     total_file_size_bytes: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
