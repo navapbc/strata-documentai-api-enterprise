@@ -111,6 +111,12 @@ resource "aws_glue_catalog_table" "raw_metrics" {
       name = "estimated_cost"
       type = "map<string,string>"
     }
+    # parallel map to estimated_cost, same key shape, integer page counts
+    # only present for service entries (BDA/Textract); absent for LLM token keys
+    columns {
+      name = "pages_by_service"
+      type = "map<string,string>"
+    }
     columns {
       name = "response_json"
       type = "string"

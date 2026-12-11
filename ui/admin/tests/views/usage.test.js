@@ -25,10 +25,9 @@ describe("_fillDailyGaps", () => {
       {
         date: "2026-03-05",
         totalRecords: 10,
-        totalBdaPages: 8,
+        totalPagesExtracted: 8,
         totalFileSizeBytes: 5000,
-        totalBedrockInputTokens: 100,
-        totalBedrockOutputTokens: 50,
+        totalEstimatedCost: 0.012,
       },
     ];
     const result = _fillDailyGaps("2026-03", existing);
@@ -36,6 +35,12 @@ describe("_fillDailyGaps", () => {
     expect(result[4].date).toBe("2026-03-05");
     expect(result[4].totalRecords).toBe(10);
     expect(result[3].totalRecords).toBe(0);
+  });
+
+  it("gap-fill rows use totalPagesExtracted not totalBdaPages", () => {
+    const result = _fillDailyGaps("2026-01", []);
+    expect(result[0].totalPagesExtracted).toBe(0);
+    expect(result[0].totalBdaPages).toBeUndefined();
   });
 
   it("stops at today for current month", () => {

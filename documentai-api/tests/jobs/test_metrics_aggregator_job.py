@@ -740,6 +740,40 @@ def test_process_record_usage_stats():
     }
 
 
+def test_process_record_pages_extracted_from_pages_by_service():
+    """total_pages_extracted sums pages_by_service map values when present."""
+    from decimal import Decimal
+
+    stats = _initialize_stats("2026-02-20")
+    record = {
+        "file_name": "test.pdf",
+        "pages_sent_to_bda": "2",
+        "pages_by_service": {
+            "bda#extraction#customOutput#pages": Decimal(2),
+            "textract#extraction#analyzeId#pages": Decimal(1),
+        },
+    }
+
+    _process_record(record, stats)
+
+    assert stats["usage_stats"]["total_bda_pages"] == 2
+    assert stats["usage_stats"]["total_pages_extracted"] == 3  # 2 BDA, 1 Textract
+
+
+def test_process_record_pages_extracted_falls_back_to_pages_sent_to_bda():
+    """total_pages_extracted falls back to pages_sent_to_bda for pre-deploy records."""
+    stats = _initialize_stats("2026-02-20")
+    record = {
+        "file_name": "test.pdf",
+        "pages_sent_to_bda": "3",
+    }
+
+    _process_record(record, stats)
+
+    assert stats["usage_stats"]["total_bda_pages"] == 3
+    assert stats["usage_stats"]["total_pages_extracted"] == 3
+
+
 def test_process_record_total_cost_includes_service_page_costs():
     """total_estimated_cost sums the whole map; by_model stays LLM-only."""
     stats = _initialize_stats("2026-02-20")

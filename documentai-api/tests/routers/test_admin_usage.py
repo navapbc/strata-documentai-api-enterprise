@@ -105,6 +105,28 @@ def test_monthly_returns_all_tenants(api_client, seeded_monthly):
     assert len(data["tenants"]) == 2
 
 
+def test_monthly_report_falls_back_total_pages_extracted_to_bda_pages(api_client, metrics_bucket):
+    """Old report rows without total_pages_extracted fall back to total_bda_pages."""
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    _put_monthly_report(
+        metrics_bucket,
+        "2026-05",
+        [
+            {
+                "tenant_id": TENANT_ADMIN_ID,
+                "total_records": 10,
+                "total_bda_pages": 8,
+                "total_file_size_bytes": 500000,
+                # total_pages_extracted intentionally absent (old report)
+            }
+        ],
+    )
+    response = api_client.get(USAGE_URL, params={"month": "2026-05"})
+    assert response.status_code == 200
+    tenant = response.json()["tenants"][0]
+    assert tenant["totalPagesExtracted"] == 8
+
+
 def test_monthly_empty_when_no_report(api_client, metrics_bucket):
     override_jwt(SUPER_ADMIN_CLAIMS)
     response = api_client.get(USAGE_URL, params={"month": "2026-01"})

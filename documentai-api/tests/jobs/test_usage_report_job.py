@@ -41,6 +41,8 @@ def test_build_daily_usage_query_structure():
     assert "date" in query
     # BDA pages tracked directly (not derived from pages_detected)
     assert "pages_sent_to_bda" in query
+    # pages_by_service is the authoritative source for total_pages_extracted
+    assert "pages_by_service" in query
     # Tokens now come from the per-model query, not the legacy columns
     assert "tokens_by_model" not in query
     assert "preclassification_input_tokens" not in query
@@ -109,6 +111,7 @@ def test_generate_usage_report_happy_path():
                 "total_bda_invocations": 25,
                 "total_file_size_bytes": 600000,
                 "total_bda_pages": 25,
+                "total_pages_extracted": 26,
                 "total_bedrock_input_tokens": 3000,
                 "total_bedrock_output_tokens": 120,
             },
@@ -118,6 +121,7 @@ def test_generate_usage_report_happy_path():
                 "total_bda_invocations": 10,
                 "total_file_size_bytes": 500000,
                 "total_bda_pages": 10,
+                "total_pages_extracted": 11,
                 "total_bedrock_input_tokens": 1000,
                 "total_bedrock_output_tokens": 50,
             },
@@ -129,6 +133,7 @@ def test_generate_usage_report_happy_path():
                 "total_bda_invocations": 20,
                 "total_file_size_bytes": 400000,
                 "total_bda_pages": 20,
+                "total_pages_extracted": 21,
                 "total_bedrock_input_tokens": 2000,
                 "total_bedrock_output_tokens": 80,
             },
@@ -148,6 +153,7 @@ def test_generate_usage_report_happy_path():
     assert tenant_a["total_bda_invocations"] == 45
     assert tenant_a["total_file_size_bytes"] == 1000000
     assert tenant_a["total_bda_pages"] == 45
+    assert tenant_a["total_pages_extracted"] == 47  # 26 + 21
     assert tenant_a["total_bedrock_input_tokens"] == 5000
     assert tenant_a["total_bedrock_output_tokens"] == 200
 
@@ -192,6 +198,7 @@ def test_main_writes_to_s3(s3_client, s3_bucket, monkeypatch):
             "total_bda_invocations": "3",
             "total_file_size_bytes": "60000",
             "total_bda_pages": "3",
+            "total_pages_extracted": "3",
         },
         {
             "date": "2026-06-16",
@@ -200,6 +207,7 @@ def test_main_writes_to_s3(s3_client, s3_bucket, monkeypatch):
             "total_bda_invocations": "2",
             "total_file_size_bytes": "40000",
             "total_bda_pages": "2",
+            "total_pages_extracted": "2",
         },
     ]
 

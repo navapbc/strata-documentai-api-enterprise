@@ -115,19 +115,17 @@ function renderTable() {
     _currentGranularity === "daily"
       ? [
           { key: "date", label: "Date" },
-          { key: "totalRecords", label: "Documents Processed" },
-          { key: "totalBdaPages", label: "Pages Processed" },
-          { key: "totalFileSizeBytes", label: "Total Size" },
-          { key: "totalBedrockInputTokens", label: "Input Tokens" },
-          { key: "totalBedrockOutputTokens", label: "Output Tokens" },
+          { key: "totalRecords", label: "Total Documents Received" },
+          { key: "totalPagesExtracted", label: "Total Pages Processed" },
+          { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
+          { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
         ]
       : [
           { key: "tenantId", label: "Tenant" },
-          { key: "totalRecords", label: "Documents Processed" },
-          { key: "totalBdaPages", label: "Pages Processed" },
-          { key: "totalFileSizeBytes", label: "Total Size" },
-          { key: "totalBedrockInputTokens", label: "Input Tokens" },
-          { key: "totalBedrockOutputTokens", label: "Output Tokens" },
+          { key: "totalRecords", label: "Total Documents Received" },
+          { key: "totalPagesExtracted", label: "Total Pages Processed" },
+          { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
+          { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
         ];
 
   const thead = h("thead", {}, h("tr", {}, ...columns.map((col) => h("th", {}, col.label))));
@@ -184,6 +182,9 @@ function formatCell(key, value) {
   if (key === "totalFileSizeBytes") {
     return formatFileSize(value);
   }
+  if (key === "totalEstimatedCost") {
+    return `$${Number(value).toFixed(4)}`;
+  }
   if (typeof value === "number") {
     return value.toLocaleString();
   }
@@ -211,10 +212,9 @@ export function _fillDailyGaps(month, days) {
       byDate[date] || {
         date,
         totalRecords: 0,
-        totalBdaPages: 0,
+        totalPagesExtracted: 0,
         totalFileSizeBytes: 0,
-        totalBedrockInputTokens: 0,
-        totalBedrockOutputTokens: 0,
+        totalEstimatedCost: 0,
       },
     );
   }
@@ -228,21 +228,13 @@ function downloadCsv() {
 
   const columns =
     _currentGranularity === "daily"
-      ? [
-          "date",
-          "totalRecords",
-          "totalBdaPages",
-          "totalFileSizeBytes",
-          "totalBedrockInputTokens",
-          "totalBedrockOutputTokens",
-        ]
+      ? ["date", "totalRecords", "totalPagesExtracted", "totalFileSizeBytes", "totalEstimatedCost"]
       : [
           "tenantId",
           "totalRecords",
-          "totalBdaPages",
+          "totalPagesExtracted",
           "totalFileSizeBytes",
-          "totalBedrockInputTokens",
-          "totalBedrockOutputTokens",
+          "totalEstimatedCost",
         ];
 
   const header = columns.map((col) => `"${col}"`).join(",");

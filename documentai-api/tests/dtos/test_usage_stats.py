@@ -11,6 +11,7 @@ ALL_FIELDS = {
     "total_bda_invocations",
     "total_file_size_bytes",
     "total_bda_pages",
+    "total_pages_extracted",
     "total_bedrock_input_tokens",
     "total_bedrock_output_tokens",
     "total_estimated_cost",
@@ -29,6 +30,7 @@ def test_to_dict_round_trips_through_from_dict():
         total_bda_invocations=2,
         total_file_size_bytes=1024,
         total_bda_pages=5,
+        total_pages_extracted=5,
         total_bedrock_input_tokens=100,
         total_bedrock_output_tokens=50,
     )
@@ -110,6 +112,7 @@ def test_from_aggregator_reads_nested_and_top_level():
         total_bda_invocations=4,
         total_file_size_bytes=500,
         total_bda_pages=8,
+        total_pages_extracted=8,
         total_bedrock_input_tokens=300,
         total_bedrock_output_tokens=150,
     )
