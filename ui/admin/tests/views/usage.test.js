@@ -25,7 +25,7 @@ describe("_fillDailyGaps", () => {
       {
         date: "2026-03-05",
         totalRecords: 10,
-        totalPagesExtracted: 8,
+        totalPagesReceived: 8,
         totalFileSizeBytes: 5000,
         totalEstimatedCost: 0.012,
       },
@@ -37,9 +37,9 @@ describe("_fillDailyGaps", () => {
     expect(result[3].totalRecords).toBe(0);
   });
 
-  it("gap-fill rows use totalPagesExtracted not totalBdaPages", () => {
+  it("gap-fill rows use totalPagesReceived not totalBdaPages", () => {
     const result = _fillDailyGaps("2026-01", []);
-    expect(result[0].totalPagesExtracted).toBe(0);
+    expect(result[0].totalPagesReceived).toBe(0);
     expect(result[0].totalBdaPages).toBeUndefined();
   });
 

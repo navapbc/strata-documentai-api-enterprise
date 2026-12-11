@@ -215,7 +215,6 @@ def _initialize_stats(target_date: str) -> dict[str, Any]:
             "total_file_size_bytes": 0,
             "total_pages": 0,
             "total_bda_pages": 0,
-            "total_pages_extracted": 0,
             "total_bedrock_input_tokens": 0,
             "total_bedrock_output_tokens": 0,
             "total_estimated_cost": 0.0,
@@ -344,15 +343,6 @@ def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
     if bda_pages:
         with contextlib.suppress(ValueError, TypeError):
             stats["usage_stats"]["total_bda_pages"] += int(bda_pages)
-
-    pages_by_service = record.get("pages_by_service")
-    with contextlib.suppress(ValueError, TypeError):
-        if isinstance(pages_by_service, dict) and pages_by_service:
-            stats["usage_stats"]["total_pages_extracted"] += sum(
-                int(v) for v in pages_by_service.values()
-            )
-        elif bda_pages:
-            stats["usage_stats"]["total_pages_extracted"] += int(bda_pages)
 
     by_model = model_usage_from_maps(record.get("tokens_by_model"), record.get("estimated_cost"))
     # whole-record cost: every estimatedCost entry (LLM, BDA, Textract), not just by_model

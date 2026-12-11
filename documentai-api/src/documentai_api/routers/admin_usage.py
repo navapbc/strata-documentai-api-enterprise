@@ -46,11 +46,7 @@ def _read_monthly_report(bucket: str, month: str) -> list[dict[str, Any]]:
         obj = s3_service.get_object(bucket, s3_key)
         report: dict[str, Any] = json.loads(obj["Body"].read().decode())
         tenants: list[dict[str, Any]] = report.get("tenants", [])
-        return [
-            {"tenant_id": t["tenant_id"], **UsageStats.from_dict(t).to_dict()}
-            for t in tenants
-            if "tenant_id" in t
-        ]
+        return tenants
     except ClientError as e:
         if e.response["Error"]["Code"] == "NoSuchKey":
             return []

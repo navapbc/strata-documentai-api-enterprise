@@ -102,15 +102,20 @@ class UsageStats:
     {input_tokens, output_tokens, estimated_cost} for LLM calls only.
     total_estimated_cost is the sum of the whole estimatedCost map, so it also includes
     BDA and Textract page costs and can exceed the sum of by_model costs.
+
+    Records processed before cost tracking (Dec 9, 2026 in dev) have a NULL
+    estimatedCost map: their LLM cost is priced from the legacy token columns, but
+    their BDA and Textract costs are missing, so those months under-report.
+    Deliberately not backfilled.
     """
 
     total_records: int = 0
     total_bda_invocations: int = 0
     total_file_size_bytes: int = 0
     total_bda_pages: int = 0
-    # total pages across all extraction services (BDA, Textract, etc.), sourced from
-    # pagesByService map; falls back to pages_sent_to_bda for pre-deploy records
-    total_pages_extracted: int = 0
+    # pages in the documents as uploaded (pages_detected), before truncation;
+    # the metrics aggregator stores this as usage_stats.total_pages
+    total_pages_received: int = 0
     total_bedrock_input_tokens: int = 0
     total_bedrock_output_tokens: int = 0
     total_estimated_cost: float = 0.0
@@ -125,7 +130,7 @@ class UsageStats:
             total.total_bda_invocations += item.total_bda_invocations
             total.total_file_size_bytes += item.total_file_size_bytes
             total.total_bda_pages += item.total_bda_pages
-            total.total_pages_extracted += item.total_pages_extracted
+            total.total_pages_received += item.total_pages_received
             total.total_bedrock_input_tokens += item.total_bedrock_input_tokens
             total.total_bedrock_output_tokens += item.total_bedrock_output_tokens
             total.total_estimated_cost = round(
@@ -169,9 +174,7 @@ class UsageStats:
             total_bda_invocations=int(data.get("total_bda_invocations") or 0),
             total_file_size_bytes=int(data.get("total_file_size_bytes") or 0),
             total_bda_pages=int(data.get("total_bda_pages") or 0),
-            total_pages_extracted=int(
-                data.get("total_pages_extracted") or data.get("total_bda_pages") or 0
-            ),
+            total_pages_received=int(data.get("total_pages_received") or 0),
             total_bedrock_input_tokens=int(data.get("total_bedrock_input_tokens") or 0),
             total_bedrock_output_tokens=int(data.get("total_bedrock_output_tokens") or 0),
             total_estimated_cost=_to_float(data.get("total_estimated_cost")),
@@ -187,9 +190,7 @@ class UsageStats:
             total_bda_invocations=int(daily_stat.get("total_bda_invocations") or 0),
             total_file_size_bytes=int(usage.get("total_file_size_bytes") or 0),
             total_bda_pages=int(usage.get("total_bda_pages") or 0),
-            total_pages_extracted=int(
-                usage.get("total_pages_extracted") or usage.get("total_bda_pages") or 0
-            ),
+            total_pages_received=int(usage.get("total_pages") or 0),
             total_bedrock_input_tokens=int(usage.get("total_bedrock_input_tokens") or 0),
             total_bedrock_output_tokens=int(usage.get("total_bedrock_output_tokens") or 0),
             total_estimated_cost=_to_float(usage.get("total_estimated_cost")),

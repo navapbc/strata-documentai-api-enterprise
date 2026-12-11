@@ -116,14 +116,14 @@ function renderTable() {
       ? [
           { key: "date", label: "Date" },
           { key: "totalRecords", label: "Total Documents Received" },
-          { key: "totalPagesExtracted", label: "Total Pages Processed" },
+          { key: "totalPagesReceived", label: "Total Pages Received" },
           { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
           { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
         ]
       : [
           { key: "tenantId", label: "Tenant" },
           { key: "totalRecords", label: "Total Documents Received" },
-          { key: "totalPagesExtracted", label: "Total Pages Processed" },
+          { key: "totalPagesReceived", label: "Total Pages Received" },
           { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
           { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
         ];
@@ -212,7 +212,7 @@ export function _fillDailyGaps(month, days) {
       byDate[date] || {
         date,
         totalRecords: 0,
-        totalPagesExtracted: 0,
+        totalPagesReceived: 0,
         totalFileSizeBytes: 0,
         totalEstimatedCost: 0,
       },
@@ -228,11 +228,11 @@ function downloadCsv() {
 
   const columns =
     _currentGranularity === "daily"
-      ? ["date", "totalRecords", "totalPagesExtracted", "totalFileSizeBytes", "totalEstimatedCost"]
+      ? ["date", "totalRecords", "totalPagesReceived", "totalFileSizeBytes", "totalEstimatedCost"]
       : [
           "tenantId",
           "totalRecords",
-          "totalPagesExtracted",
+          "totalPagesReceived",
           "totalFileSizeBytes",
           "totalEstimatedCost",
         ];
