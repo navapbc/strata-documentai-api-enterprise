@@ -36,12 +36,29 @@ const DOC_RESULT = {
 };
 
 async function setup(page) {
+  // Stub the API: a real call with the fake token gets a 401, which signs the
+  // app out mid-test (e.g. when a local config.json points at a deployed API).
+  // Registered first: the specific stubs below take precedence.
+  await page.route("**/v1/**", (route) => route.fulfill({ json: {} }));
+  // Tenant list loads (and is cached) when the dashboard mounts, so stub it
+  // before navigating.
+  await page.route("**/v1/admin/tenants**", (route) =>
+    route.fulfill({
+      json: {
+        tenants: [
+          { tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" },
+          { tenantId: "other-tenant", displayName: "Other Tenant" },
+        ],
+      },
+    }),
+  );
+
   // Stub POST /v1/admin/extraction-test → jobId
   await page.route("**/v1/admin/extraction-test", (route) => {
     if (route.request().method() === "POST") {
       route.fulfill({ json: { jobId: JOB_ID } });
     } else {
-      route.continue();
+      route.fallback();
     }
   });
 
@@ -60,7 +77,7 @@ async function setup(page) {
     if (!route.request().url().includes(JOB_ID)) {
       route.fulfill({ json: { documents: [] } });
     } else {
-      route.continue();
+      route.fallback();
     }
   });
 
@@ -82,13 +99,13 @@ async function setup(page) {
     );
   });
   await page.goto("/");
-  await expect(page.locator("#view-title")).toHaveText("Manage API Keys");
+  await expect(page.locator("#view-title")).toHaveText("Home");
 }
 
 async function navigateToRunner(page) {
   await page.locator('[data-section="qa-tools"]').click();
   await expect(page.locator("#section-qa-tools")).toBeVisible();
-  await page.locator('[data-view="extraction-test-runner"]').click({ force: true });
+  await page.locator('.nav-item[data-view="extraction-test-runner"]').click({ force: true });
   await expect(page.locator("#view-title")).toHaveText("Extraction Test Runner");
 }
 
@@ -109,12 +126,6 @@ test.describe("Extraction Test Runner", () => {
     await navigateToRunner(page);
     await expect(page.locator("#extraction-test-run-btn")).toBeDisabled();
 
-    // Stub tenant list so selectOption works
-    await page.route("**/v1/admin/tenants**", (route) =>
-      route.fulfill({
-        json: { tenants: [{ tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" }] },
-      }),
-    );
     await selectTenant(page);
     await expect(page.locator("#extraction-test-run-btn")).toBeDisabled();
 
@@ -127,11 +138,6 @@ test.describe("Extraction Test Runner", () => {
   test("clears dropzone after run starts", async ({ page }) => {
     await setup(page);
     await navigateToRunner(page);
-    await page.route("**/v1/admin/tenants**", (route) =>
-      route.fulfill({
-        json: { tenants: [{ tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" }] },
-      }),
-    );
     await selectTenant(page);
     await page
       .locator("#extraction-test-file")
@@ -146,11 +152,6 @@ test.describe("Extraction Test Runner", () => {
   test("renders result header and fields after a successful run", async ({ page }) => {
     await setup(page);
     await navigateToRunner(page);
-    await page.route("**/v1/admin/tenants**", (route) =>
-      route.fulfill({
-        json: { tenants: [{ tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" }] },
-      }),
-    );
     await selectTenant(page);
     await page
       .locator("#extraction-test-file")
@@ -158,7 +159,10 @@ test.describe("Extraction Test Runner", () => {
 
     await page.locator("#extraction-test-run-btn").click();
 
-    await expect(page.locator("#extraction-test-results")).not.toHaveClass(/hidden/);
+    // The runner polls every 3s before rendering, so allow more than the 5s default
+    await expect(page.locator("#extraction-test-results")).not.toHaveClass(/hidden/, {
+      timeout: 10000,
+    });
     await expect(page.locator(".extraction-result-filename")).toHaveText("us-passport.jpg");
     await expect(page.locator(".extraction-result-time")).toContainText("13.9s");
     await expect(page.locator("#extraction-test-result-fields")).toContainText("Given Name");
@@ -166,43 +170,17 @@ test.describe("Extraction Test Runner", () => {
   });
 
   test("shows error message when POST fails", async ({ page }) => {
+    await setup(page);
+    // Registered after setup, so it overrides setup's successful POST stub
     await page.route("**/v1/admin/extraction-test", (route) => {
       if (route.request().method() === "POST") {
         route.fulfill({ status: 422, json: { detail: "Invalid file type" } });
       } else {
-        route.continue();
+        route.fallback();
       }
     });
-    await page.route("**/v1/admin/documents**", (route) =>
-      route.fulfill({ json: { documents: [] } }),
-    );
-
-    await page.goto("/");
-    await page.evaluate(() => {
-      const payload = btoa(
-        JSON.stringify({ "cognito:groups": ["super-admin"], email: "admin@test.com" }),
-      );
-      const fakeToken = `h.${payload}.s`;
-      sessionStorage.setItem(
-        "documentai_console_session",
-        JSON.stringify({
-          accessToken: "fake-at",
-          idToken: fakeToken,
-          refreshToken: "fake-rt",
-          email: "admin@test.com",
-          expiresAt: Date.now() + 3600000,
-        }),
-      );
-    });
-    await page.goto("/");
-    await expect(page.locator("#view-title")).toHaveText("Manage API Keys");
 
     await navigateToRunner(page);
-    await page.route("**/v1/admin/tenants**", (route) =>
-      route.fulfill({
-        json: { tenants: [{ tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" }] },
-      }),
-    );
     await selectTenant(page);
     await page.locator("#extraction-test-file").setInputFiles({
       name: "bad.xyz",
@@ -219,22 +197,14 @@ test.describe("Extraction Test Runner", () => {
   test("tenant change clears results", async ({ page }) => {
     await setup(page);
     await navigateToRunner(page);
-    await page.route("**/v1/admin/tenants**", (route) =>
-      route.fulfill({
-        json: {
-          tenants: [
-            { tenantId: "e2e-test-tenant-gw0", displayName: "E2E Tenant" },
-            { tenantId: "other-tenant", displayName: "Other Tenant" },
-          ],
-        },
-      }),
-    );
     await selectTenant(page);
     await page
       .locator("#extraction-test-file")
       .setInputFiles({ name: "us-passport.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
     await page.locator("#extraction-test-run-btn").click();
-    await expect(page.locator("#extraction-test-results")).not.toHaveClass(/hidden/);
+    await expect(page.locator("#extraction-test-results")).not.toHaveClass(/hidden/, {
+      timeout: 10000,
+    });
 
     await selectTenant(page, "other-tenant");
 

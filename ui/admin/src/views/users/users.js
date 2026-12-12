@@ -135,7 +135,7 @@ function renderRow(user) {
     h("td", null, user.email || "-"),
     h("td", null, statusEl),
     h("td", null, role),
-    h("td", null, user.maskedTenantId ?? user.tenantId ?? "-"),
+    h("td", { className: "cell-id" }, user.maskedTenantId ?? user.tenantId ?? "-"),
     h("td", null, Helpers.formatDate(user.createdAt)),
     h("td", null, h("div", { className: "row-actions" }, ...[roleBtn, deleteBtn].filter(Boolean))),
   );

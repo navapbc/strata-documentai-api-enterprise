@@ -7,7 +7,9 @@
 
     <div id="doc-search-tab-filters" class="filter-tab-panel">
       <div class="filter-field">
-        <label class="filter-field-label">Tenant <span class="required-star">*</span></label>
+        <label class="filter-field-label" for="tenant-select"
+          >Tenant <span class="required-star">*</span></label
+        >
         <select id="tenant-select"></select>
       </div>
       <p id="doc-search-tenant-msg" class="field-error hidden">Select a tenant to search.</p>
@@ -20,7 +22,7 @@
         <div id="doc-search-date-range"></div>
       </div>
       <div class="filter-field">
-        <label class="filter-field-label">Tenant-Provided Category</label>
+        <label class="filter-field-label" for="doc-search-doc-type">Tenant-Provided Category</label>
         <select id="doc-search-doc-type">
           <option value="">Any</option>
         </select>

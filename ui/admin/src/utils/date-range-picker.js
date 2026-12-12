@@ -15,7 +15,7 @@ function fmt(d) {
 
 export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {}) {
   root.innerHTML = `
-<select class="drp-preset">
+<select class="drp-preset" aria-label="Date range preset">
   <option value=""></option>
   <option value="0">Today</option>
   <option value="1">Yesterday</option>
@@ -26,12 +26,12 @@ export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {
 </select>
 <div class="drp-custom hidden" style="margin-top:0.5rem">
   <div class="filter-field">
-    <label class="filter-field-label">From</label>
-    <input type="date" class="drp-from" />
+    <label class="filter-field-label" for="drp-from">From</label>
+    <input type="date" class="drp-from" id="drp-from" />
   </div>
   <div class="filter-field" style="margin-top:0.5rem">
-    <label class="filter-field-label">To</label>
-    <input type="date" class="drp-to" />
+    <label class="filter-field-label" for="drp-to">To</label>
+    <input type="date" class="drp-to" id="drp-to" />
   </div>
 </div>
 `;

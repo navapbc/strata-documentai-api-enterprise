@@ -1,7 +1,7 @@
 <div class="filter-layout filter-layout--doc-viewer">
-  <div class="filter-sidebar">
+  <div class="filter-sidebar filter-sidebar--panel" data-collapse-label="Inputs">
     <div class="filter-field">
-      <label class="filter-field-label">Tenant</label>
+      <label class="filter-field-label" for="tenant-select">Tenant</label>
       <select id="tenant-select">
         <option value="">- Select tenant -</option>
       </select>
@@ -13,11 +13,15 @@
           type="file"
           id="extraction-test-file"
           accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif,.webp"
+          aria-label="Upload document"
         />
         <div id="extraction-test-dropzone-idle">
           <div class="demo-dropzone-icon">⬆</div>
           <p class="demo-dropzone-hint">
-            Drop a document here or <span class="demo-dropzone-link">browse</span>
+            <span class="dropzone-hint-desktop"
+              >Drop a document here or <span class="demo-dropzone-link">browse</span></span
+            >
+            <span class="dropzone-hint-mobile">Tap to choose a document</span>
           </p>
           <p class="demo-dropzone-formats">PDF, PNG, JPG, TIFF, WEBP</p>
         </div>
@@ -29,10 +33,10 @@
         </div>
       </div>
     </div>
-    <button id="extraction-test-run-btn" class="btn-primary btn-block" disabled>
+    <button id="extraction-test-run-btn" class="btn-primary btn-block filter-collapsible" disabled>
       Run Extraction
     </button>
-    <label class="filter-field-label" style="margin-top: 1.5rem">Recent Test Runs</label>
+    <span class="filter-field-label" style="margin-top: 1.5rem">Recent Test Runs</span>
     <p id="extraction-test-history-empty" class="empty-state hidden">No test runs yet.</p>
     <ul id="extraction-test-history" class="documents-compact-list"></ul>
   </div>

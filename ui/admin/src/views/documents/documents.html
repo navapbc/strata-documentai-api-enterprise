@@ -1,13 +1,13 @@
 <div class="filter-layout filter-layout--doc-viewer">
   <div class="filter-sidebar">
     <div class="filter-field">
-      <label class="filter-field-label">Tenant</label>
+      <label class="filter-field-label" for="tenant-select">Tenant</label>
       <select id="tenant-select">
         <option value="">All Tenants</option>
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Status</label>
+      <label class="filter-field-label" for="document-status-filter">Status</label>
       <select id="document-status-filter">
         <option value="">All statuses</option>
         <option value="success">Success</option>
@@ -23,7 +23,7 @@
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Records</label>
+      <label class="filter-field-label" for="document-limit-filter">Records</label>
       <select id="document-limit-filter">
         <option value="10">10</option>
         <option value="25" selected>25</option>
@@ -32,7 +32,7 @@
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Auto-refresh</label>
+      <label class="filter-field-label" for="document-refresh-interval">Auto-refresh</label>
       <select id="document-refresh-interval">
         <option value="0">Off</option>
         <option value="15000">15s</option>

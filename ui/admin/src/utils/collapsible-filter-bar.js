@@ -23,7 +23,10 @@ export function attach() {
 
   // Only the filter controls collapse. Some views (e.g. Documents) also keep
   // a results list as a direct child of .filter-sidebar - that must stay put.
-  const fieldEls = filterSidebar.querySelectorAll(":scope > .filter-field, :scope > .metrics-tabs");
+  // Other direct children opt in with .filter-collapsible (e.g. a Run button).
+  const fieldEls = filterSidebar.querySelectorAll(
+    ":scope > .filter-field, :scope > .metrics-tabs, :scope > .filter-collapsible",
+  );
   if (fieldEls.length === 0) {
     return;
   }
@@ -33,15 +36,18 @@ export function attach() {
   filterSidebar.insertBefore(fieldsWrap, fieldEls[0]);
   fieldEls.forEach((el) => fieldsWrap.appendChild(el));
 
+  // What the collapsed controls are called, e.g. data-collapse-label="Inputs"
+  const noun = filterSidebar.dataset.collapseLabel || "Filters";
+
   const label = document.createElement("span");
   label.className = "filter-collapse-label";
-  label.textContent = "Show Filters";
+  label.textContent = `Show ${noun}`;
   filterSidebar.appendChild(label);
 
   const chevron = document.createElement("button");
   chevron.type = "button";
   chevron.className = "filter-collapse-chevron";
-  chevron.setAttribute("aria-label", "Toggle filters");
+  chevron.setAttribute("aria-label", `Toggle ${noun.toLowerCase()}`);
   chevron.setAttribute("aria-expanded", "true");
   // eslint-disable-next-line no-unsanitized/property -- CHEVRON_SVG is a hardcoded trusted constant
   chevron.innerHTML = CHEVRON_SVG;

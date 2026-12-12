@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 async function loginAsAdmin(page) {
+  // Stub the API: a real call with the fake token gets a 401, which signs the
+  // app out mid-test (e.g. when a local config.json points at a deployed API).
+  await page.route("**/v1/**", (route) => route.fulfill({ json: {} }));
   await page.goto("/");
   await page.evaluate(() => {
     const payload = btoa(
@@ -22,13 +25,13 @@ async function loginAsAdmin(page) {
 async function navigateToDocuments(page, view = "documents") {
   await page.locator('[data-section="docs"]').click();
   await expect(page.locator("#section-docs")).toBeVisible();
-  await page.locator(`[data-view="${view}"]`).click({ force: true });
+  await page.locator(`.nav-item[data-view="${view}"]`).click({ force: true });
 }
 
 test.describe("Recent Documents", () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
-    await expect(page.locator("#view-title")).toHaveText("Manage API Keys");
+    await expect(page.locator("#view-title")).toHaveText("Home");
   });
 
   test("mounts recent documents view", async ({ page }) => {
@@ -49,28 +52,23 @@ test.describe("Recent Documents", () => {
     await expect(select.locator("option")).toHaveCount(11);
   });
 
-  test("preview panel shows empty state", async ({ page }) => {
+  // The separate preview/detail panels (#document-preview-panel,
+  // #document-detail-panel) were replaced by one viewer pane in #109/#111.
+  test("document viewer stays hidden until a tenant is selected", async ({ page }) => {
     await navigateToDocuments(page, "documents");
-    await expect(page.locator("#document-preview-panel")).toContainText(
-      "Select a document to preview",
-    );
+    await expect(page.locator("#doc-viewer-pane")).toBeHidden();
   });
 
-  test("detail panel starts collapsed", async ({ page }) => {
+  test("tenant filter is visible", async ({ page }) => {
     await navigateToDocuments(page, "documents");
-    await expect(page.locator("#document-detail-panel")).toHaveClass(/collapsed/);
-  });
-
-  test("tenant filter bar is visible", async ({ page }) => {
-    await navigateToDocuments(page, "documents");
-    await expect(page.locator(".tenant-filter-bar")).toBeVisible();
+    await expect(page.locator(".filter-sidebar #tenant-select")).toBeVisible();
   });
 });
 
 test.describe.skip("Search Documents", () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
-    await expect(page.locator("#view-title")).toHaveText("Manage API Keys");
+    await expect(page.locator("#view-title")).toHaveText("Home");
   });
 
   test("mounts search documents view", async ({ page }) => {

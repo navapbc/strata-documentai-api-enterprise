@@ -172,7 +172,7 @@ function renderRow(cat) {
   const tr = h(
     "tr",
     null,
-    h("td", null, cat.maskedTenantId ?? cat.tenantId ?? "-"),
+    h("td", { className: "cell-id" }, cat.maskedTenantId ?? cat.tenantId ?? "-"),
     h("td", null, cat.categoryName),
     h("td", null, cat.displayName),
     h("td", null, cat.description || "-"),

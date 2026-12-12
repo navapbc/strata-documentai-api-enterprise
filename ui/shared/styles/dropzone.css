@@ -32,7 +32,7 @@
 
 .demo-dropzone-hint {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: #666d7b;
   margin: 0 0 0.25rem;
 }
 
@@ -43,7 +43,7 @@
 
 .demo-dropzone-formats {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: #666d7b;
   margin: 0;
 }
 
@@ -59,11 +59,33 @@
   background: none;
   border: none;
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #666d7b;
   cursor: pointer;
   padding: 0;
 }
 
 .demo-dropzone-clear:hover {
   color: #dc2626;
+}
+
+.dropzone-hint-mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dropzone-hint-desktop {
+    display: none;
+  }
+
+  .dropzone-hint-mobile {
+    display: inline;
+  }
+
+  .demo-dropzone {
+    padding: 1.25rem 1rem;
+  }
+
+  .demo-dropzone-icon {
+    font-size: 1.5rem;
+  }
 }
