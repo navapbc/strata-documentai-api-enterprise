@@ -112,7 +112,7 @@ function renderRow(t) {
   const tr = h(
     "tr",
     t.isActive ? null : { className: "row-inactive" },
-    h("td", null, t.maskedTenantId ?? t.tenantId),
+    h("td", { className: "cell-id" }, t.maskedTenantId ?? t.tenantId),
     h("td", null, t.displayName || "-"),
     h(
       "td",

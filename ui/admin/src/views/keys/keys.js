@@ -177,7 +177,7 @@ function renderRow(key) {
   const tr = h(
     "tr",
     isActive ? null : { className: "row-inactive" },
-    h("td", null, key.maskedTenantId ?? key.tenantId ?? "-"),
+    h("td", { className: "cell-id" }, key.maskedTenantId ?? key.tenantId ?? "-"),
     h("td", null, presented ? MASKED_VALUE : (key.apiKeyName ?? "-")),
     h("td", null, key.emailAddress ?? "-"),
     h("td", null, key.environment || "-"),

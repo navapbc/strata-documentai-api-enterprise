@@ -1,13 +1,13 @@
 <div class="filter-layout">
   <div class="filter-sidebar">
     <div class="filter-field">
-      <label class="filter-field-label">Tenant</label>
+      <label class="filter-field-label" for="tenant-select">Tenant</label>
       <select id="tenant-select">
         <option value="">All Tenants</option>
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Date Range</label>
+      <label class="filter-field-label" for="audit-timeframe">Date Range</label>
       <select id="audit-timeframe">
         <option value="1">Yesterday</option>
         <option value="7">Last 7 days</option>
@@ -28,13 +28,13 @@
       </div>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Action</label>
+      <label class="filter-field-label" for="audit-action-filter">Action</label>
       <select class="tenant-select" id="audit-action-filter">
         <option value="">All actions</option>
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Actor</label>
+      <label class="filter-field-label" for="audit-actor-filter">Actor</label>
       <select class="tenant-select" id="audit-actor-filter">
         <option value="">All actors</option>
       </select>
@@ -69,7 +69,12 @@
       <button id="audit-prev-btn" class="btn-secondary" disabled>← Previous</button>
       <span
         id="audit-page-indicator"
-        style="font-size: 0.8125rem; color: #6b7280; min-width: 4rem; text-align: center"
+        style="
+          font-size: 0.8125rem;
+          color: var(--color-text-secondary);
+          min-width: 4rem;
+          text-align: center;
+        "
       ></span>
       <button id="audit-next-btn" class="btn-secondary" disabled>Next →</button>
     </div>

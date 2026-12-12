@@ -1,7 +1,7 @@
 <div class="filter-layout">
   <div class="filter-sidebar">
     <div class="filter-field">
-      <label class="filter-field-label">Tenant</label>
+      <label class="filter-field-label" for="tenant-select">Tenant</label>
       <select id="tenant-select">
         <option value="">All Tenants</option>
       </select>
@@ -11,7 +11,7 @@
       <input type="search" id="users-email-filter" placeholder="Search email…" />
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Role</label>
+      <label class="filter-field-label" for="users-role-filter">Role</label>
       <select class="tenant-select" id="users-role-filter">
         <option value="">All roles</option>
         <option value="super-admin">super-admin</option>
@@ -20,7 +20,7 @@
       </select>
     </div>
     <div class="filter-field">
-      <label class="filter-field-label">Status</label>
+      <label class="filter-field-label" for="users-status-filter">Status</label>
       <select class="tenant-select" id="users-status-filter">
         <option value="">All statuses</option>
         <option value="active">Active</option>

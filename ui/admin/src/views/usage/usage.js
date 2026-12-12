@@ -111,35 +111,53 @@ function renderTable() {
     _downloadBtn.classList.remove("hidden");
   }
 
+  // `short` labels each value when rows stack on phones (see .usage-table in
+  // style.css). The first column is the row header, so it needs none.
+  const metricColumns = [
+    { key: "totalRecords", label: "Total Documents Received", short: "Documents" },
+    { key: "totalPagesReceived", label: "Total Pages Received", short: "Pages" },
+    { key: "totalFileSizeBytes", label: "Total Uploaded File Size", short: "Uploaded" },
+    { key: "totalEstimatedCost", label: "Estimated Processing Cost", short: "Est. cost" },
+  ];
   const columns =
     _currentGranularity === "daily"
-      ? [
-          { key: "date", label: "Date" },
-          { key: "totalRecords", label: "Total Documents Received" },
-          { key: "totalPagesReceived", label: "Total Pages Received" },
-          { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
-          { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
-        ]
-      : [
-          { key: "tenantId", label: "Tenant" },
-          { key: "totalRecords", label: "Total Documents Received" },
-          { key: "totalPagesReceived", label: "Total Pages Received" },
-          { key: "totalFileSizeBytes", label: "Total Uploaded File Size" },
-          { key: "totalEstimatedCost", label: "Estimated Processing Cost" },
-        ];
+      ? [{ key: "date", label: "Date" }, ...metricColumns]
+      : [{ key: "tenantId", label: "Tenant" }, ...metricColumns];
 
-  const thead = h("thead", {}, h("tr", {}, ...columns.map((col) => h("th", {}, col.label))));
+  // Explicit roles keep this announced as a table on phones, where CSS turns
+  // rows into grids (Safari drops table semantics when display changes). The
+  // first cell is a row header so each value is read with its tenant/date.
+  const rowCells = (values) =>
+    columns.map((col, i) =>
+      i === 0
+        ? h(
+            "th",
+            { scope: "row", role: "rowheader", className: col.key === "tenantId" ? "cell-id" : "" },
+            formatCell(col.key, values[col.key]),
+          )
+        : h("td", { role: "cell", "data-label": col.short }, formatCell(col.key, values[col.key])),
+    );
+
+  const thead = h(
+    "thead",
+    { role: "rowgroup" },
+    h(
+      "tr",
+      { role: "row" },
+      ...columns.map((col) => h("th", { scope: "col", role: "columnheader" }, col.label)),
+    ),
+  );
 
   const tbody = h(
     "tbody",
-    {},
+    { role: "rowgroup" },
     ..._currentData.map((row) => {
       const displayRow =
         isPresentationMode() && row.maskedTenantId ? { ...row, tenantId: row.maskedTenantId } : row;
       return h(
         "tr",
-        { className: row.partial ? "partial-row" : "" },
-        ...columns.map((col) => h("td", {}, formatCell(col.key, displayRow[col.key]))),
+        { role: "row", className: row.partial ? "partial-row" : "" },
+        ...rowCells(displayRow),
       );
     }),
   );
@@ -156,18 +174,14 @@ function renderTable() {
     }
     tfoot = h(
       "tfoot",
-      {},
-      h(
-        "tr",
-        { className: "totals-row" },
-        ...columns.map((col) => h("td", {}, formatCell(col.key, totals[col.key]))),
-      ),
+      { role: "rowgroup" },
+      h("tr", { role: "row", className: "totals-row" }, ...rowCells(totals)),
     );
   }
 
   const table = h(
     "table",
-    { className: "detail-table usage-table" },
+    { role: "table", className: "detail-table usage-table" },
     thead,
     tbody,
     ...(tfoot ? [tfoot] : []),

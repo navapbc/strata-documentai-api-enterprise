@@ -20,6 +20,7 @@
     "preview": "python3 -m http.server 3000"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

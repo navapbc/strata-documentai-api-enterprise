@@ -65,33 +65,54 @@
     <h2 id="view-title"></h2>
     <div id="view-actions" class="content-actions"></div>
   </div>
-  <main id="main-content" class="main-content"></main>
+  <main id="main-content" class="main-content" tabindex="0"></main>
 
   <nav class="mobile-bottom-nav">
     <a class="mobile-nav-item" data-view="home" data-icon="home"><span>Home</span></a>
-    <a class="mobile-nav-item" data-view="document-search" data-icon="search"
-      ><span>Search</span></a
-    >
-    <a class="mobile-nav-item" data-view="extraction-rules" data-icon="extractions"
-      ><span>Rules</span></a
-    >
+    <a class="mobile-nav-item" data-view="documents" data-icon="documents"><span>Recent</span></a>
     <a class="mobile-nav-item" data-view="metrics" data-icon="chart"><span>Metrics</span></a>
+    <a class="mobile-nav-item" data-view="usage" data-icon="trend"><span>Usage</span></a>
     <a class="mobile-nav-item" id="mobile-more-btn" data-icon="menu"><span>More</span></a>
   </nav>
 
   <div class="mobile-menu-overlay" id="mobile-menu-overlay">
     <div class="mobile-menu-header">
-      <span class="mobile-menu-title">Menu</span>
+      <div class="mobile-menu-heading">
+        <span class="mobile-menu-title">Menu</span>
+        <span id="mobile-menu-email" class="mobile-menu-email"></span>
+      </div>
       <button class="mobile-menu-close" id="mobile-menu-close">✕</button>
     </div>
     <nav class="mobile-menu-nav">
-      <a class="mobile-menu-item" data-view="keys">API Keys</a>
-      <a class="mobile-menu-item" data-view="doc-categories">Document Categories</a>
-      <a class="mobile-menu-item" data-view="usage">Usage</a>
-      <a class="mobile-menu-item" data-view="audit-log">Audit Log</a>
-      <div id="mobile-menu-admin" class="hidden super-admin-only">
-        <a class="mobile-menu-item" data-view="users">Users</a>
-        <a class="mobile-menu-item" data-view="tenants">Tenants</a>
+      <!-- Same order as the desktop sidebar (config/nav.js); super-admin items
+           are unhidden in main.js -->
+      <div class="mobile-menu-card">
+        <span class="mobile-menu-section">Console Access</span>
+        <a class="mobile-menu-item super-admin-only hidden" data-view="users">Users</a>
+        <a class="mobile-menu-item" data-view="audit-log">Audit Log</a>
+        <a class="mobile-menu-item super-admin-only hidden" data-view="settings">Settings</a>
+      </div>
+      <div class="mobile-menu-card">
+        <span class="mobile-menu-section">API Management</span>
+        <a class="mobile-menu-item super-admin-only hidden" data-view="tenants">Tenants</a>
+        <a class="mobile-menu-item" data-view="keys">API Keys</a>
+        <a class="mobile-menu-item super-admin-only hidden" data-view="blueprints">Blueprints</a>
+        <a class="mobile-menu-item" data-view="doc-categories">Document Categories</a>
+        <a class="mobile-menu-item" data-view="extraction-rules">Extraction Rules</a>
+      </div>
+      <div class="mobile-menu-card">
+        <span class="mobile-menu-section">Processed Documents</span>
+        <a class="mobile-menu-item" data-view="documents">Recently Processed</a>
+        <a class="mobile-menu-item" data-view="document-search">Search Documents</a>
+      </div>
+      <div class="mobile-menu-card" id="mobile-menu-qa-tools">
+        <span class="mobile-menu-section">QA Tools</span>
+        <a class="mobile-menu-item" data-view="extraction-test-runner">Extraction Test Runner</a>
+      </div>
+      <div class="mobile-menu-card">
+        <span class="mobile-menu-section">Reporting</span>
+        <a class="mobile-menu-item" data-view="metrics">Metrics Dashboard</a>
+        <a class="mobile-menu-item" data-view="usage">Usage Tracking</a>
       </div>
     </nav>
     <button id="logout-btn-mobile-menu" class="mobile-menu-logout">Log Out</button>

@@ -189,12 +189,16 @@ function showDashboard(session) {
     app.querySelector(".info-banner")?.classList.remove("hidden");
     app.querySelector(".layout")?.classList.add("info-banner-offset");
     app.querySelector("#nav-section-qa-tools")?.classList.add("hidden");
+    app.querySelector("#mobile-menu-qa-tools")?.classList.add("hidden");
   }
 
   // Connected info
-  app.querySelector("#user-email").textContent = isPresentationMode()
-    ? "Presentation Mode"
-    : session.email;
+  const connectedAs = isPresentationMode() ? "Presentation Mode" : session.email;
+  app.querySelector("#user-email").textContent = connectedAs;
+  const mobileEmail = app.querySelector("#mobile-menu-email");
+  if (mobileEmail) {
+    mobileEmail.textContent = connectedAs;
+  }
 
   // Build date (injected at build time)
   const buildDateEl = app.querySelector("#build-date");
@@ -239,6 +243,7 @@ function showDashboard(session) {
 
   // Logout
   app.querySelector("#logout-btn").addEventListener("click", logout);
+  app.querySelector("#logout-btn-mobile")?.addEventListener("click", logout);
 
   // Mobile bottom nav direct items
   app.querySelectorAll(".mobile-nav-item[data-view]").forEach((item) => {
@@ -260,7 +265,9 @@ function showDashboard(session) {
     });
   });
   if (Session.isSuperAdmin()) {
-    app.querySelector("#mobile-menu-admin")?.classList.remove("hidden");
+    app
+      .querySelectorAll(".mobile-menu-item.super-admin-only")
+      .forEach((item) => item.classList.remove("hidden"));
   }
 
   // Restore view from hash, or default to the home page
