@@ -135,7 +135,7 @@ record-api-setup: ## Record local API setup demo -> $(WALKTHROUGH_DIR)/api-setup
 	vhs docs/documentai-api/api-setup-demo.tape
 	mv api-setup-demo.mp4 $(WALKTHROUGH_DIR)/api-setup-demo.mp4
 
-postman: ## Regenerate the Postman collection from docs/documentai-api/openapi.json
+postman: ## Regenerate the Postman collection from docs/documentai-api/spec/openapi.json
 	$(MAKE) -C documentai-api postman
 
 adr-log: ## Regenerate the ADR index (docs/decisions/index.md)

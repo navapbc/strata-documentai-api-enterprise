@@ -1,5 +1,5 @@
 import * as SettingsService from "../../services/settings.js";
-import * as Toast from "../../utils/toast.js";
+import * as Toast from "../../components/toast.js";
 import { h } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
 import html from "./settings.html";

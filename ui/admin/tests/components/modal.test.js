@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { openModal, closeModal } from "../../src/utils/modal.js";
+import { openModal, closeModal } from "../../src/components/modal.js";
 
 describe("modal utility", () => {
   let modal;

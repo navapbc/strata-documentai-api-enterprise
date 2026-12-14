@@ -45,7 +45,7 @@ describe("tenants view", () => {
       update: mockUpdate,
       remove: mockRemove,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),
       load: vi.fn(),
@@ -59,7 +59,7 @@ describe("tenants view", () => {
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => mockToast);
+    vi.doMock("../../src/components/toast.js", () => mockToast);
 
     TenantsView = await import("../../src/views/tenants/tenants.js");
     root = document.createElement("div");
@@ -112,7 +112,7 @@ describe("tenants view", () => {
   });
 
   it("create form calls TenantContext.refresh after creation", async () => {
-    const { refresh } = await import("../../src/utils/tenant-context.js");
+    const { refresh } = await import("../../src/state/tenant-context.js");
     TenantsView.mount(root);
     await flush();
 
@@ -288,7 +288,7 @@ describe("tenants view - presentation mode", () => {
       remove: vi.fn(),
     }));
 
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),
       load: vi.fn(),
@@ -304,7 +304,7 @@ describe("tenants view - presentation mode", () => {
       clearViewActions: vi.fn(),
     }));
 
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     TenantsView = await import("../../src/views/tenants/tenants.js");
     root = document.createElement("div");

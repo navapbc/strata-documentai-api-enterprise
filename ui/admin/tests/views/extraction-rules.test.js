@@ -22,7 +22,7 @@ describe("extraction-rules view", () => {
       get: vi.fn().mockResolvedValue({ rules: [] }),
       put: vi.fn().mockResolvedValue({}),
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => TENANT_ID),
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),
@@ -35,7 +35,7 @@ describe("extraction-rules view", () => {
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     Store = await import("../../src/state/blueprint-store.js");
     ExtractionRulesView = await import("../../src/views/extraction-rules/extraction-rules.js");

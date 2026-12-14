@@ -18,11 +18,11 @@ describe("blueprint-editor pane", () => {
       get: mockRulesGet,
       put: mockRulesPut,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: mockGetTenantId,
       onChange: vi.fn((_cb) => () => {}),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
     vi.doMock("../../src/utils/helpers.js", () => ({
       esc: (s) => s,
       formatDate: (d) => d,

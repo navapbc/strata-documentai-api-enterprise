@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mount } from "../../src/utils/date-range-picker.js";
+import { mount } from "../../src/components/date-range-picker.js";
 
 describe("date-range-picker", () => {
   let root, picker;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import * as TenantContext from "../../src/utils/tenant-context.js";
+import * as TenantContext from "../../src/state/tenant-context.js";
 
 vi.mock("../../src/services/tenants.js", () => ({
   list: vi.fn().mockResolvedValue({ tenants: [{ tenantId: "acme" }] }),

@@ -6,7 +6,7 @@ vi.mock("../../shared/utils/session.js", () => ({
   get: () => ({ idToken: "fake-token" }),
 }));
 
-vi.mock("../../shared/utils/toast.js", () => ({
+vi.mock("../../shared/components/toast.js", () => ({
   show: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("../src/services/documents.js", () => ({
 
 import * as UploadView from "../src/views/upload/upload.js";
 import * as Documents from "../src/services/documents.js";
-import * as Toast from "../../shared/utils/toast.js";
+import * as Toast from "../../shared/components/toast.js";
 
 describe("upload view", () => {
   let root;

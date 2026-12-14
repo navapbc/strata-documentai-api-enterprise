@@ -11,7 +11,7 @@ import {
   ICON_ZOOM_IN,
   ICON_ROTATE_LEFT,
   ICON_ROTATE_RIGHT,
-} from "../utils/icons.js";
+} from "../icons/icons.js";
 
 const READING_ORDER_ROW_TOLERANCE = 0.02;
 

@@ -15,12 +15,12 @@ import {
 } from "chart.js";
 import * as Helpers from "../../utils/helpers.js";
 import * as MetricsService from "../../services/metrics.js";
-import * as TenantContext from "../../utils/tenant-context.js";
-import * as Toast from "../../utils/toast.js";
-import * as DateRangePicker from "../../utils/date-range-picker.js";
+import * as TenantContext from "../../state/tenant-context.js";
+import * as Toast from "../../components/toast.js";
+import * as DateRangePicker from "../../components/date-range-picker.js";
 import { tpl } from "../../utils/tpl.js";
 import { h } from "../../utils/dom.js";
-import * as Icons from "../../utils/icons.js";
+import * as Icons from "../../icons/icons.js";
 import html from "./metrics.html";
 import {
   buildVolumeChartConfig,

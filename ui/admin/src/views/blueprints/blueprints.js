@@ -1,10 +1,10 @@
 import * as SchemasService from "../../services/schemas.js";
 import * as TenantsService from "../../services/tenants.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import { h } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
-import { TableView } from "../../utils/table-view.js";
-import * as Toast from "../../utils/toast.js";
+import { TableView } from "../../components/table-view.js";
+import * as Toast from "../../components/toast.js";
 import html from "./blueprints.html";
 
 const tmpl = tpl(html);

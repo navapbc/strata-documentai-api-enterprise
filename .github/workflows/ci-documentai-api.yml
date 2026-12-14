@@ -25,8 +25,7 @@ jobs:
           filters: |
             relevant:
               - 'documentai-api/**'
-              - 'docs/documentai-api/openapi.json'
-              - 'docs/documentai-api/postman/**'
+              - 'docs/documentai-api/spec/**'
               - 'infra/document-types/**'
               - '.github/workflows/ci-documentai-api.yml'
 
@@ -115,13 +114,13 @@ jobs:
         if: needs.changes.outputs.relevant == 'true'
         working-directory: ${{ github.workspace }}
         run: |
-          git diff --exit-code docs/documentai-api/openapi.json \
+          git diff --exit-code docs/documentai-api/spec/openapi.json \
             || { echo "::error::openapi.json is stale - run 'make openapi-spec' and commit."; exit 1; }
 
       - name: Verify the Postman collection matches the spec
         if: needs.changes.outputs.relevant == 'true'
         working-directory: ${{ github.workspace }}
-        run: python3 docs/documentai-api/postman/check_collection.py
+        run: python3 docs/documentai-api/spec/check_postman_collection.py
 
   categories:
     name: Preclassification categories drift

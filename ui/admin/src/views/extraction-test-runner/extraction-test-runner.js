@@ -1,6 +1,6 @@
 import * as ExtractionTestRunnerService from "../../services/extraction-test-runner.js";
 import * as DocumentsService from "../../services/documents.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import { createElapsedTimer } from "../../../../shared/utils/elapsed-timer.js";
 import { renderExtractedData } from "../../../../shared/components/document-viewer.js";
 import { h } from "../../utils/dom.js";

@@ -81,7 +81,7 @@ A client uploads a document via the API. It's stored in S3 and queued for proces
 
 - [Setup and deploy](SETUP.md) - requirements, first-time bootstrap, deploy, teardown
 - [DocumentAI API](documentai-api/README.md) - API reference and development
-- [Postman collection](docs/documentai-api/postman/DocumentAI.postman_collection.json) - import to explore the API locally (no AWS needed)
+- [Postman collection](docs/documentai-api/spec/DocumentAI.postman_collection.json) - import to explore the API locally (no AWS needed)
 
 ## Contributing
 

@@ -22,7 +22,7 @@ describe("audit-log view", () => {
       listActions: mockListActions,
       listActors: mockListActors,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => "acme"),
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),

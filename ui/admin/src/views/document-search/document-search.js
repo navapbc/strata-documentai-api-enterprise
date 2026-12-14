@@ -1,11 +1,11 @@
 import * as DocumentsService from "../../services/documents.js";
 import * as Helpers from "../../utils/helpers.js";
-import * as Toast from "../../utils/toast.js";
-import * as TenantContext from "../../utils/tenant-context.js";
-import * as DateRangePicker from "../../utils/date-range-picker.js";
+import * as Toast from "../../components/toast.js";
+import * as TenantContext from "../../state/tenant-context.js";
+import * as DateRangePicker from "../../components/date-range-picker.js";
 import * as CategoriesService from "../../services/document-categories.js";
 import * as SchemasService from "../../services/schemas.js";
-import { createCombobox } from "../../utils/combobox.js";
+import { createCombobox } from "../../components/combobox.js";
 import { tpl } from "../../utils/tpl.js";
 import { mount as mountViewerPane } from "../../panes/document-viewer-pane.js";
 import html from "./document-search.html";

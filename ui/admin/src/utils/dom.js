@@ -1,5 +1,5 @@
 export { h, text, svgIcon } from "../../../shared/utils/dom.js";
-import * as Icons from "./icons.js";
+import * as Icons from "../icons/icons.js";
 
 /**
  * Create a btn-icon button containing an SVG icon.

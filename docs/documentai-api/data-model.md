@@ -17,28 +17,15 @@ point-in-time recovery enabled (see `infra/modules/nosql`).
 
 ## Entity relationships
 
-See [`diagrams/data-model-erd.mmd`](diagrams/data-model-erd.mmd).
+![Data model ERD](media/diagrams/data-model-erd.svg)
 
-DynamoDB does not have foreign keys - every relationship in that diagram is enforced
-in application code (mostly via `tenantId`), not by the database. The dotted
-lines below are mermaid's "non-identifying relationship" style, used here
-deliberately to signal a logical/app-enforced link rather than a real FK
-constraint.
+_Note: DynamoDB does not have foreign keys. Every relationship in the diagram is
+enforced in application code (mostly via `tenantId`), not by the database. The 
+dotted lines in the diagram are mermaid's "non-identifying relationship" style, 
+used here deliberately to signal a logical/app-enforced link rather than a real 
+FK constraint._
 
-```mermaid
-erDiagram
-    TENANTS ||..o{ API_KEYS : "scopes"
-    TENANTS ||..o{ DOCUMENT_METADATA : "owns documents"
-    TENANTS ||..o{ TENANT_REQUEST_COUNTS : "tracks writes/day"
-    TENANTS ||..o{ AUDIT_EVENTS : "logs actions for"
-    TENANTS ||..o{ EXTRACTION_RULES : "configures per doc type"
-    TENANTS ||..o{ DOCUMENT_CATEGORIES : "defines categories for"
-    TENANTS ||..o{ DOCUMENT_BATCHES : "owns"
-    TENANTS ||..o{ DOCUMENT_BUILDS : "owns"
-    DOCUMENT_BATCHES ||..o{ DOCUMENT_METADATA : "batchId groups"
-    DOCUMENT_BUILDS ||..o| DOCUMENT_METADATA : "submitted build becomes one job"
-    EXTRACTION_RULES }o..|| DOCUMENT_CATEGORIES : "documentType convention-matches categoryName"
-```
+The diagram source lives in [`diagrams/data-model-erd.mmd`](diagrams/data-model-erd.mmd).
 
 ## Table reference
 

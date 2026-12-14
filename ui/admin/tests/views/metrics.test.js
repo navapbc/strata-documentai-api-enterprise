@@ -183,13 +183,13 @@ describe("metrics view date format", () => {
     vi.resetModules();
     mockGet = vi.fn().mockResolvedValue({ summary: null, dailyStats: [] });
     vi.doMock("../../src/services/metrics.js", () => ({ get: mockGet }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
     vi.doMock("../../src/utils/helpers.js", () => ({ setViewActions: vi.fn() }));
     root = document.createElement("div");
     document.body.appendChild(root);

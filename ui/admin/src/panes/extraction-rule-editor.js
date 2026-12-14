@@ -6,8 +6,8 @@
 import * as Store from "../state/blueprint-store.js";
 import * as RulesService from "../services/rules.js";
 import * as TenantsService from "../services/tenants.js";
-import * as TenantContext from "../utils/tenant-context.js";
-import * as Toast from "../utils/toast.js";
+import * as TenantContext from "../state/tenant-context.js";
+import * as Toast from "../components/toast.js";
 import { h } from "../utils/dom.js";
 
 let _root = null;

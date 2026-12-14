@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("qrcode", () => ({ default: { toCanvas: vi.fn() } }));
 
 // Mock shared auth
-vi.mock("../../../../shared/services/auth.js", () => ({
+vi.mock("../../shared/services/auth.js", () => ({
   COGNITO_REGION: "us-east-1",
   configure: vi.fn(),
   signIn: vi.fn(),

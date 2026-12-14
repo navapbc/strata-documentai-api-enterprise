@@ -10,14 +10,14 @@ vi.mock("../../src/services/rules.js", () => ({
   put: vi.fn().mockResolvedValue({}),
 }));
 
-vi.mock("../../src/utils/tenant-context.js", () => ({
+vi.mock("../../src/state/tenant-context.js", () => ({
   getTenantId: vi.fn(() => null),
   onChange: vi.fn(() => () => {}),
   mountSelect: vi.fn(),
   unmountSelect: vi.fn(),
 }));
 
-vi.mock("../../src/utils/toast.js", () => ({
+vi.mock("../../src/components/toast.js", () => ({
   show: vi.fn(),
 }));
 
@@ -103,7 +103,7 @@ describe("extraction-rule-editor pane", () => {
 });
 
 import * as RulesService from "../../src/services/rules.js";
-import * as Toast from "../../src/utils/toast.js";
+import * as Toast from "../../src/components/toast.js";
 
 describe("extraction-rule-editor saveRules", () => {
   let root;

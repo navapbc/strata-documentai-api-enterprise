@@ -1,5 +1,5 @@
 import * as AuditLogService from "../../services/audit-log.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import * as Helpers from "../../utils/helpers.js";
 import { localDateToUtcStart, localDateToUtcEnd } from "../../utils/helpers.js";
 import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";

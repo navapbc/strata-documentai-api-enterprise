@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { show } from "../../src/utils/toast.js";
+import { show } from "../../src/components/toast.js";
 
 describe("toast", () => {
   beforeEach(() => {

@@ -37,22 +37,22 @@ erDiagram
     }
     TENANT_REQUEST_COUNTS {
         string tenantId PK
-        string date SK
-        number count
+        string date PK "sort key"
+        int count
     }
     AUDIT_EVENTS {
         string tenantId PK
-        string timestampEventId SK
+        string timestampEventId PK "sort key"
         string action "GSI hash"
         string actorEmail "GSI hash"
     }
     EXTRACTION_RULES {
         string tenantId PK
-        string documentType SK
+        string documentType PK "sort key"
     }
     DOCUMENT_CATEGORIES {
         string tenantId PK
-        string categoryName SK
+        string categoryName PK "sort key"
     }
     DOCUMENT_BATCHES {
         string batchId PK
@@ -61,7 +61,7 @@ erDiagram
     }
     DOCUMENT_BUILDS {
         string buildId PK
-        number pageNumber SK
+        int pageNumber PK "sort key"
         string tenantId "GSI hash"
         string externalReferenceId "GSI"
     }

@@ -31,7 +31,7 @@ describe("document-search view", () => {
     vi.doMock("../../src/services/documents.js", () => ({ search: mockSearch }));
     vi.doMock("../../src/services/document-categories.js", () => ({ list: mockListCategories }));
     vi.doMock("../../src/services/schemas.js", () => ({ list: mockListSchemas }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: mockGetTenantId,
       onChange: mockOnChange,
       mountSelect: vi.fn(),
@@ -45,7 +45,7 @@ describe("document-search view", () => {
       getEmail: () => "admin@test.com",
       PRESENTATION_MODE_KEY: "presentation_mode",
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     DocumentSearchView = await import("../../src/views/document-search/document-search.js");
     root = document.createElement("div");

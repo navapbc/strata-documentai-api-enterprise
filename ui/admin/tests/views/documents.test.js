@@ -52,7 +52,7 @@ describe("documents view", () => {
       get: mockGet,
       getPreviewUrl: mockGetPreviewUrl,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: mockGetTenantId,
       onChange: mockOnChange,
       load: vi.fn(),
