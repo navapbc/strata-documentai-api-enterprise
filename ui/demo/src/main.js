@@ -1,5 +1,5 @@
 import * as Session from "../../shared/utils/session.js";
-import * as Toast from "../../shared/utils/toast.js";
+import * as Toast from "../../shared/components/toast.js";
 import * as HttpClient from "../../shared/services/http.js";
 import * as Auth from "../../shared/services/auth.js";
 

@@ -20,13 +20,13 @@ describe("field-search pane", () => {
       get: mockRulesGet,
       put: mockRulesPut,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: mockGetTenantId,
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({
+    vi.doMock("../../src/components/toast.js", () => ({
       show: vi.fn(),
     }));
 
@@ -124,13 +124,13 @@ describe("field-search clears on blueprint selection", () => {
       get: vi.fn().mockResolvedValue({ rules: [] }),
       put: vi.fn().mockResolvedValue({}),
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => "acme"),
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     Store = await import("../../src/state/blueprint-store.js");
     FieldSearch = await import("../../src/panes/field-search.js");
@@ -219,13 +219,13 @@ describe("field-search does not modify view-title", () => {
       get: vi.fn().mockResolvedValue({ rules: [] }),
       put: vi.fn().mockResolvedValue({}),
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => "acme"),
       onChange: vi.fn(() => () => {}),
       mountSelect: vi.fn(),
       unmountSelect: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     Store = await import("../../src/state/blueprint-store.js");
     FieldSearch = await import("../../src/panes/field-search.js");

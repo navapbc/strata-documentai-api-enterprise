@@ -93,7 +93,7 @@ For a quick picture of what happens after a document is submitted, see the repos
 2\. If the result is unexpected, run the document manually to confirm the problem is not caused by the test itself  
 3\. Compare the actual response with the expected result for the reference document  
 
-For manual testing, use the repository's [Postman collection](postman/DocumentAI.postman_collection.json).
+For manual testing, use the repository's [Postman collection](spec/DocumentAI.postman_collection.json).
 
 For testing a document against a blueprint, use the **Extraction Test Runner** view in the admin console (admin-only). See [extraction-test-runner.md](extraction-test-runner.md) for a full description and walkthrough.
 

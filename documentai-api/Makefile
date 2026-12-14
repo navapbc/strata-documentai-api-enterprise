@@ -102,14 +102,15 @@ endef
 
 APP_NAME := documentai-api
 APP_DOCS_DIR := $(CURDIR)/../docs/$(APP_NAME)
-POSTMAN_DIR := /docs/documentai-api/postman
+SPEC_DIR := /docs/documentai-api/spec
 TRAILER_DIR := /docs/documentai-api/media/trailer
 TF_DIR := ../infra/environments/dev
 
 DIAGRAMS := \
 	$(APP_DOCS_DIR)/media/diagrams/architecture.svg \
-	$(APP_DOCS_DIR)/media/diagrams/request-lifecycle.svg \
-	$(APP_DOCS_DIR)/media/diagrams/preclassification.svg
+	$(APP_DOCS_DIR)/media/diagrams/data-model-erd.svg \
+	$(APP_DOCS_DIR)/media/diagrams/preclassification.svg \
+	$(APP_DOCS_DIR)/media/diagrams/request-lifecycle.svg
 
 # By default, all python/uv commands will run inside of the docker container
 # if you wish to run this natively, add RUN_CMD_APPROACH=local to your environment vars
@@ -308,7 +309,7 @@ env-from-aws: _require-jq ## Append real dev AWS resource identifiers to .env fo
 ##################################################
 
 format: ## Format code
-	$(PY_RUN_CMD) ruff format $(FMT_ARGS) . $(POSTMAN_DIR) $(TRAILER_DIR)
+	$(PY_RUN_CMD) ruff format $(FMT_ARGS) . $(SPEC_DIR) $(TRAILER_DIR)
 
 format-yaml: ## Format YAML spec files with prettier (requires node/npx)
 	npx prettier --write src/documentai_api/forms/
@@ -317,10 +318,10 @@ lint: ## Run all linters
 lint: lint-ruff lint-uv lint-mypy lint-imports lint-yaml
 
 lint-ruff: ## Lint Python code with ruff
-	$(PY_RUN_CMD) ruff check $(LINT_ARGS) . $(POSTMAN_DIR) $(TRAILER_DIR)
+	$(PY_RUN_CMD) ruff check $(LINT_ARGS) . $(SPEC_DIR) $(TRAILER_DIR)
 
 lint-mypy: ## Type check with mypy
-	$(PY_RUN_CMD) mypy src tests $(POSTMAN_DIR)
+	$(PY_RUN_CMD) mypy src tests $(SPEC_DIR)
 
 lint-imports: ## Check import layer boundaries
 	$(PY_RUN_CMD) lint-imports --no-logo
@@ -423,11 +424,11 @@ usage-report: ## Generate tenant usage report (MONTH=YYYY-MM required)
 	$(AWS_RUN_CMD) usage_report "$(MONTH)"
 
 openapi-spec: ## Export openapi spec to docs directory and regenerate Postman collection
-	$(PY_RUN_CMD) export-openapi > $(APP_DOCS_DIR)/openapi.json
+	$(PY_RUN_CMD) export-openapi > $(APP_DOCS_DIR)/spec/openapi.json
 	$(MAKE) postman
 
 postman: ## Regenerate the Postman collection from openapi.json
-	$(APP_DOCS_DIR)/postman/build.sh
+	$(APP_DOCS_DIR)/spec/build.sh
 
 diagrams: ## Render all .mmd diagrams to SVG
 diagrams: $(DIAGRAMS)

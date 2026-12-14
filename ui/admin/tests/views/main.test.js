@@ -43,8 +43,8 @@ describe("main.js router", () => {
       STORAGE_KEY,
       PRESENTATION_MODE_KEY,
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       load: vi.fn(),
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),
@@ -86,7 +86,7 @@ describe("main.js router", () => {
     Session = await import("../../../shared/utils/session.js");
     LoginView = await import("../../src/views/login/login.js");
     KeysView = await import("../../src/views/keys/keys.js");
-    TenantContext = await import("../../src/utils/tenant-context.js");
+    TenantContext = await import("../../src/state/tenant-context.js");
     HttpClient = await import("../../src/services/http.js");
   });
 
@@ -243,8 +243,8 @@ describe("main.js - presentation mode nav", () => {
       STORAGE_KEY,
       PRESENTATION_MODE_KEY,
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       load: vi.fn(),
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),

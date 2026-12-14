@@ -17,7 +17,7 @@ describe("settings view", () => {
       getNotificationEmails: mockGet,
       putNotificationEmails: mockPut,
     }));
-    vi.doMock("../../src/utils/toast.js", () => mockToast);
+    vi.doMock("../../src/components/toast.js", () => mockToast);
 
     SettingsView = await import("../../src/views/settings/settings.js");
     root = document.createElement("div");

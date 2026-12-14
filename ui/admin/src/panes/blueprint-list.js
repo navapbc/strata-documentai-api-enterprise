@@ -2,7 +2,7 @@
  * Blueprint list pane - combobox for selecting a document type.
  */
 import * as Store from "../state/blueprint-store.js";
-import { createCombobox } from "../utils/combobox.js";
+import { createCombobox } from "../components/combobox.js";
 
 let _root = null;
 let _unsub = null;

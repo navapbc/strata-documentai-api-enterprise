@@ -7,8 +7,8 @@ import * as SchemasService from "../../services/schemas.js";
 import * as BlueprintList from "../../panes/blueprint-list.js";
 import * as ExtractionRuleEditor from "../../panes/extraction-rule-editor.js";
 import * as FieldSearch from "../../panes/field-search.js";
-import * as Toast from "../../utils/toast.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as Toast from "../../components/toast.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import { tpl } from "../../utils/tpl.js";
 import html from "./extraction-rules.html";
 

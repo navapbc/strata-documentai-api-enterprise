@@ -6,8 +6,8 @@ This repository includes material from the following third-party projects.
 
 - Source: https://github.com/tailwindlabs/heroicons
 - Used in:
-  - `ui/shared/utils/icons.js`
-  - `ui/admin/src/utils/icons.js`
+  - `ui/shared/icons/icons.js`
+  - `ui/admin/src/icons/icons.js`
   - `docs/documentai-api/media/trailer/icons/` (recolored to `currentColor`)
 - License: MIT
 
@@ -38,7 +38,7 @@ SOFTWARE.
 ## Feather Icons
 
 - Source: https://github.com/feathericons/feather (LICENSE in the repo root)
-- Used in: `ui/admin/src/utils/icons.js` (`stack`, `hand`, `blurry`)
+- Used in: `ui/admin/src/icons/icons.js` (`stack`, `hand`, `blurry`)
 - License: MIT
 
 ```

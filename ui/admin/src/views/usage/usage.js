@@ -1,6 +1,6 @@
 import * as UsageService from "../../services/usage.js";
-import * as TenantContext from "../../utils/tenant-context.js";
-import * as Toast from "../../utils/toast.js";
+import * as TenantContext from "../../state/tenant-context.js";
+import * as Toast from "../../components/toast.js";
 import { tpl } from "../../utils/tpl.js";
 import { h } from "../../utils/dom.js";
 import { formatFileSize } from "../../utils/helpers.js";

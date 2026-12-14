@@ -1,6 +1,6 @@
 import * as DocumentsService from "../../services/documents.js";
 import * as Helpers from "../../utils/helpers.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import { tpl } from "../../utils/tpl.js";
 import { mount as mountViewerPane } from "../../panes/document-viewer-pane.js";
 import html from "./documents.html";

@@ -1,5 +1,5 @@
 import * as Session from "../../../../shared/utils/session.js";
-import * as Icons from "../../utils/icons.js";
+import * as Icons from "../../icons/icons.js";
 import { tpl } from "../../utils/tpl.js";
 import NAV_SECTIONS from "../../config/nav.js";
 import html from "./home.html";

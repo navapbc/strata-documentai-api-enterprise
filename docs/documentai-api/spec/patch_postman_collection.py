@@ -7,7 +7,7 @@ or that this API authenticates with an `API-Key` header. This script layers
 those conveniences on so the collection is usable the moment it's imported.
 
 Run as a post-process step of build.sh (or directly):
-    python3 patch_collection.py [path/to/collection.json]
+    python3 patch_postman_collection.py [path/to/collection.json]
 
 Defaults to the DocumentAI collection next to this script.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 DEFAULT_COLLECTION = Path(__file__).parent / "DocumentAI.postman_collection.json"
 
 DESCRIPTION = (
-    "DocumentAI API collection, generated from docs/documentai-api/openapi.json.\n\n"
+    "DocumentAI API collection, generated from docs/documentai-api/spec/openapi.json.\n\n"
     "Quick start (local dev):\n"
     "1. Start the API: `cd documentai-api && cp local.env.example .env && make init && make start` "
     "(serves http://localhost:8000).\n"

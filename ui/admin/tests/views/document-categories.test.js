@@ -18,7 +18,7 @@ describe("document-categories view", () => {
       update: vi.fn().mockResolvedValue({}),
       remove: mockRemove,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => "acme"),
       onChange: vi.fn(() => () => {}),
       refresh: vi.fn().mockResolvedValue(undefined),
@@ -32,7 +32,7 @@ describe("document-categories view", () => {
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+    vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 
     DocCategoriesView = await import("../../src/views/document-categories/document-categories.js");
     root = document.createElement("div");
@@ -130,7 +130,7 @@ describe("document-categories view", () => {
   });
 
   it("opening create modal calls TenantContext.refresh", async () => {
-    const { refresh } = await import("../../src/utils/tenant-context.js");
+    const { refresh } = await import("../../src/state/tenant-context.js");
     DocCategoriesView.mount(root);
     await new Promise((r) => setTimeout(r, 0));
 

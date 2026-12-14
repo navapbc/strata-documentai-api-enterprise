@@ -33,7 +33,7 @@ describe("users view", () => {
       setViewActions: vi.fn(),
       clearViewActions: vi.fn(),
     }));
-    vi.doMock("../../src/utils/toast.js", () => mockToast);
+    vi.doMock("../../src/components/toast.js", () => mockToast);
 
     UsersView = await import("../../src/views/users/users.js");
     root = document.createElement("div");

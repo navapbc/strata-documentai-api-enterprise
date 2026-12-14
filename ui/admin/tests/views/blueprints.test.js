@@ -23,13 +23,13 @@ async function setup({ tenantId = null, tenant = null } = {}) {
 
   vi.doMock("../../src/services/schemas.js", () => ({ list: mockListSchemas }));
   vi.doMock("../../src/services/tenants.js", () => ({ get: mockGetTenant, update: mockUpdate }));
-  vi.doMock("../../src/utils/tenant-context.js", () => ({
+  vi.doMock("../../src/state/tenant-context.js", () => ({
     getTenantId: vi.fn(() => tenantId),
     onChange: vi.fn(() => () => {}),
     mountSelect: vi.fn(),
     unmountSelect: vi.fn(),
   }));
-  vi.doMock("../../src/utils/toast.js", () => mockToast);
+  vi.doMock("../../src/components/toast.js", () => mockToast);
 
   const View = await import("../../src/views/blueprints/blueprints.js");
   return { View, mockListSchemas, mockGetTenant, mockUpdate, mockToast };

@@ -1,11 +1,11 @@
 import * as CategoriesService from "../../services/document-categories.js";
-import * as TenantContext from "../../utils/tenant-context.js";
+import * as TenantContext from "../../state/tenant-context.js";
 import * as Helpers from "../../utils/helpers.js";
-import * as Toast from "../../utils/toast.js";
-import { openModal, closeModal } from "../../utils/modal.js";
+import * as Toast from "../../components/toast.js";
+import { openModal, closeModal } from "../../components/modal.js";
 import { h, iconBtn } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
-import { TableView } from "../../utils/table-view.js";
+import { TableView } from "../../components/table-view.js";
 import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
 import html from "./document-categories.html";
 

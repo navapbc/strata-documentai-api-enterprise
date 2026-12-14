@@ -25,7 +25,7 @@ describe("keys view", () => {
       create: mockKeysCreate,
       revoke: mockKeysRevoke,
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: mockGetTenantId,
       onChange: vi.fn(() => () => {}),
       refresh: vi.fn().mockResolvedValue(undefined),
@@ -193,7 +193,7 @@ describe("keys view", () => {
   });
 
   it("opening create modal calls TenantContext.refresh", async () => {
-    const { refresh } = await import("../../src/utils/tenant-context.js");
+    const { refresh } = await import("../../src/state/tenant-context.js");
     KeysView.mount(root);
     await flush();
 
@@ -232,7 +232,7 @@ describe("keys view - presentation mode", () => {
       create: vi.fn(),
       revoke: vi.fn(),
     }));
-    vi.doMock("../../src/utils/tenant-context.js", () => ({
+    vi.doMock("../../src/state/tenant-context.js", () => ({
       getTenantId: vi.fn(() => null),
       onChange: vi.fn(() => () => {}),
       refresh: vi.fn().mockResolvedValue(undefined),

@@ -1,5 +1,5 @@
 import * as Session from "../../../../shared/utils/session.js";
-import * as Toast from "../../../../shared/utils/toast.js";
+import * as Toast from "../../../../shared/components/toast.js";
 import * as Documents from "../../services/documents.js";
 import * as pdfjsLib from "pdfjs-dist";
 import { h } from "../../../../shared/utils/dom.js";

@@ -7,7 +7,7 @@ Instead we compare the *set of endpoints* (method + path) in the collection
 against the spec - which is what actually drifts when a route is added or removed
 and the collection isn't regenerated. Run `make postman` to fix any mismatch.
 
-Usage: python3 check_collection.py [openapi.json] [collection.json]
+Usage: python3 check_postman_collection.py [openapi.json] [collection.json]
 """
 
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).parent
-DEFAULT_SPEC = HERE / ".." / "openapi.json"
+DEFAULT_SPEC = HERE / "openapi.json"
 DEFAULT_COLLECTION = HERE / "DocumentAI.postman_collection.json"
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}

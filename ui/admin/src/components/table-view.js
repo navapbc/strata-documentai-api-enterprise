@@ -1,4 +1,4 @@
-import { sortRows, bindSortHeaders } from "./helpers.js";
+import { sortRows, bindSortHeaders } from "../utils/helpers.js";
 
 export class TableView {
   /**

@@ -71,13 +71,13 @@ async function mountUsageView({ presentationMode }) {
   vi.doMock("../../src/services/usage.js", () => ({
     get: vi.fn().mockResolvedValue(USAGE_DATA),
   }));
-  vi.doMock("../../src/utils/tenant-context.js", () => ({
+  vi.doMock("../../src/state/tenant-context.js", () => ({
     getTenantId: vi.fn(() => null),
     onChange: vi.fn(() => () => {}),
     mountSelect: vi.fn(),
     unmountSelect: vi.fn(),
   }));
-  vi.doMock("../../src/utils/toast.js", () => ({ show: vi.fn() }));
+  vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
   const UsageView = await import("../../src/views/usage/usage.js");
   const root = document.createElement("div");
   document.body.appendChild(root);
