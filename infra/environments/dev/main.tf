@@ -747,6 +747,7 @@ locals {
       SES_ENABLED                                    = local.ses_enabled
       SES_SENDER                                     = "noreply@${local.ses_sender_domain}"
       ADMIN_NOTIFICATION_EMAILS_PARAM                = "${local.ssm_prefix}/admin-notification-emails"
+      SLACK_CONFIG_PARAM                             = "${local.ssm_prefix}/slack-config"
       APP_BASE_URL                                   = module.admin_ui.url
       API_AUTH_INSECURE_SHARED_KEY_PARAM             = "/${var.project_name}/${var.environment}/api-auth-insecure-shared-key"
       COGNITO_USER_POOL_ID                           = module.identity_provider.user_pool_id

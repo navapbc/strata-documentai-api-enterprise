@@ -1,17 +1,24 @@
-<div class="settings-section">
-  <h2>Signup notification emails</h2>
-  <p class="field-hint">
-    These addresses receive an email when a new user signs up and is pending approval. Add them one
-    at a time below.
-  </p>
+<h2 class="settings-group-label">Notifications</h2>
+
+<section class="settings-card" aria-labelledby="email-card-title">
+  <div class="settings-card-header">
+    <div>
+      <h3 id="email-card-title">Signup notification emails</h3>
+      <p class="field-hint">
+        These addresses receive an email when a new user signs up and is pending approval. Add them
+        one at a time below.
+      </p>
+    </div>
+    <span id="email-config-status" class="badge badge-muted" role="status">Loading…</span>
+  </div>
 
   <ul id="notification-emails-list" class="email-list"></ul>
-  <p id="notification-emails-empty" class="empty-state hidden">No addresses configured.</p>
 
   <form id="add-email-form" class="inline-form">
     <input
       type="email"
       id="add-email-input"
+      aria-label="Email address"
       placeholder="admin@example.com"
       autocomplete="off"
       data-1p-ignore
@@ -20,4 +27,51 @@
     <button type="submit" class="btn-primary">Add</button>
   </form>
   <p id="add-email-error" class="error hidden"></p>
-</div>
+
+  <div class="settings-card-actions">
+    <button type="button" id="test-email-btn" class="btn-secondary" disabled>
+      Send test email
+    </button>
+  </div>
+</section>
+
+<section class="settings-card" aria-labelledby="slack-card-title">
+  <div class="settings-card-header">
+    <div>
+      <h3 id="slack-card-title">Slack notifications</h3>
+      <p class="field-hint">
+        Paste a Slack incoming webhook URL to receive system notifications in one channel. The URL
+        is stored encrypted and is never shown again after saving.
+        <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noopener noreferrer"
+          >How to create a webhook</a
+        >
+      </p>
+    </div>
+    <span id="slack-config-status" class="badge badge-muted" role="status">Loading…</span>
+  </div>
+
+  <p id="slack-config-hint" class="settings-card-meta hidden"></p>
+
+  <form id="slack-config-form">
+    <label for="slack-webhook-url">Webhook URL</label>
+    <div class="inline-form">
+      <input
+        type="password"
+        id="slack-webhook-url"
+        placeholder="https://hooks.slack.com/services/..."
+        autocomplete="off"
+        data-1p-ignore
+        data-lpignore="true"
+      />
+      <button type="submit" class="btn-primary">Save</button>
+    </div>
+  </form>
+  <p id="slack-config-error" class="error hidden"></p>
+
+  <div class="settings-card-actions">
+    <button type="button" id="test-slack-btn" class="btn-secondary" disabled>
+      Send test message
+    </button>
+    <button type="button" id="remove-slack-btn" class="btn-danger hidden">Remove</button>
+  </div>
+</section>

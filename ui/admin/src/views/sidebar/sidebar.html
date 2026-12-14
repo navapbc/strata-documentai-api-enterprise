@@ -53,6 +53,13 @@
         </button>
         <div class="nav-section-body hidden" id="section-reporting"></div>
       </div>
+
+      <a
+        class="nav-item nav-home-link super-admin-only hidden"
+        data-view="settings"
+        data-title="Settings"
+        ><span>Settings</span></a
+      >
     </nav>
 
     <div class="sidebar-footer">
@@ -90,7 +97,6 @@
         <span class="mobile-menu-section">Console Access</span>
         <a class="mobile-menu-item super-admin-only hidden" data-view="users">Users</a>
         <a class="mobile-menu-item" data-view="audit-log">Audit Log</a>
-        <a class="mobile-menu-item super-admin-only hidden" data-view="settings">Settings</a>
       </div>
       <div class="mobile-menu-card">
         <span class="mobile-menu-section">API Management</span>
@@ -113,6 +119,9 @@
         <span class="mobile-menu-section">Reporting</span>
         <a class="mobile-menu-item" data-view="metrics">Metrics Dashboard</a>
         <a class="mobile-menu-item" data-view="usage">Usage Tracking</a>
+      </div>
+      <div class="mobile-menu-card super-admin-only hidden">
+        <a class="mobile-menu-item super-admin-only hidden" data-view="settings">Settings</a>
       </div>
     </nav>
     <button id="logout-btn-mobile-menu" class="mobile-menu-logout">Log Out</button>
