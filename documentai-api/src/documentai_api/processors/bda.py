@@ -6,7 +6,7 @@ from typing import Any
 from opentelemetry import trace
 from opentelemetry.propagate import extract as otel_extract
 
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import ExtractionDefaults
 from documentai_api.constants.processing import (
     BdaResponseFields,
     ProcessStatus,
@@ -104,7 +104,7 @@ def _process_bda_result(
 
     text = get_text_from_standard_blueprint(bda_result_json)
     if text and len([c for c in text if c.isalnum()]) > int(
-        SystemDefaults.BDA_DOCUMENT_DETECTION_MIN_CHAR_LENGTH
+        ExtractionDefaults.BDA_DOCUMENT_DETECTION_MIN_CHAR_LENGTH
     ):
         msg = "No matching custom blueprint found. Document detected, but not implemented."
         logger.info(msg)

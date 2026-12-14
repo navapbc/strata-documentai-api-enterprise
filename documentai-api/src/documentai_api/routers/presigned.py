@@ -17,7 +17,7 @@ from documentai_api.annotations import (
 )
 from documentai_api.config.env import get_app_config, get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import BedrockDefaults
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import (
     ProcessStatus,
@@ -37,7 +37,7 @@ logger = get_logger(__name__)
 
 router = APIRouter(dependencies=[Depends(get_user_context_from_api_key)])
 
-MAX_UPLOAD_SIZE_BYTES = SystemDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES
+MAX_UPLOAD_SIZE_BYTES = BedrockDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES
 MAX_FILENAME_LENGTH = 255
 
 PRESIGNED_PREFIX = "presigned"

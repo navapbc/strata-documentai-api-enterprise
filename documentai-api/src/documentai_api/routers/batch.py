@@ -32,7 +32,7 @@ from documentai_api.classifiers.document_classification import (
 )
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import DdbDefaults, UploadLimits
 from documentai_api.constants.processing import (
     BatchStatus,
     ProcessStatus,
@@ -246,7 +246,7 @@ async def _execute_batch(
             update_batch_status(
                 batch_id,
                 status=BatchStatus.FAILED,
-                error_message=SystemDefaults.DEFAULT_DDB_ERROR_MESSAGE,
+                error_message=DdbDefaults.DEFAULT_DDB_ERROR_MESSAGE,
             )
         raise HTTPException(status_code=500, detail="Failed to upload batch") from e
 
@@ -276,10 +276,10 @@ async def upload_document_batch(
 
     if not files:
         raise HTTPException(status_code=400, detail="No files provided")
-    if len(files) > SystemDefaults.MAX_BATCH_SIZE:
+    if len(files) > UploadLimits.MAX_BATCH_SIZE:
         raise HTTPException(
             status_code=400,
-            detail=f"Batch size exceeds maximum of {SystemDefaults.MAX_BATCH_SIZE} files",
+            detail=f"Batch size exceeds maximum of {UploadLimits.MAX_BATCH_SIZE} files",
         )
 
     return await _execute_batch(

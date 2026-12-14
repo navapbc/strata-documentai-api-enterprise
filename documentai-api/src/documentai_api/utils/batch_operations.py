@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from documentai_api.config.env import get_env_config
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import TTLDefaults
 from documentai_api.constants.processing import BatchStatus
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_batches import DocumentBatches
@@ -33,9 +33,7 @@ def create_batch(
         DocumentBatches.TOTAL_FILES: total_files,
         DocumentBatches.CREATED_AT: created_at,
         # TTL from creation - batch records are short-lived tracking artifacts.
-        DocumentBatches.TIME_TO_LIVE: get_ttl_epoch_in_days(
-            SystemDefaults.DOCUMENT_BATCHES_TTL_DAYS
-        ),
+        DocumentBatches.TIME_TO_LIVE: get_ttl_epoch_in_days(TTLDefaults.DOCUMENT_BATCHES_TTL_DAYS),
     }
 
     if category:

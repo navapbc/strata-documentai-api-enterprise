@@ -11,7 +11,11 @@ from opentelemetry import trace
 from pydantic import BaseModel, ConfigDict, ValidationError
 from pypdf import PdfReader
 
-from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
+from documentai_api.constants.defaults import (
+    BedrockDefaults,
+    PreClassificationDefaults,
+    UploadLimits,
+)
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import PipelineOperation, PipelineStep
 from documentai_api.dtos.classification import (
@@ -62,7 +66,9 @@ class _BlueprintMatchResponse(BaseModel):
 
 
 def _is_too_large_for_preclassification(content_type: str, size: int) -> bool:
-    return content_type.startswith("image/") and size > int(SystemDefaults.BDA_MAX_IMAGE_SIZE_BYTES)
+    return content_type.startswith("image/") and size > int(
+        BedrockDefaults.BDA_MAX_IMAGE_SIZE_BYTES
+    )
 
 
 def _build_content_block(document_bytes: bytes, content_type: str) -> dict[str, Any]:
@@ -236,7 +242,7 @@ def preclassify_document(
     if FileValidation.is_pdf_content_type(content_type):
         # BDA only reads the first MAX_PAGES_PER_DOCUMENT pages, so classify only those.
         document_bytes = truncate_pdf_to_pages(
-            document_bytes, int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
+            document_bytes, int(UploadLimits.MAX_PAGES_PER_DOCUMENT)
         )
         with tracer.start_as_current_span("pdf.chunk_for_classification") as chunk_span:
             chunks = chunk_pdf(
@@ -279,7 +285,7 @@ def _extract_pdf_page_lines(pdf_bytes: bytes) -> list[list[str]]:
     try:
         reader = PdfReader(io.BytesIO(pdf_bytes))
         result: list[list[str]] = []
-        for page in reader.pages[: int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)]:
+        for page in reader.pages[: int(UploadLimits.MAX_PAGES_PER_DOCUMENT)]:
             text = page.extract_text() or ""
             lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
             result.append(lines)

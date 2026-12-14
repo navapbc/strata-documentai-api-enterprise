@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from PIL import Image
 
-from documentai_api.constants.defaults import PreprocessingBoundingBoxDefaults, SystemDefaults
+from documentai_api.constants.defaults import BedrockDefaults, PreprocessingBoundingBoxDefaults
 from documentai_api.constants.processing import PipelineOperation, PipelineStep
 from documentai_api.dtos.processing import CropResult
 from documentai_api.logging import get_logger
@@ -41,8 +41,8 @@ def _downscale_for_detection(image_bytes: bytes, content_type: str) -> tuple[byt
     is on a normalized 0-1000 scale so it applies to the full-resolution original.
     """
     fmt = content_type.split("/")[1]
-    max_bytes = int(SystemDefaults.BEDROCK_CONVERSE_MAX_IMAGE_BYTES)
-    max_dim = int(SystemDefaults.BEDROCK_CONVERSE_MAX_IMAGE_DIMENSION_PX)
+    max_bytes = int(BedrockDefaults.BEDROCK_CONVERSE_MAX_IMAGE_BYTES)
+    max_dim = int(BedrockDefaults.BEDROCK_CONVERSE_MAX_IMAGE_DIMENSION_PX)
 
     try:
         img = Image.open(io.BytesIO(image_bytes))

@@ -327,7 +327,7 @@ def test_batch_upload_returns_uuid_batch_id(api_client, pdf_file):
 
 def test_upload_document_batch_exceeds_max_size(api_client, monkeypatch):
     """Batch upload rejects > MAX_BATCH_SIZE files with 400."""
-    monkeypatch.setattr("documentai_api.constants.defaults.SystemDefaults.MAX_BATCH_SIZE", 2)
+    monkeypatch.setattr("documentai_api.constants.defaults.UploadLimits.MAX_BATCH_SIZE", 2)
 
     files = [
         ("files", ("file1.pdf", b"content1", "application/pdf")),

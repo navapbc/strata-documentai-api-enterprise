@@ -10,7 +10,7 @@ from documentai_api.annotations import AdminClaims, IsPresentationMode, PageLimi
 from documentai_api.classifiers.api_response import extract_field_values
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import PresignedUrlDefaults
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import (
     SERVICE_COST_UNIT_PAGES,
@@ -449,7 +449,7 @@ async def get_document_preview(
             bucket=bucket,
             key=object_key,
             content_type=content_type,
-            expiration=SystemDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
+            expiration=PresignedUrlDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
         )
 
         log_event(
@@ -463,7 +463,7 @@ async def get_document_preview(
         return DocumentPreviewResponse(
             url=url,
             content_type=content_type,
-            expires_in=SystemDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
+            expires_in=PresignedUrlDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
         )
 
     except HTTPException:

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from documentai_api.config.env import get_app_config, get_env_config
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import BedrockDefaults, PresignedUrlDefaults
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import ProcessStatus, UploadMethod
 from documentai_api.logging import get_logger
@@ -135,7 +135,7 @@ async def create_demo_presigned_upload_url(
             bucket=bucket_name,
             key=object_key,
             content_type=content_type,
-            max_size_bytes=SystemDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES,
+            max_size_bytes=BedrockDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES,
             metadata=metadata,
             expiration=get_app_config().presigned_url_expiry_seconds,
         )
@@ -170,7 +170,7 @@ async def create_demo_presigned_upload_url(
         fields=post_data["fields"],
         job_id=job_id,
         expires_in=get_app_config().presigned_url_expiry_seconds,
-        max_size_bytes=SystemDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES,
+        max_size_bytes=BedrockDefaults.BDA_MAX_DOCUMENT_FILE_SIZE_BYTES,
     )
 
 
@@ -289,12 +289,12 @@ async def get_demo_document_preview(
         bucket=bucket,
         key=object_key,
         content_type=content_type,
-        expiration=SystemDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
+        expiration=PresignedUrlDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
     )
 
     logger.info("Demo preview generated", extra={"tenant_id": auth.tenant_id, "job_id": job_id})
     return DocumentPreviewResponse(
         url=url,
         content_type=content_type,
-        expires_in=SystemDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
+        expires_in=PresignedUrlDefaults.PRESIGNED_PREVIEW_EXPIRY_SECONDS,
     )
