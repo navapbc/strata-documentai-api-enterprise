@@ -8,14 +8,14 @@ from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
 
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import UploadLimits
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.dtos.processing import PageMetadata
 from documentai_api.logging import get_logger
 from documentai_api.services import s3 as s3_service
 
 # Limit maximum image pixels to prevent pixel-flood DoS.
-Image.MAX_IMAGE_PIXELS = SystemDefaults.MAX_IMAGE_PIXELS
+Image.MAX_IMAGE_PIXELS = UploadLimits.MAX_IMAGE_PIXELS
 
 logger = get_logger(__name__)
 
@@ -187,7 +187,7 @@ def _has_text_layer(pdf_bytes: bytes) -> bool:
         reader = PdfReader(io.BytesIO(pdf_bytes))
         return any(
             (page.extract_text() or "").strip()
-            for page in reader.pages[: int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)]
+            for page in reader.pages[: int(UploadLimits.MAX_PAGES_PER_DOCUMENT)]
         )
     except Exception:
         return False

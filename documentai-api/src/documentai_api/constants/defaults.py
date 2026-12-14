@@ -1,24 +1,21 @@
 import re
 
 
-class SystemDefaults:
-    # === Batch / upload limits ===
+class UploadLimits:
     MAX_BATCH_SIZE = 25
     MAX_PAGES_PER_BUILD = 50
     MAX_SEARCH_JOB_IDS = 25
     MAX_UPLOAD_SIZE_BYTES = 500 * 1024 * 1024  # 500MB
-
-    # === ZIP extraction limits ===
     MAX_ZIP_DECOMPRESSION_RATIO = 100
     MAX_ZIP_EXTRACTED_BYTES = 500 * 1024 * 1024  # 500MB
+    MAX_PAGES_PER_DOCUMENT = 5
 
-    # === Misc ===
-    DEFAULT_DDB_ERROR_MESSAGE = "Internal processing error"
-    UUID_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    # PIL pixel limit for DecompressionBomb protection. 60 MP covers high-res phone
+    # photos of ID documents (typical range 8-48 MP) while still bounding memory use.
+    MAX_IMAGE_PIXELS = 60_000_000
 
-    FIELD_CONFIDENCE_THRESHOLD = 0.65
-    POLL_INTERVAL_SECONDS = 5
-    BDA_REGION_NOT_AVAILABLE = "N/A"
+
+class TTLDefaults:
     LOG_RETENTION_DAYS = 30
     DOCUMENT_BATCHES_TTL_DAYS = 30
     DOCUMENT_BUILDS_TTL_DAYS = 30
@@ -28,10 +25,11 @@ class SystemDefaults:
     COMPARE_DOCUMENT_TTL_DAYS = 7
     PROCESSING_REAPER_STALE_THRESHOLD_HOURS = 1
     TENANT_REQUEST_COUNTS_TTL_DAYS = 365 * 5
-    BDA_DOCUMENT_DETECTION_MIN_CHAR_LENGTH = 50
-    BLURRY_DOCUMENT_THRESHOLD = 25
+    PROCESSING_PERCENTAGE_CACHE_TTL_MINUTES = 5
 
-    # Textract-based blur detection thresholds
+
+class BlurDetectionDefaults:
+    BLURRY_DOCUMENT_THRESHOLD = 25
     BLUR_CONFIDENCE_FLOOR = 70.0  # per-word confidence % below which a word is "low confidence"
     BLUR_MIN_WORD_COUNT = 5  # fewer words than this -> is_not_document (too sparse to evaluate)
     BLUR_LOW_CONFIDENCE_MAX_PERCENT = (
@@ -42,24 +40,34 @@ class SystemDefaults:
         20  # total words needed to consider empty quadrants suspicious (LLM fallback gate)
     )
     BLUR_QUADRANT_MODEL_ID = "us.amazon.nova-pro-v1:0"  # model for empty-quadrant blur check (Pro needed for spatial reasoning)
-    MISSING_GEOMETRY_CONFIDENCE_THRESHOLD = 0.25
+
+
+class BedrockDefaults:
+    BDA_REGION_NOT_AVAILABLE = "N/A"
     BDA_MAX_IMAGE_SIZE_BYTES = 5_242_880
-
-    # PIL pixel limit for DecompressionBomb protection. 60 MP covers high-res phone
-    # photos of ID documents (typical range 8-48 MP) while still bounding memory use.
-    MAX_IMAGE_PIXELS = 60_000_000
-
     BDA_MAX_DOCUMENT_FILE_SIZE_BYTES = 524_288_000
     # Bedrock Converse per-image limits (used by the vision bbox-detection call).
     # The real API ceiling is 3.75MB / 8000px per image - stricter than the 5MB BDA
     # limit above - so oversized images are downscaled in-memory just for detection.
     BEDROCK_CONVERSE_MAX_IMAGE_BYTES = 3_750_000
     BEDROCK_CONVERSE_MAX_IMAGE_DIMENSION_PX = 8000
-    DDB_EMIT_CUSTOM_CLOUDWATCH_METRICS = False
-    MAX_PAGES_PER_DOCUMENT = 5
+
+
+class ExtractionDefaults:
+    FIELD_CONFIDENCE_THRESHOLD = 0.65
+    POLL_INTERVAL_SECONDS = 5
+    BDA_DOCUMENT_DETECTION_MIN_CHAR_LENGTH = 50
+    MISSING_GEOMETRY_CONFIDENCE_THRESHOLD = 0.25
+
+
+class PresignedUrlDefaults:
     PRESIGNED_URL_SIGNATURE_VERSION = "s3v4"
     PRESIGNED_PREVIEW_EXPIRY_SECONDS = 300
-    PROCESSING_PERCENTAGE_CACHE_TTL_MINUTES = 5
+
+
+class DdbDefaults:
+    DEFAULT_DDB_ERROR_MESSAGE = "Internal processing error"
+    DDB_EMIT_CUSTOM_CLOUDWATCH_METRICS = False
 
 
 class PreClassificationDefaults:

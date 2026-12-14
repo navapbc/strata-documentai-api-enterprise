@@ -8,7 +8,7 @@ import pypdfium2 as pdfium
 from opentelemetry import trace
 from PIL import Image
 
-from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
+from documentai_api.constants.defaults import PreClassificationDefaults, UploadLimits
 from documentai_api.constants.processing import PipelineStep
 from documentai_api.logging import get_logger
 from documentai_api.utils.otel_context import submit_with_otel_context
@@ -115,7 +115,7 @@ def convert_scanned_pdf(pdf_bytes: bytes, ddb_key: str | None) -> bytes:
     try:
         with tracer.start_as_current_span("pdf.render_pages_for_ocr") as span:
             doc = pdfium.PdfDocument(pdf_bytes)
-            max_pages = int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
+            max_pages = int(UploadLimits.MAX_PAGES_PER_DOCUMENT)
             page_count = min(len(doc), max_pages)
             max_px = PreClassificationDefaults.SCANNED_PDF_OCR_MAX_IMAGE_PX
             page_images = [_render_page_jpeg(doc[i], max_px) for i in range(page_count)]

@@ -15,7 +15,11 @@ from typing import Any
 import pytest
 from pypdf import PdfReader
 
-from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
+from documentai_api.constants.defaults import (
+    BedrockDefaults,
+    PreClassificationDefaults,
+    UploadLimits,
+)
 from documentai_api.utils.preclassification import preclassify_document
 from documentai_api.utils.ssm import get_classification_model_id
 from tests.helpers.documents import generate_blank_pdf
@@ -68,7 +72,7 @@ def test_skips_unsupported_content_type():
 
 
 def test_skips_oversized_image():
-    large_image = b"\x00" * (int(SystemDefaults.BDA_MAX_IMAGE_SIZE_BYTES) + 1)
+    large_image = b"\x00" * (int(BedrockDefaults.BDA_MAX_IMAGE_SIZE_BYTES) + 1)
 
     result = preclassify_document(large_image, "image/jpeg")
 
@@ -78,7 +82,7 @@ def test_skips_oversized_image():
 
 def test_pdf_not_subject_to_image_size_limit(monkeypatch):
     """PDFs bypass the image size check - BDA handles large PDFs natively."""
-    large_pdf = b"%PDF-1.4" + b"\x00" * (int(SystemDefaults.BDA_MAX_IMAGE_SIZE_BYTES) + 1)
+    large_pdf = b"%PDF-1.4" + b"\x00" * (int(BedrockDefaults.BDA_MAX_IMAGE_SIZE_BYTES) + 1)
     response = _mock_invoke_response(
         {
             "document_type": "tax_documents",
@@ -450,7 +454,7 @@ def test_pdf_longer_than_page_limit_is_truncated_before_classification(monkeypat
 
     preclassify_document(generate_blank_pdf(num_pages=32), "application/pdf")
 
-    assert seen_pages == [int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)]
+    assert seen_pages == [int(UploadLimits.MAX_PAGES_PER_DOCUMENT)]
 
 
 @pytest.mark.usefixtures("small_window")

@@ -12,7 +12,7 @@ from opentelemetry.propagate import inject
 import documentai_api.utils.documents as document_utils
 from documentai_api.classifiers.api_response import finalize_v1_response
 from documentai_api.config.env import get_env_config
-from documentai_api.constants.defaults import PreClassificationDefaults, SystemDefaults
+from documentai_api.constants.defaults import PreClassificationDefaults, UploadLimits
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import PipelineStep, ProcessStatus
 from documentai_api.dtos.classification import PreclassificationMatchResult
@@ -361,7 +361,7 @@ def _outcome_from_vision_classification(
     if FileValidation.is_pdf_content_type(content_type):
         with tracer.start_as_current_span("pdf.truncate_for_classification"):
             classification_bytes = truncate_pdf_to_pages(
-                file_bytes, int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
+                file_bytes, int(UploadLimits.MAX_PAGES_PER_DOCUMENT)
             )
         with tracer.start_as_current_span("pdf.compress_for_classification"):
             classification_bytes = compress_pdf_for_classification(

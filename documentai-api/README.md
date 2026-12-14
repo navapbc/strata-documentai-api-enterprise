@@ -52,7 +52,7 @@ For the DynamoDB table structure behind the pipeline, see [data-model.md](../doc
 
 - TIFF, HEIC, HEIF, WebP, BMP, and GIF are automatically converted to PNG before processing
 - Images over 5 MB are optimized before extraction; a file still too large afterwards is rejected
-- PDFs > 5 pages are trimmed to first 5 (set by `SystemDefaults.MAX_PAGES_PER_DOCUMENT` in `documentai_api/constants/defaults.py`)
+- PDFs > 5 pages are trimmed to first 5 (set by `UploadLimits.MAX_PAGES_PER_DOCUMENT` in `documentai_api/constants/defaults.py`)
 - Documents must not be password-protected
 - Minimum 50 characters of text content
 

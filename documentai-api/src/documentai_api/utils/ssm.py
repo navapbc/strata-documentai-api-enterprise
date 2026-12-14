@@ -2,9 +2,9 @@
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.defaults import (
+    BlurDetectionDefaults,
     PreClassificationDefaults,
     PreprocessingBoundingBoxDefaults,
-    SystemDefaults,
 )
 from documentai_api.constants.features import FeatureFlags
 from documentai_api.logging import get_logger
@@ -156,7 +156,7 @@ def get_blur_quadrant_model_id() -> str:
     """Bedrock model ID for empty-quadrant blur detection."""
     return _get_model_id(
         get_env_config().bedrock_blur_quadrant_model_id_param,
-        SystemDefaults.BLUR_QUADRANT_MODEL_ID,
+        BlurDetectionDefaults.BLUR_QUADRANT_MODEL_ID,
     )
 
 

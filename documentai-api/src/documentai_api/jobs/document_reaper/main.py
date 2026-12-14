@@ -12,7 +12,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 from documentai_api.config.env import get_env_config
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import TTLDefaults
 from documentai_api.constants.processing import (
     BdaJobStatus,
     ProcessStatus,
@@ -60,7 +60,7 @@ def _query_stale_by_status(
 def _find_stale_records(table_name: str, index_name: str) -> list[dict[str, Any]]:
     """Query all non-terminal statuses in parallel for records older than the threshold."""
     cutoff = (
-        datetime.now(UTC) - timedelta(hours=SystemDefaults.PROCESSING_REAPER_STALE_THRESHOLD_HOURS)
+        datetime.now(UTC) - timedelta(hours=TTLDefaults.PROCESSING_REAPER_STALE_THRESHOLD_HOURS)
     ).isoformat()
     table = AWSClientFactory.get_ddb_table(table_name)
 

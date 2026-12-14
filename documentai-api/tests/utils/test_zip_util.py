@@ -99,7 +99,7 @@ async def test_extract_files_from_zip_empty():
 async def test_zip_bomb_rejected_by_pre_check(monkeypatch):
 
     monkeypatch.setattr(
-        "documentai_api.constants.defaults.SystemDefaults.MAX_ZIP_EXTRACTED_BYTES", 100
+        "documentai_api.constants.defaults.UploadLimits.MAX_ZIP_EXTRACTED_BYTES", 100
     )
 
     zip_buffer = BytesIO()
@@ -115,7 +115,7 @@ async def test_zip_bomb_rejected_by_pre_check(monkeypatch):
 async def test_zip_high_ratio_rejected(monkeypatch):
 
     monkeypatch.setattr(
-        "documentai_api.constants.defaults.SystemDefaults.MAX_ZIP_DECOMPRESSION_RATIO", 2
+        "documentai_api.constants.defaults.UploadLimits.MAX_ZIP_DECOMPRESSION_RATIO", 2
     )
 
     zip_buffer = BytesIO()

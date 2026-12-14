@@ -7,7 +7,7 @@ from botocore.exceptions import ClientError
 from pydantic import BaseModel
 
 from documentai_api.config.env import get_env_config
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import BedrockDefaults, TTLDefaults
 from documentai_api.constants.processing import (
     DeletionType,
     ExtractMethod,
@@ -260,7 +260,7 @@ def _build_update_expression(
 
         bda_region = (
             extract_region_from_bda_arn(bda_invocation_arn)
-            or SystemDefaults.BDA_REGION_NOT_AVAILABLE
+            or BedrockDefaults.BDA_REGION_NOT_AVAILABLE
         )
 
         bda_invocation_id = bda_invocation_arn.split("/")[
@@ -746,9 +746,7 @@ def upsert_ddb(data: InitialDdbRecord) -> None:
             ":blurLlm": bool(data.blur_llm_checked),
             ":isStandardForm": bool(data.is_standard_form),
             ":aiConsent": bool(data.ai_consent_flag),
-            ":ttl": get_ttl_epoch_in_days(
-                data.ttl_days or SystemDefaults.DOCUMENT_METADATA_TTL_DAYS
-            ),
+            ":ttl": get_ttl_epoch_in_days(data.ttl_days or TTLDefaults.DOCUMENT_METADATA_TTL_DAYS),
         }
 
         # Categories are free-form and optional: write the attribute only when

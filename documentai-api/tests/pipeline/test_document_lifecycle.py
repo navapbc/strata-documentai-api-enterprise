@@ -8,7 +8,7 @@ from botocore.exceptions import ClientError
 from freezegun import freeze_time
 from pypdf import PdfReader
 
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import UploadLimits
 from documentai_api.constants.processing import ProcessStatus
 from documentai_api.dtos.classification import (
     BedrockClassificationResult,
@@ -306,7 +306,7 @@ def test_pdf_is_truncated_before_compress_and_classification(mocker, lifecycle_m
         generate_blank_pdf(num_pages=32), "application/pdf", "income", 32, "test-file"
     )
 
-    limit = int(SystemDefaults.MAX_PAGES_PER_DOCUMENT)
+    limit = int(UploadLimits.MAX_PAGES_PER_DOCUMENT)
     compressed_input = compress.call_args.args[0]
     assert len(PdfReader(io.BytesIO(compressed_input)).pages) == limit
     classified_input = lifecycle_mocks[_Mock.PRECLASSIFY_DOCUMENT].call_args.args[0]

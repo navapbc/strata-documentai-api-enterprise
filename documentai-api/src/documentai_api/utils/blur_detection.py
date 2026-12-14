@@ -17,7 +17,7 @@ from typing import Any
 
 from opentelemetry import trace
 
-from documentai_api.constants.defaults import SystemDefaults
+from documentai_api.constants.defaults import BlurDetectionDefaults
 from documentai_api.constants.processing import (
     PipelineOperation,
     PipelineStep,
@@ -270,10 +270,10 @@ def detect_blur(
             is_blurry=False, blur_reason_text="Blur check not performed - document is not an image."
         )
 
-    confidence_floor = SystemDefaults.BLUR_CONFIDENCE_FLOOR
-    min_word_count = SystemDefaults.BLUR_MIN_WORD_COUNT
-    max_low_confidence_percent = SystemDefaults.BLUR_LOW_CONFIDENCE_MAX_PERCENT
-    min_avg_confidence = SystemDefaults.BLUR_QUADRANT_MIN_AVG_CONFIDENCE
+    confidence_floor = BlurDetectionDefaults.BLUR_CONFIDENCE_FLOOR
+    min_word_count = BlurDetectionDefaults.BLUR_MIN_WORD_COUNT
+    max_low_confidence_percent = BlurDetectionDefaults.BLUR_LOW_CONFIDENCE_MAX_PERCENT
+    min_avg_confidence = BlurDetectionDefaults.BLUR_QUADRANT_MIN_AVG_CONFIDENCE
 
     try:
         start = time.time()
@@ -314,7 +314,8 @@ def detect_blur(
             empty_quadrant_names = [
                 name
                 for name, qwords in quadrants.items()
-                if len(qwords) == 0 and word_count >= SystemDefaults.BLUR_TEXT_DENSE_MIN_WORDS
+                if len(qwords) == 0
+                and word_count >= BlurDetectionDefaults.BLUR_TEXT_DENSE_MIN_WORDS
             ]
             if empty_quadrant_names:
                 llm_results = _check_empty_quadrants_for_text(
