@@ -65,7 +65,8 @@ async def list_notification_recipients(
     claims: SuperAdminClaims,
 ) -> list[EmailNotificationRecipientResponse]:
     """Return all notification recipients and their preferences."""
-    items = _recipients_table.list_all()
+    # A table scan has no stable order, so sort by email for a deterministic response.
+    items = sorted(_recipients_table.list_all(), key=lambda item: item["email"])
     return [EmailNotificationRecipientResponse(**item) for item in items]
 
 

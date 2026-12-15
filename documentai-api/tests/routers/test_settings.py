@@ -99,6 +99,26 @@ def test_list_returns_all_recipients(api_client, mocker):
     assert data[0]["sendUsageReportNotifications"] is False
 
 
+def test_list_returns_recipients_sorted_by_email(api_client, mocker):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.list_all",
+        return_value=[
+            {**_STORED_RECIPIENT, "id": "3", "email": "zed@example.com"},
+            {**_STORED_RECIPIENT, "id": "1", "email": "amy@example.com"},
+            {**_STORED_RECIPIENT, "id": "2", "email": "mike@example.com"},
+        ],
+    )
+
+    response = api_client.get(RECIPIENTS_URL)
+
+    assert [r["email"] for r in response.json()] == [
+        "amy@example.com",
+        "mike@example.com",
+        "zed@example.com",
+    ]
+
+
 ##############################################################################
 # POST /notification-recipients
 ##############################################################################

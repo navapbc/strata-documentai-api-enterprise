@@ -79,6 +79,28 @@ describe("settings view", () => {
     expect(rows[1].textContent).toContain("b@example.com");
   });
 
+  it("sorts recipients alphabetically by email, including newly added ones", async () => {
+    mockList.mockResolvedValue([
+      { ...RECIPIENT_B, id: "z", email: "zed@example.com" },
+      { ...RECIPIENT_A, id: "m", email: "mike@example.com" },
+    ]);
+    mockCreate.mockResolvedValue({ ...RECIPIENT_A, id: "a", email: "amy@example.com" });
+    SettingsView.mount(root);
+    await flush();
+
+    const emails = () =>
+      [...root.querySelectorAll("#recipients-tbody tr td:first-child")].map((td) => td.textContent);
+    expect(emails()).toEqual(["mike@example.com", "zed@example.com"]);
+
+    root.querySelector("#add-recipient-input").value = "amy@example.com";
+    root
+      .querySelector("#add-recipient-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(emails()).toEqual(["amy@example.com", "mike@example.com", "zed@example.com"]);
+  });
+
   it("checkboxes reflect stored notification preferences", async () => {
     mockList.mockResolvedValue([RECIPIENT_B]);
     SettingsView.mount(root);
@@ -285,6 +307,34 @@ describe("settings view", () => {
     expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(1);
     expect(root.querySelector("#remove-recipient-modal").classList.contains("hidden")).toBe(true);
     expect(mockToast.show).toHaveBeenCalledWith("a@example.com removed");
+  });
+
+  it("remove disables both modal buttons and shows progress while deleting", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    let resolveDelete;
+    mockDelete.mockReturnValue(
+      new Promise((r) => {
+        resolveDelete = r;
+      }),
+    );
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon-danger").click();
+    const confirmBtn = root.querySelector("#remove-recipient-confirm");
+    const cancelBtn = root.querySelector("#remove-recipient-cancel");
+    confirmBtn.click();
+
+    expect(confirmBtn.disabled).toBe(true);
+    expect(cancelBtn.disabled).toBe(true);
+    expect(confirmBtn.textContent).toBe("Removing…");
+
+    resolveDelete();
+    await flush();
+
+    expect(confirmBtn.disabled).toBe(false);
+    expect(cancelBtn.disabled).toBe(false);
+    expect(confirmBtn.textContent).toBe("Remove");
   });
 
   it("failed remove shows the error in the modal and keeps the row", async () => {

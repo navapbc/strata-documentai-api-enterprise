@@ -1,4 +1,4 @@
-import { closeModal, openModal } from "../../components/modal.js";
+import { closeModal, openModal, setModalBusy } from "../../components/modal.js";
 import * as Toast from "../../components/toast.js";
 import * as Icons from "../../icons/icons.js";
 import { h } from "../../utils/dom.js";
@@ -169,7 +169,6 @@ export function createRecipientsSection({
     _pendingTest = recipient;
     _testTitle.textContent = "Send test email?";
     _testMessage.textContent = `This will send a test email to ${recipient.email}.`;
-    _testSend.disabled = false;
     _setTestStep("confirm");
     openModal(_testModal);
   }
@@ -184,7 +183,7 @@ export function createRecipientsSection({
       return;
     }
     const { id, email } = _pendingTest;
-    _testSend.disabled = true;
+    setModalBusy(_testSend, _testCancel, true, "Sending…");
     try {
       await testRecipient(id);
       _testTitle.textContent = "Test email sent";
@@ -192,6 +191,8 @@ export function createRecipientsSection({
     } catch (_e) {
       _testTitle.textContent = "Test email failed";
       _testMessage.textContent = `Could not send a test email to ${email}.`;
+    } finally {
+      setModalBusy(_testSend, _testCancel, false);
     }
     _setTestStep("result");
     _testClose.focus();
@@ -215,6 +216,7 @@ export function createRecipientsSection({
     }
     const { id, email } = _pendingRemove;
     _removeError.classList.add("hidden");
+    setModalBusy(_removeConfirm, _removeCancel, true, "Removing…");
     try {
       await deleteRecipient(id);
       _recipients = _recipients.filter((r) => r.id !== id);
@@ -224,11 +226,15 @@ export function createRecipientsSection({
     } catch (_e) {
       _removeError.textContent = "Failed to remove recipient.";
       _removeError.classList.remove("hidden");
+    } finally {
+      setModalBusy(_removeConfirm, _removeCancel, false);
     }
   }
 
   function _render() {
-    _tbody.replaceChildren(..._recipients.map(_renderRow));
+    // A DynamoDB scan has no stable order, so sort here; this also slots new rows in place.
+    const sorted = [..._recipients].sort((a, b) => a.email.localeCompare(b.email));
+    _tbody.replaceChildren(...sorted.map(_renderRow));
     _renderStatus();
   }
 

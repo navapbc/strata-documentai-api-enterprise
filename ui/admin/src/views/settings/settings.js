@@ -1,5 +1,5 @@
 import * as SettingsService from "../../services/settings.js";
-import { closeModal, openModal } from "../../components/modal.js";
+import { closeModal, openModal, setModalBusy } from "../../components/modal.js";
 import * as Toast from "../../components/toast.js";
 import { tpl } from "../../utils/tpl.js";
 import { createRecipientsSection } from "./email_list_section.js";
@@ -107,6 +107,7 @@ function closeRemoveSlackModal() {
 
 async function handleRemoveSlack() {
   _slackModalError.classList.add("hidden");
+  setModalBusy(_slackModalConfirm, _slackModalCancel, true, "Removing…");
   try {
     renderSlackStatus(await SettingsService.deleteSlackConfig());
     closeRemoveSlackModal();
@@ -114,6 +115,8 @@ async function handleRemoveSlack() {
   } catch (_e) {
     _slackModalError.textContent = "Failed to remove Slack webhook.";
     _slackModalError.classList.remove("hidden");
+  } finally {
+    setModalBusy(_slackModalConfirm, _slackModalCancel, false);
   }
 }
 
