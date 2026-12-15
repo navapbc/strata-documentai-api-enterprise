@@ -85,28 +85,26 @@ def send_access_request_admin_notification(user_email: str, admin_email: str) ->
 
 
 def send_recipient_added_email(recipient: str) -> EmailStatus:
-    """Tell an address it was added as a signup notification recipient. Never raises."""
+    """Tell an address it was added as a notification recipient. Never raises."""
     config = get_env_config()
     if not config.ses_enabled:
         return "skipped"
     if not config.ses_sender:
         return "skipped"
     try:
-        admin_users_url = f"{config.app_base_url.rstrip('/')}/#users"
         ses_service.send_email(
             sender=formataddr((SENDER_DISPLAY_NAME, config.ses_sender)),
             recipient=recipient,
-            subject="Added as a DocumentAI signup notification recipient",
+            subject="Added as a DocumentAI notification recipient",
             html_body=_render(
-                EmailTemplate.NOTIFICATION_RECIPIENT_ADDED,
-                app_base_url=config.app_base_url,
-                admin_users_url=admin_users_url,
+                EmailTemplate.NOTIFICATION_RECIPIENT_ADDED, app_base_url=config.app_base_url
             ),
             text_body=(
-                "Your email address has been added as a recipient of signup notifications for "
-                "the DocumentAI admin console. Going forward, you will receive a message each "
-                "time a new user requests access and is awaiting administrator approval. "
-                f"Pending requests may be reviewed at {admin_users_url}"
+                "Your email address has been added as a notification recipient for the "
+                "DocumentAI admin console. Depending on how an administrator set up your "
+                "address, you may receive a message each time a new user requests access and "
+                "is awaiting administrator approval, and a daily summary of the previous "
+                "day's document processing activity."
             ),
         )
         return "sent"
@@ -116,7 +114,7 @@ def send_recipient_added_email(recipient: str) -> EmailStatus:
 
 
 def send_recipient_removed_email(recipient: str) -> EmailStatus:
-    """Tell an address it was removed from signup notifications. Never raises."""
+    """Tell an address it was removed from notifications. Never raises."""
     config = get_env_config()
     if not config.ses_enabled:
         return "skipped"
@@ -126,14 +124,14 @@ def send_recipient_removed_email(recipient: str) -> EmailStatus:
         ses_service.send_email(
             sender=formataddr((SENDER_DISPLAY_NAME, config.ses_sender)),
             recipient=recipient,
-            subject="Removed as a DocumentAI signup notification recipient",
+            subject="Removed as a DocumentAI notification recipient",
             html_body=_render(
                 EmailTemplate.NOTIFICATION_RECIPIENT_REMOVED, app_base_url=config.app_base_url
             ),
             text_body=(
-                "Your email address has been removed from the list of signup notification "
-                "recipients for the DocumentAI admin console. No further signup notifications "
-                "will be sent to this address."
+                "Your email address has been removed from the list of notification recipients "
+                "for the DocumentAI admin console. No further access-request notifications or "
+                "daily usage summaries will be sent to this address."
             ),
         )
         return "sent"

@@ -29,6 +29,8 @@ locals {
     "${module.document_builds.table_arn}/index/*",
     "${module.audit_events.table_arn}",
     "${module.audit_events.table_arn}/index/*",
+    "${module.email_notification_recipients.table_arn}",
+    "${module.email_notification_recipients.table_arn}/index/*",
   ]
 
   # KMS keys required for DDB, S3, SSM access, shared across both ddb policies.
@@ -37,6 +39,7 @@ locals {
       module.document_metadata, module.api_keys, module.tenants,
       module.tenant_request_counts, module.extraction_rules, module.document_categories,
       module.document_batches, module.document_builds, module.audit_events,
+      module.email_notification_recipients,
     ] : m.kms_key_arn],
     [
       data.aws_kms_alias.s3.target_key_arn,
@@ -49,7 +52,7 @@ locals {
 
 # API Lambda: full write access, but DeleteItem only on tables that have delete routes.
 # Tables with delete routes: api_keys (key rotation), document_builds (build page deletion),
-# extraction_rules, document_categories. No delete routes exist for: document_metadata,
+# extraction_rules, document_categories, email_notification_recipients. No delete routes exist for: document_metadata,
 # tenant_request_counts, document_batches, tenants, audit_events.
 data "aws_iam_policy_document" "ddb_access_api" {
   statement {
@@ -73,6 +76,7 @@ data "aws_iam_policy_document" "ddb_access_api" {
       module.document_builds.table_arn,
       module.extraction_rules.table_arn,
       module.document_categories.table_arn,
+      module.email_notification_recipients.table_arn,
     ]
   }
 
@@ -584,7 +588,7 @@ resource "aws_iam_policy" "metrics_aggregator" {
   policy = data.aws_iam_policy_document.metrics_aggregator.json
 }
 
-# cognito-post-confirmation: SES send + SSM read for admin notification emails.
+# cognito-post-confirmation: SES send + DDB read for email notification recipients.
 data "aws_iam_policy_document" "cognito_post_confirmation" {
   statement {
     actions   = ["ses:SendEmail"]
@@ -592,8 +596,24 @@ data "aws_iam_policy_document" "cognito_post_confirmation" {
   }
 
   statement {
-    actions   = ["ssm:GetParameter"]
-    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${local.ssm_prefix}/admin-notification-emails"]
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:Scan",
+    ]
+    resources = [
+      module.email_notification_recipients.table_arn,
+      "${module.email_notification_recipients.table_arn}/index/*",
+    ]
+  }
+
+  statement {
+    actions = [
+      "kms:Decrypt",
+      "kms:DescribeKey",
+      "kms:GenerateDataKey",
+    ]
+    resources = [module.email_notification_recipients.kms_key_arn]
   }
 }
 

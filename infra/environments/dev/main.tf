@@ -202,6 +202,20 @@ module "output_bucket" {
 
 # --- DynamoDB ---
 
+module "email_notification_recipients" {
+  source     = "../../modules/nosql"
+  table_name = "${local.service_name}-email-notification-recipients"
+  hash_key   = "id"
+
+  global_secondary_indexes = [
+    {
+      name          = "EmailIndex"
+      hash_key      = "email"
+      hash_key_type = "S"
+    },
+  ]
+}
+
 module "document_metadata" {
   source        = "../../modules/nosql"
   table_name    = "${local.service_name}-document-metadata"
@@ -472,11 +486,11 @@ module "cognito_post_confirmation" {
   memory_size   = 1024
 
   environment_variables = {
-    SES_ENABLED                     = local.ses_enabled
-    SES_SENDER                      = "noreply@${local.ses_sender_domain}"
-    APP_BASE_URL                    = module.admin_ui.url
-    ADMIN_NOTIFICATION_EMAILS_PARAM = "${local.ssm_prefix}/admin-notification-emails"
-    OTEL_SDK_DISABLED               = "true"
+    SES_ENABLED                              = local.ses_enabled
+    SES_SENDER                               = "noreply@${local.ses_sender_domain}"
+    APP_BASE_URL                             = module.admin_ui.url
+    EMAIL_NOTIFICATION_RECIPIENTS_TABLE_NAME = module.email_notification_recipients.table_name
+    OTEL_SDK_DISABLED                        = "true"
   }
 
   policy_arns = {
@@ -746,9 +760,8 @@ locals {
       API_AUTH_CACHE_TTL                             = local.api_auth_cache_ttl
       SES_ENABLED                                    = local.ses_enabled
       SES_SENDER                                     = "noreply@${local.ses_sender_domain}"
-      ADMIN_NOTIFICATION_EMAILS_PARAM                = "${local.ssm_prefix}/admin-notification-emails"
       SLACK_CONFIG_PARAM                             = "${local.ssm_prefix}/slack-config"
-      USAGE_REPORT_EMAILS_PARAM                      = "${local.ssm_prefix}/usage-report-emails"
+      EMAIL_NOTIFICATION_RECIPIENTS_TABLE_NAME       = module.email_notification_recipients.table_name
       APP_BASE_URL                                   = module.admin_ui.url
       API_AUTH_INSECURE_SHARED_KEY_PARAM             = "/${var.project_name}/${var.environment}/api-auth-insecure-shared-key"
       COGNITO_USER_POOL_ID                           = module.identity_provider.user_pool_id
@@ -836,6 +849,7 @@ locals {
       s3       = aws_iam_policy.s3_metrics_read_write.arn
       pipeline = aws_iam_policy.metrics_aggregator.arn
       ses      = aws_iam_policy.usage_report_ses.arn
+      ddb      = aws_iam_policy.ddb_access_workers.arn
     }
     "document-reaper" = {
       ddb      = aws_iam_policy.ddb_reaper.arn

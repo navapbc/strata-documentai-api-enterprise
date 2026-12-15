@@ -15,22 +15,24 @@ Sent when a super-admin approves a pending user via `POST /v1/admin/users/{usern
 Triggered automatically by Cognito after a new user completes sign-up (`PostConfirmation_ConfirmSignUp` trigger). Two emails are sent:
 
 1. **Confirmation to the user** - rendered from `access_request.html`, tells them their request was received and is pending review.
-2. **Admin notification** - rendered from `access_request_admin.html`, sent once per address in the `ADMIN_NOTIFICATION_EMAILS_PARAM` SSM parameter. Tells admins a new user is waiting for approval.
+2. **Admin notification** - rendered from `access_request_admin.html`, sent once per recipient with **User signup** turned on in the `email_notification_recipients` DynamoDB table. Tells admins a new user is waiting for approval.
 
 Both are handled by the `cognito_post_confirmation` Lambda job. A failure sending either email is logged and swallowed - the user's Cognito confirmation is never rolled back.
 
 ### Recipient Added / Removed
 
-The signup notification list (the `admin-notification-emails` SSM parameter) is managed from the Settings page (`/v1/admin/settings/notification-emails`). When a save changes the list, the API compares the stored list with the new one (case-insensitive) and emails each affected address:
+Recipients live in the `email_notification_recipients` DynamoDB table and are managed from the Settings page (`/v1/admin/settings/notification-recipients`). Each recipient has an email address and two independent preferences, **User signup** (access-request notifications) and **Daily digest** (usage digest). The API emails the affected address when:
 
-- **Added** - rendered from `notification_recipient_added.html`, tells the person they will now receive new-user notifications.
-- **Removed** - rendered from `notification_recipient_removed.html`, tells the person they will no longer receive them.
+- **Added** (`POST`) - rendered from `notification_recipient_added.html`, tells the person they were added and may receive access-request notifications and the daily usage digest, depending on their preferences. New recipients default to both turned on.
+- **Removed** (`DELETE`) - rendered from `notification_recipient_removed.html`, tells the person they will no longer receive them.
 
-These notices are sent only after the new list is saved, and are skipped if the previous list could not be read. They are best-effort like every other email. Changes made directly in SSM (not through the API) send no notice.
+Changing a recipient's preferences (`PUT`) sends no notice. Addresses are stored lowercased and must be unique (a duplicate add returns `409`). Notices are sent only after the change is saved and are best-effort like every other email. Changes made directly in DynamoDB (not through the API) send no notice.
+
+The Settings page can also send a test email to one recipient (`POST /v1/admin/settings/notification-recipients/{id}/test`), after a confirmation step in the UI.
 
 ### Daily Usage Digest
 
-The `usage-report` Lambda runs daily at 06:00 UTC and, after writing the usage reports to S3, emails a digest for the previous UTC day to the addresses in the `usage-report-emails` SSM parameter (also managed on the Settings page, via `/v1/admin/settings/usage-report-emails`). The email is rendered from `usage_digest.html` and shows:
+The `usage-report` Lambda runs daily at 06:00 UTC and, after writing the usage reports to S3, emails a digest for the previous UTC day to every recipient with **Daily digest** turned on in the `email_notification_recipients` table (managed on the Settings page). The email is rendered from `usage_digest.html` and shows:
 
 - Yesterday's documents, pages and estimated cost
 - Month-to-date documents and estimated cost
@@ -83,31 +85,13 @@ aws ssm put-parameter \
 
 The Terraform operator IAM principal needs `ssm:GetParameter` on the SSM path. This grant is outside Terraform's scope and must be applied separately. Terraform trims surrounding whitespace from the value, but store the value cleanly without whitespace.
 
-#### Configure admin email addresses
+#### Configure notification recipients
 
-**Create the admin notification list, otherwise admins will NOT receive access-request emails.** The value is a comma-separated list of addresses - no JSON, no brackets:
+**Add at least one recipient with User signup turned on, otherwise admins will NOT receive access-request emails.** With no recipient that has Daily digest turned on, no digest is sent.
 
-```bash
-aws ssm put-parameter \
-  --name "/<project_name>/<environment>/admin-notification-emails" \
-  --value "ops@example.com,admin@example.com" \
-  --type String
-```
+Recipients are stored in the `email_notification_recipients` DynamoDB table, created by Terraform, and are managed from the Settings page in the admin UI. The table is empty after the first deploy. Each item has `id` (a UUID), `email` (lowercase), `sendAccessRequestNotifications` and `sendUsageReportNotifications` (booleans). The `EmailIndex` global secondary index is on `email`.
 
-The Settings page in the admin UI provides an alternative to the CLI for managing this list after the initial deploy. The UI adds one address at a time; use the CLI to seed multiple addresses at once.
-
-#### Configure usage digest recipients
-
-The daily digest list works the same way, with a separate parameter. If it is missing or empty, no digest is sent:
-
-```bash
-aws ssm put-parameter \
-  --name "/<project_name>/<environment>/usage-report-emails" \
-  --value "ops@example.com" \
-  --type String
-```
-
-> **Note:** In the SES sandbox every admin address in this list must be individually verified, or those sends will fail and be logged as `"failed"`.
+> **Note:** In the SES sandbox every recipient address must be individually verified, or those sends will fail and be logged as `"failed"`.
 
 ### Email logo
 
@@ -127,17 +111,17 @@ Three Lambda roles need grants for sending email, all managed in Terraform.
 
 - `ses:SendEmail` on the sender domain identity
 - `cognito-idp:AdminGetUser` (to look up the approved user's email address)
-- `ssm:GetParameter` and `ssm:PutParameter` on the recipient-list parameters (the Settings page reads and writes them)
+- Read, write and delete on the `email_notification_recipients` table and its KMS key (the Settings page manages recipients)
 
 **`cognito_post_confirmation` Lambda role:**
 
 - `ses:SendEmail` on the sender domain identity
-- `ssm:GetParameter` on the admin-notification-emails parameter
+- `dynamodb:GetItem`, `Query` and `Scan` on the `email_notification_recipients` table and its indexes, plus `kms:Decrypt`, `DescribeKey` and `GenerateDataKey` on the table's key
 
 **`usage-report` Lambda role:**
 
 - `ses:SendEmail` on the sender domain identity (the `usage_report_ses` policy)
-- `ssm:GetParameter` on the usage-report-emails parameter
+- Read access to the `email_notification_recipients` table and its KMS key (the shared `ddb_access_workers` policy)
 - S3 read and write on the metrics bucket (already required for the report, and used for the digest marker)
 
 ## Adding a New Email Template
@@ -175,7 +159,7 @@ The access-request emails are sent by a Cognito trigger, which only runs in AWS.
 
 - The sender domain is stored in SSM as a plain `String` (not a secret - it appears in email headers)
 - User email addresses (approval and access-request confirmation) are not stored; they are fetched from Cognito at send time and discarded
-- Admin and digest recipient email addresses are stored in SSM as a plain `String` (not a secret)
+- Recipient email addresses are stored in the `email_notification_recipients` DynamoDB table, encrypted with the table's KMS key
 - SES IAM permissions are scoped to `ses:SendEmail` on `arn:aws:ses:<region>:<account>:identity/<domain>` only
 - Recipient addresses are not written to logs
 

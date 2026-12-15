@@ -81,6 +81,9 @@ function createClient(buildAuthHeaders) {
         err.path = path;
         throw err;
       }
+      if (res.status === 204) {
+        return null;
+      }
       return res.json();
     },
   };

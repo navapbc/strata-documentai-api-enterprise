@@ -17,8 +17,11 @@ from documentai_api.config.env import get_env_config
 from documentai_api.constants.email import SENDER_DISPLAY_NAME, EmailTemplate
 from documentai_api.constants.metrics import METRICS_USAGE_REPORT_DAILY_S3_PREFIX
 from documentai_api.logging import get_logger
+from documentai_api.schemas.notification_recipients import (
+    NotificationRecipientRecord,
+    NotificationRecipientsTable,
+)
 from documentai_api.services import ses as ses_service
-from documentai_api.services import ssm as ssm_service
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.email import _render
 
@@ -55,16 +58,19 @@ def _write_marker(bucket: str, date_str: str) -> bool:
         raise
 
 
+_recipients_table = NotificationRecipientsTable()
+
+
 def _get_recipients() -> list[str]:
-    param = get_env_config().usage_report_emails_param
-    if not param:
-        return []
     try:
-        raw = ssm_service.get_parameter(param)
-        return [e.strip() for e in raw.split(",") if e.strip()]
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ParameterNotFound":
-            return []
+        return [
+            r[NotificationRecipientRecord.EMAIL]
+            for r in _recipients_table.get_by_notification_type(
+                NotificationRecipientRecord.SEND_USAGE_REPORT_NOTIFICATIONS
+            )
+        ]
+    except Exception:
+        logger.exception("Failed to read usage report recipients from DDB")
         raise
 
 

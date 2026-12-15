@@ -1,22 +1,23 @@
 """Admin settings router - super-admin only.
 
-Manages runtime-configurable settings stored in SSM Parameter Store.
+Manages runtime-configurable settings stored in SSM Parameter Store (Slack)
+and the notification_recipients DynamoDB table (email notification preferences).
 """
 
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from documentai_api.annotations import SuperAdminClaims
-from documentai_api.config.env import get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.slack import WEBHOOK_URL_PREFIX
 from documentai_api.logging import get_logger
 from documentai_api.models.settings import (
-    NotificationEmailsRequest,
-    NotificationEmailsResponse,
+    EmailNotificationRecipientRequest,
+    EmailNotificationRecipientResponse,
     SlackConfigRequest,
     SlackConfigResponse,
 )
+from documentai_api.schemas.notification_recipients import NotificationRecipientsTable
 from documentai_api.services import ssm as ssm_service
 from documentai_api.utils.auth import verify_jwt_with_super_admin
 from documentai_api.utils.email import (
@@ -34,154 +35,12 @@ router = APIRouter(
     dependencies=[Depends(verify_jwt_with_super_admin)],
 )
 
-
-def _get_param_name() -> str:
-    param = get_env_config().admin_notification_emails_param
-    if not param:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="ADMIN_NOTIFICATION_EMAILS_PARAM is not configured.",
-        )
-    return param
-
-
-def _get_usage_report_emails_param() -> str:
-    param = get_env_config().usage_report_emails_param
-    if not param:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="USAGE_REPORT_EMAILS_PARAM is not configured.",
-        )
-    return param
-
-
-def _get_email_list(param: str) -> NotificationEmailsResponse:
-    try:
-        raw = ssm_service.get_parameter(param)
-        emails = [e.strip() for e in raw.split(",") if e.strip()]
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ParameterNotFound":
-            return NotificationEmailsResponse(emails=[])
-        logger.error(f"Failed to read email list: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to read email list.",
-        ) from e
-    return NotificationEmailsResponse(emails=emails)
-
-
-def _put_email_list(param: str, emails: list[str]) -> NotificationEmailsResponse:
-    try:
-        if emails:
-            ssm_service.put_parameter(param, ",".join(emails))
-        else:
-            ssm_service.delete_parameter(param)
-    except Exception as e:
-        logger.error(f"Failed to write email list: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to save email list.",
-        ) from e
-    return NotificationEmailsResponse(emails=list(emails))
-
-
-def _test_email_list(param: str) -> dict[str, str | list[str]]:
-    response = _get_email_list(param)
-    if not response.emails:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No email addresses configured.",
-        )
-    for email in response.emails:
-        send_test_notification(email)
-    return {"status": "sent", "recipients": response.emails}
-
-
-@router.get("/notification-emails")
-async def get_notification_emails(claims: SuperAdminClaims) -> NotificationEmailsResponse:
-    """Return the current list of admin notification email addresses."""
-    param = _get_param_name()
-    try:
-        raw = ssm_service.get_parameter(param)
-        emails = [e.strip() for e in raw.split(",") if e.strip()]
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ParameterNotFound":
-            emails = []
-        else:
-            logger.error(f"Failed to read notification emails: {e}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to read notification emails.",
-            ) from e
-    return NotificationEmailsResponse(emails=emails)
-
-
-def _read_existing_emails(param: str) -> list[str] | None:
-    """Current recipients, or None if they could not be read."""
-    try:
-        raw = ssm_service.get_parameter(param)
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ParameterNotFound":
-            return []
-        logger.warning(f"Could not read existing notification emails: {e}")
-        return None
-    except Exception:
-        logger.warning("Could not read existing notification emails", exc_info=True)
-        return None
-    return [e.strip() for e in raw.split(",") if e.strip()]
-
-
-def _notify_recipient_changes(previous: list[str] | None, emails: list[str]) -> None:
-    """Email addresses that were added or removed. Skipped if the prior list is unknown.
-
-    Addresses are compared case-insensitively. Never raises.
-    """
-    if previous is None:
-        return
-    previous_keys = {e.lower() for e in previous}
-    current_keys = {e.lower() for e in emails}
-    seen: set[str] = set()
-    for email in emails:
-        key = email.lower()
-        if key in previous_keys or key in seen:
-            continue
-        seen.add(key)
-        send_recipient_added_email(email)
-    for email in previous:
-        key = email.lower()
-        if key in current_keys or key in seen:
-            continue
-        seen.add(key)
-        send_recipient_removed_email(email)
-
-
-@router.put("/notification-emails")
-async def put_notification_emails(
-    body: NotificationEmailsRequest,
-    claims: SuperAdminClaims,
-) -> NotificationEmailsResponse:
-    """Replace the admin notification email list."""
-    param = _get_param_name()
-    previous = _read_existing_emails(param)
-    try:
-        if body.emails:
-            # Comma-separated is a shared format: the cognito_post_confirmation job also reads
-            # this parameter directly and splits on commas. Change both together.
-            ssm_service.put_parameter(param, ",".join(body.emails))
-        else:
-            # SSM rejects empty values, so an empty list is stored as "no parameter".
-            ssm_service.delete_parameter(param)
-    except Exception as e:
-        logger.error(f"Failed to write notification emails: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to save notification emails.",
-        ) from e
-    _notify_recipient_changes(previous, body.emails)
-    return NotificationEmailsResponse(emails=list(body.emails))
+_recipients_table = NotificationRecipientsTable()
 
 
 def _get_slack_param_name() -> str:
+    from documentai_api.config.env import get_env_config
+
     param = get_env_config().slack_config_param
     if not param:
         raise HTTPException(
@@ -192,11 +51,91 @@ def _get_slack_param_name() -> str:
 
 
 def _webhook_hint(webhook_url: str) -> str | None:
-    """Mask a webhook URL for display. Only the workspace and app ids are shown."""
     parts = webhook_url.removeprefix(WEBHOOK_URL_PREFIX).split("/")
     if len(parts) == 4 and parts[0] == "services":
         return f"{WEBHOOK_URL_PREFIX}services/{parts[1]}/{parts[2]}/••••••••"
     return None
+
+
+# --- Notification recipients ---
+
+
+@router.get("/notification-recipients")
+async def list_notification_recipients(
+    claims: SuperAdminClaims,
+) -> list[EmailNotificationRecipientResponse]:
+    """Return all notification recipients and their preferences."""
+    # A table scan has no stable order, so sort by email for a deterministic response.
+    items = sorted(_recipients_table.list_all(), key=lambda item: item["email"])
+    return [EmailNotificationRecipientResponse(**item) for item in items]
+
+
+@router.post("/notification-recipients", status_code=status.HTTP_201_CREATED)
+async def create_notification_recipient(
+    body: EmailNotificationRecipientRequest,
+    claims: SuperAdminClaims,
+) -> EmailNotificationRecipientResponse:
+    """Add a new notification recipient."""
+    try:
+        item = _recipients_table.create_recipient(
+            email=body.email,
+            send_access_request_notifications=body.send_access_request_notifications,
+            send_usage_report_notifications=body.send_usage_report_notifications,
+        )
+    except ValueError as err:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A recipient with that email address already exists.",
+        ) from err
+    send_recipient_added_email(body.email)
+    return EmailNotificationRecipientResponse(**item)
+
+
+@router.put("/notification-recipients/{recipient_id}")
+async def update_notification_recipient(
+    recipient_id: str,
+    body: EmailNotificationRecipientRequest,
+    claims: SuperAdminClaims,
+) -> EmailNotificationRecipientResponse:
+    """Update a recipient's notification preferences."""
+    existing = _recipients_table.get(recipient_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
+    item = _recipients_table.update(
+        recipient_id,
+        sendAccessRequestNotifications=body.send_access_request_notifications,
+        sendUsageReportNotifications=body.send_usage_report_notifications,
+    )
+    return EmailNotificationRecipientResponse(**item)
+
+
+@router.delete("/notification-recipients/{recipient_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_notification_recipient(
+    recipient_id: str,
+    claims: SuperAdminClaims,
+) -> None:
+    """Remove a recipient entirely."""
+    existing = _recipients_table.get(recipient_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
+    _recipients_table.delete(recipient_id)
+    send_recipient_removed_email(existing["email"])
+
+
+@router.post("/notification-recipients/{recipient_id}/test")
+async def test_notification_recipient(
+    recipient_id: str,
+    claims: SuperAdminClaims,
+) -> dict[str, str]:
+    """Send a test email to a configured recipient."""
+    existing = _recipients_table.get(recipient_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
+    send_test_notification(existing["email"])
+    return {"status": "sent", "recipient": existing["email"]}
+
+
+# --- Slack config ---
 
 
 @router.get("/slack-config")
@@ -214,7 +153,6 @@ async def get_slack_config(claims: SuperAdminClaims) -> SlackConfigResponse:
             detail="Failed to read Slack config.",
         ) from e
     if not webhook_url.startswith(WEBHOOK_URL_PREFIX):
-        # e.g. a value saved by an older version of this setting
         logger.warning("Stored Slack config is not a webhook URL; treating as not configured")
         return SlackConfigResponse(configured=False)
     return SlackConfigResponse(configured=True, webhook_hint=_webhook_hint(webhook_url))
@@ -269,52 +207,6 @@ async def test_slack_config(claims: SuperAdminClaims) -> dict[str, str]:
             detail="Failed to post to Slack.",
         )
     return {"status": "sent"}
-
-
-@router.post("/notification-emails/test")
-async def test_notification_emails(claims: SuperAdminClaims) -> dict[str, str | list[str]]:
-    """Send a test email to all configured notification addresses."""
-    param = _get_param_name()
-    try:
-        raw = ssm_service.get_parameter(param)
-        emails = [e.strip() for e in raw.split(",") if e.strip()]
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ParameterNotFound":
-            emails = []
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to read notification emails.",
-            ) from e
-    if not emails:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No notification emails configured.",
-        )
-    for email in emails:
-        send_test_notification(email)
-    return {"status": "sent", "recipients": emails}
-
-
-@router.get("/usage-report-emails")
-async def get_usage_report_emails(claims: SuperAdminClaims) -> NotificationEmailsResponse:
-    """Return the current list of usage digest recipient addresses."""
-    return _get_email_list(_get_usage_report_emails_param())
-
-
-@router.put("/usage-report-emails")
-async def put_usage_report_emails(
-    body: NotificationEmailsRequest,
-    claims: SuperAdminClaims,
-) -> NotificationEmailsResponse:
-    """Replace the usage digest recipient list."""
-    return _put_email_list(_get_usage_report_emails_param(), body.emails)
-
-
-@router.post("/usage-report-emails/test")
-async def test_usage_report_emails(claims: SuperAdminClaims) -> dict[str, str | list[str]]:
-    """Send a test email to all configured usage digest recipients."""
-    return _test_email_list(_get_usage_report_emails_param())
 
 
 __all__ = ["router"]

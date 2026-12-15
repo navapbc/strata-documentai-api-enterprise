@@ -2,9 +2,11 @@
 
 from typing import Any
 
-from documentai_api.config.env import get_env_config
 from documentai_api.logging import get_logger
-from documentai_api.services import ssm as ssm_service
+from documentai_api.schemas.notification_recipients import (
+    NotificationRecipientRecord,
+    NotificationRecipientsTable,
+)
 from documentai_api.utils.email import (
     send_access_request_admin_notification,
     send_access_request_confirmation,
@@ -12,18 +14,20 @@ from documentai_api.utils.email import (
 
 logger = get_logger(__name__)
 
+_recipients_table = NotificationRecipientsTable()
+
 
 def _get_admin_notification_emails() -> list[str]:
-    config = get_env_config()
-    if not config.admin_notification_emails_param:
-        return []
-
     try:
-        raw = ssm_service.get_parameter(config.admin_notification_emails_param)
-        return [e.strip() for e in raw.split(",") if e.strip()]
+        return [
+            r[NotificationRecipientRecord.EMAIL]
+            for r in _recipients_table.get_by_notification_type(
+                NotificationRecipientRecord.SEND_ACCESS_REQUEST_NOTIFICATIONS
+            )
+        ]
     except Exception:
-        logger.warning("Failed to read admin notification emails from SSM")
-        return []
+        logger.exception("Failed to read admin notification recipients from DDB")
+        raise
 
 
 def main(event: dict[str, Any]) -> None:

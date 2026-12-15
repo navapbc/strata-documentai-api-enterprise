@@ -37,7 +37,9 @@ def ses_enabled(monkeypatch):
     monkeypatch.setenv("SES_ENABLED", "true")
     monkeypatch.setenv("SES_SENDER", "noreply@example.com")
     monkeypatch.setenv("APP_BASE_URL", "https://app.example.com")
-    monkeypatch.setenv("USAGE_REPORT_EMAILS_PARAM", "/docai/dev/usage-report-emails")
+    monkeypatch.setenv(
+        "EMAIL_NOTIFICATION_RECIPIENTS_TABLE_NAME", "test-email-notification-recipients"
+    )
 
 
 @pytest.fixture

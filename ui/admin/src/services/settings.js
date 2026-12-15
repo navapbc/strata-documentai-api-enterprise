@@ -1,11 +1,23 @@
 import { adminClient } from "./http.js";
 
-export async function getNotificationEmails() {
-  return adminClient.request("GET", "/v1/admin/settings/notification-emails");
+export async function listRecipients() {
+  return adminClient.request("GET", "/v1/admin/settings/notification-recipients");
 }
 
-export async function putNotificationEmails(emails) {
-  return adminClient.request("PUT", "/v1/admin/settings/notification-emails", { emails });
+export async function createRecipient(data) {
+  return adminClient.request("POST", "/v1/admin/settings/notification-recipients", data);
+}
+
+export async function updateRecipient(id, data) {
+  return adminClient.request("PUT", `/v1/admin/settings/notification-recipients/${id}`, data);
+}
+
+export async function deleteRecipient(id) {
+  return adminClient.request("DELETE", `/v1/admin/settings/notification-recipients/${id}`);
+}
+
+export async function testRecipient(id) {
+  return adminClient.request("POST", `/v1/admin/settings/notification-recipients/${id}/test`);
 }
 
 export async function getSlackConfig() {
@@ -22,20 +34,4 @@ export async function deleteSlackConfig() {
 
 export async function testSlackConfig() {
   return adminClient.request("POST", "/v1/admin/settings/slack-config/test");
-}
-
-export async function testNotificationEmails() {
-  return adminClient.request("POST", "/v1/admin/settings/notification-emails/test");
-}
-
-export async function getUsageReportEmails() {
-  return adminClient.request("GET", "/v1/admin/settings/usage-report-emails");
-}
-
-export async function putUsageReportEmails(emails) {
-  return adminClient.request("PUT", "/v1/admin/settings/usage-report-emails", { emails });
-}
-
-export async function testUsageReportEmails() {
-  return adminClient.request("POST", "/v1/admin/settings/usage-report-emails/test");
 }

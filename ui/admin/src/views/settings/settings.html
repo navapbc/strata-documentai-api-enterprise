@@ -1,24 +1,22 @@
 <h2 class="settings-group-label">Notifications</h2>
 
 <div class="settings-cards">
-  <section class="settings-card" aria-labelledby="email-card-title">
+  <section class="settings-card" aria-labelledby="recipients-card-title">
     <div class="settings-card-header">
       <div>
-        <h3 id="email-card-title">Signup notification emails</h3>
+        <h3 id="recipients-card-title">Notification recipients</h3>
         <p class="field-hint">
-          These addresses receive an email when a new user signs up and is pending approval. Add
-          them one at a time below.
+          Manage the addresses that receive system notifications. Use the toggles to control which
+          notifications each address receives.
         </p>
       </div>
-      <span id="email-config-status" class="badge badge-muted" role="status">Loading…</span>
+      <span id="recipients-status" class="badge badge-muted" role="status">Loading…</span>
     </div>
 
-    <ul id="notification-emails-list" class="email-list"></ul>
-
-    <form id="add-email-form" class="inline-form">
+    <form id="add-recipient-form" class="inline-form">
       <input
         type="email"
-        id="add-email-input"
+        id="add-recipient-input"
         aria-label="Email address"
         placeholder="admin@example.com"
         autocomplete="off"
@@ -27,48 +25,19 @@
       />
       <button type="submit" class="btn-primary">Add</button>
     </form>
-    <p id="add-email-error" class="error hidden"></p>
+    <p id="add-recipient-error" class="error hidden"></p>
 
-    <div class="settings-card-actions">
-      <button type="button" id="test-email-btn" class="btn-secondary" disabled>
-        Send test email
-      </button>
-    </div>
-  </section>
-
-  <section class="settings-card" aria-labelledby="digest-card-title">
-    <div class="settings-card-header">
-      <div>
-        <h3 id="digest-card-title">Daily digest emails</h3>
-        <p class="field-hint">
-          These addresses receive a daily summary of yesterday's document processing activity. Only
-          sent when there was activity that day.
-        </p>
-      </div>
-      <span id="digest-config-status" class="badge badge-muted" role="status">Loading…</span>
-    </div>
-
-    <ul id="digest-emails-list" class="email-list"></ul>
-
-    <form id="add-digest-email-form" class="inline-form">
-      <input
-        type="email"
-        id="add-digest-email-input"
-        aria-label="Email address"
-        placeholder="ops@example.com"
-        autocomplete="off"
-        data-1p-ignore
-        data-lpignore="true"
-      />
-      <button type="submit" class="btn-primary">Add</button>
-    </form>
-    <p id="add-digest-email-error" class="error hidden"></p>
-
-    <div class="settings-card-actions">
-      <button type="button" id="test-digest-btn" class="btn-secondary" disabled>
-        Send test email
-      </button>
-    </div>
+    <table class="recipients-table" aria-label="Notification recipients">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th class="col-checkbox">User signup</th>
+          <th class="col-checkbox">Daily digest</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody id="recipients-tbody"></tbody>
+    </table>
   </section>
 
   <section class="settings-card" aria-labelledby="slack-card-title">
@@ -114,4 +83,46 @@
       <button type="button" id="remove-slack-btn" class="btn-danger hidden">Remove</button>
     </div>
   </section>
+</div>
+
+<!-- Remove Recipient Modal -->
+<div id="remove-recipient-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2>Remove recipient</h2>
+    <p>
+      This will remove <strong id="remove-recipient-email"></strong>. They will stop receiving
+      signup and digest emails.
+    </p>
+    <p id="remove-recipient-error" class="error hidden"></p>
+    <div class="modal-actions">
+      <button type="button" id="remove-recipient-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="remove-recipient-confirm" class="btn-danger">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove Slack Webhook Modal -->
+<div id="remove-slack-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2>Remove Slack webhook</h2>
+    <p>This will remove the Slack webhook. Notifications to Slack will stop.</p>
+    <p id="remove-slack-error" class="error hidden"></p>
+    <div class="modal-actions">
+      <button type="button" id="remove-slack-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="remove-slack-confirm" class="btn-danger">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Test Email Modal (confirm, then result) -->
+<div id="test-recipient-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2 id="test-recipient-title">Send test email?</h2>
+    <p id="test-recipient-message"></p>
+    <div class="modal-actions">
+      <button type="button" id="test-recipient-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="test-recipient-send" class="btn-primary">Send</button>
+      <button type="button" id="test-recipient-close" class="btn-primary hidden">Close</button>
+    </div>
+  </div>
 </div>

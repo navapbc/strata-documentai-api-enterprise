@@ -9,6 +9,24 @@ let _onClose = null;
 let _keyHandler = null;
 let _focusTrapHandler = null;
 
+/**
+ * Mark a modal's action buttons busy while a request runs: both are disabled and the confirm
+ * button shows `busyLabel`. Call again with busy=false to restore the original label.
+ */
+export function setModalBusy(confirmBtn, cancelBtn, busy, busyLabel = "Working…") {
+  if (busy) {
+    confirmBtn.dataset.label = confirmBtn.textContent;
+    confirmBtn.textContent = busyLabel;
+  } else if (confirmBtn.dataset.label) {
+    confirmBtn.textContent = confirmBtn.dataset.label;
+    delete confirmBtn.dataset.label;
+  }
+  confirmBtn.disabled = busy;
+  if (cancelBtn) {
+    cancelBtn.disabled = busy;
+  }
+}
+
 export function openModal(modal, onClose) {
   _previousFocus = document.activeElement;
   _activeModal = modal;
