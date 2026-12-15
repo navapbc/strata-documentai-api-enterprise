@@ -89,6 +89,8 @@ class EnvConfig(PydanticBaseEnvConfig):
     ses_sender: str | None = None
     app_base_url: str = "http://localhost:3000"
     admin_notification_emails_param: str | None = None
+    slack_config_param: str | None = None
+    usage_report_emails_param: str | None = None
 
     # Auth / API keys
     api_keys_table_name: str | None = None

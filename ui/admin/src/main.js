@@ -266,7 +266,7 @@ function showDashboard(session) {
   });
   if (Session.isSuperAdmin()) {
     app
-      .querySelectorAll(".mobile-menu-item.super-admin-only")
+      .querySelectorAll(".mobile-menu-item.super-admin-only, .nav-item.super-admin-only")
       .forEach((item) => item.classList.remove("hidden"));
   }
 

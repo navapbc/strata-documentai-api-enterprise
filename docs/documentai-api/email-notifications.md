@@ -1,6 +1,6 @@
 # Email Notifications
 
-The API can be configured to send email notifications via Amazon SES. Three emails are defined across two types: an account-approval notification sent by the API, and two access-request emails sent by the Cognito post-confirmation Lambda.
+The API can be configured to send email notifications via Amazon SES: an account-approval notification and recipient-list change notices sent by the API, two access-request emails sent by the Cognito post-confirmation Lambda, and a daily usage digest sent by the usage-report Lambda.
 
 **Emails are best-effort** - a failure never blocks the operation that triggered the email notification.
 
@@ -18,6 +18,33 @@ Triggered automatically by Cognito after a new user completes sign-up (`PostConf
 2. **Admin notification** - rendered from `access_request_admin.html`, sent once per address in the `ADMIN_NOTIFICATION_EMAILS_PARAM` SSM parameter. Tells admins a new user is waiting for approval.
 
 Both are handled by the `cognito_post_confirmation` Lambda job. A failure sending either email is logged and swallowed - the user's Cognito confirmation is never rolled back.
+
+### Recipient Added / Removed
+
+The signup notification list (the `admin-notification-emails` SSM parameter) is managed from the Settings page (`/v1/admin/settings/notification-emails`). When a save changes the list, the API compares the stored list with the new one (case-insensitive) and emails each affected address:
+
+- **Added** - rendered from `notification_recipient_added.html`, tells the person they will now receive new-user notifications.
+- **Removed** - rendered from `notification_recipient_removed.html`, tells the person they will no longer receive them.
+
+These notices are sent only after the new list is saved, and are skipped if the previous list could not be read. They are best-effort like every other email. Changes made directly in SSM (not through the API) send no notice.
+
+### Daily Usage Digest
+
+The `usage-report` Lambda runs daily at 06:00 UTC and, after writing the usage reports to S3, emails a digest for the previous UTC day to the addresses in the `usage-report-emails` SSM parameter (also managed on the Settings page, via `/v1/admin/settings/usage-report-emails`). The email is rendered from `usage_digest.html` and shows:
+
+- Yesterday's documents, pages and estimated cost
+- Month-to-date documents and estimated cost
+- The top five tenants for yesterday
+
+Sending rules:
+
+- **Only on activity.** If yesterday had no documents, no email is sent.
+- **Once per day.** An S3 marker (`usage-report/utc/date=<YYYY-MM-DD>/digest-sent`) is written with a conditional put before sending. Later runs for the same date, such as the `previous-month` rule that also fires on days 1-5, a Lambda retry or a manual invoke, skip with `skipped_already_sent`. If nothing could be delivered the marker is removed so a rerun can retry. After a partial delivery it is kept, to avoid duplicates.
+- **Per-recipient.** One recipient failing does not stop the others.
+
+The Lambda's result reports `digest_status`: `sent`, `skipped_no_activity`, `skipped_already_sent`, `skipped_not_configured` (SES disabled or no recipients), or `failed`. A digest problem never fails the report job.
+
+To run the report and digest by hand, see [Generating Usage Reports](../../documentai-api/README.md#generating-usage-reports).
 
 ## How Approval Emails Work
 
@@ -69,6 +96,17 @@ aws ssm put-parameter \
 
 The Settings page in the admin UI provides an alternative to the CLI for managing this list after the initial deploy. The UI adds one address at a time; use the CLI to seed multiple addresses at once.
 
+#### Configure usage digest recipients
+
+The daily digest list works the same way, with a separate parameter. If it is missing or empty, no digest is sent:
+
+```bash
+aws ssm put-parameter \
+  --name "/<project_name>/<environment>/usage-report-emails" \
+  --value "ops@example.com" \
+  --type String
+```
+
 > **Note:** In the SES sandbox every admin address in this list must be individually verified, or those sends will fail and be logged as `"failed"`.
 
 ### Email logo
@@ -83,17 +121,24 @@ See [Email / SES in environment-variables.md](environment-variables.md#email--se
 
 ### IAM
 
-Two Lambda roles need grants for sending email, both managed in Terraform.
+Three Lambda roles need grants for sending email, all managed in Terraform.
 
 **API role:**
 
 - `ses:SendEmail` on the sender domain identity
 - `cognito-idp:AdminGetUser` (to look up the approved user's email address)
+- `ssm:GetParameter` and `ssm:PutParameter` on the recipient-list parameters (the Settings page reads and writes them)
 
 **`cognito_post_confirmation` Lambda role:**
 
 - `ses:SendEmail` on the sender domain identity
 - `ssm:GetParameter` on the admin-notification-emails parameter
+
+**`usage-report` Lambda role:**
+
+- `ses:SendEmail` on the sender domain identity (the `usage_report_ses` policy)
+- `ssm:GetParameter` on the usage-report-emails parameter
+- S3 read and write on the metrics bucket (already required for the report, and used for the digest marker)
 
 ## Adding a New Email Template
 
@@ -114,6 +159,8 @@ SES_SENDER=noreply@yourdomain.com
 
 In sandbox mode, the recipient address must also be verified. To check the template without sending anything, render it with Jinja2 and open the output in a browser.
 
+To preview the digest against real data, run `make usage-report MONTH=current` from `documentai-api/`. It uses the deployed environment's settings, so it emails the real digest recipient list (and resends if the digest was already sent that day). Add `NO_DIGEST=1` to skip the email.
+
 The access-request emails are sent by a Cognito trigger, which only runs in AWS. Locally they are covered by unit tests (`tests/jobs/test_cognito_post_confirmation_job.py`).
 
 ## Deliverability and Troubleshooting
@@ -128,7 +175,7 @@ The access-request emails are sent by a Cognito trigger, which only runs in AWS.
 
 - The sender domain is stored in SSM as a plain `String` (not a secret - it appears in email headers)
 - User email addresses (approval and access-request confirmation) are not stored; they are fetched from Cognito at send time and discarded
-- Admin email addresses are stored in SSM as a plain `String` (not a secret)
+- Admin and digest recipient email addresses are stored in SSM as a plain `String` (not a secret)
 - SES IAM permissions are scoped to `ses:SendEmail` on `arn:aws:ses:<region>:<account>:identity/<domain>` only
 - Recipient addresses are not written to logs
 

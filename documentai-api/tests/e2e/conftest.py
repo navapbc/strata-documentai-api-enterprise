@@ -26,8 +26,13 @@ logger = get_logger(__name__)
 
 @pytest.fixture(scope="session")
 def worker_id(request: pytest.FixtureRequest) -> str:
-    """Override xdist's worker_id, remapping 'master' to 'local' for serial runs."""
-    return "local" if xdist.is_xdist_master(request) else xdist.get_xdist_worker_id(request)
+    """Override xdist's worker_id, remapping 'master' to 'local' for serial runs.
+
+    xdist reports 'master' for any process that isn't a worker, including a plain run without
+    `-n`. (`is_xdist_master` is False when distribution is off, so it can't be used to detect that.)
+    """
+    worker = xdist.get_xdist_worker_id(request)
+    return "local" if worker == "master" else worker
 
 
 @dataclass(frozen=True)
@@ -59,7 +64,7 @@ _E2E_DIR = Path(__file__).parent
 def e2e_tenant_id(worker_id):
     """Per-worker tenant so parallel xdist workers don't wipe each other's data.
 
-    `worker_id` is "master" for a serial run, or "gw0"/"gw1"/... under `-n`.
+    `worker_id` is "local" for a serial run, or "gw0"/"gw1"/... under `-n`.
     Each worker creates its key + documents under this tenant and wipes only it.
     """
     return f"{E2E_TENANT_BASE}-{worker_id}"

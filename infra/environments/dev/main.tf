@@ -747,6 +747,8 @@ locals {
       SES_ENABLED                                    = local.ses_enabled
       SES_SENDER                                     = "noreply@${local.ses_sender_domain}"
       ADMIN_NOTIFICATION_EMAILS_PARAM                = "${local.ssm_prefix}/admin-notification-emails"
+      SLACK_CONFIG_PARAM                             = "${local.ssm_prefix}/slack-config"
+      USAGE_REPORT_EMAILS_PARAM                      = "${local.ssm_prefix}/usage-report-emails"
       APP_BASE_URL                                   = module.admin_ui.url
       API_AUTH_INSECURE_SHARED_KEY_PARAM             = "/${var.project_name}/${var.environment}/api-auth-insecure-shared-key"
       COGNITO_USER_POOL_ID                           = module.identity_provider.user_pool_id
@@ -833,6 +835,7 @@ locals {
     "usage-report" = {
       s3       = aws_iam_policy.s3_metrics_read_write.arn
       pipeline = aws_iam_policy.metrics_aggregator.arn
+      ses      = aws_iam_policy.usage_report_ses.arn
     }
     "document-reaper" = {
       ddb      = aws_iam_policy.ddb_reaper.arn

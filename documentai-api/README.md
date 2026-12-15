@@ -238,16 +238,30 @@ Requires AWS access and `DDB_EXPORT_BUCKET_NAME` set in the environment.
 ### Generating Usage Reports
 
 A per-tenant monthly usage report (pages, bytes, Bedrock tokens) is produced by a
-scheduled Lambda (`usage-report`) that runs daily. To generate one on demand
-against a deployed environment:
+scheduled Lambda (`usage-report`) that runs daily at 06:00 UTC. After writing the report it
+also emails a daily usage digest for the previous day (see
+[email-notifications.md](../docs/documentai-api/email-notifications.md#daily-usage-digest)).
+
+There are two ways to run it on demand against a deployed environment. Both need AWS
+access (set `AWS_PROFILE`) and neither needs any exported variables. `MONTH` is `YYYY-MM`,
+`current` or `previous`.
 
 ```bash
-make usage-report MONTH=2026-01
+# Run locally with your checked-out code and credentials
+make usage-report MONTH=current
+
+# Invoke the deployed Lambda (same code and role as the schedule); MONTH defaults to current
+make usage-report-lambda
 ```
 
-Requires AWS access and these env vars: `DDB_EXPORT_BUCKET_NAME`, `GLUE_DATABASE_NAME`,
-`DDB_RAW_DATA_TABLE_NAME`, `ATHENA_WORKGROUP_NAME`. Runs an Athena query over the raw
-metrics data and writes `usage-report/month=<MONTH>/report.json` to the metrics bucket.
+- **`make usage-report`** reads the bucket, Glue database, table and Athena workgroup from the
+  deployed Lambda's own environment, runs the Athena query locally, and writes
+  `usage-report/month=<MONTH>/report.json` to the metrics bucket. It sends the digest by
+  default and **resends it even if it was already sent that day**. Add `NO_DIGEST=1` to skip
+  the email. Backfilling a past month never sends a digest.
+- **`make usage-report-lambda`** behaves exactly like the schedule: the digest is sent only if
+  there was activity yesterday and it has not already been sent (the result shows
+  `digest_status`, for example `skipped_already_sent`). Use it to test what is deployed.
 
 > **Note:** Running this overwrites the existing report for that month. The report can
 > only cover data still in the raw metrics table - if S3 lifecycle rules have archived

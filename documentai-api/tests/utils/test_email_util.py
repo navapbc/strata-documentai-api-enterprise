@@ -6,6 +6,8 @@ from documentai_api.utils.email import (
     send_access_request_admin_notification,
     send_access_request_confirmation,
     send_approval_email,
+    send_recipient_added_email,
+    send_recipient_removed_email,
 )
 
 
@@ -160,3 +162,78 @@ def test_send_access_request_admin_notification_returns_failed_on_ses_error(mock
     assert (
         send_access_request_admin_notification("user@example.com", "admin@example.com") == "failed"
     )
+
+
+def test_send_recipient_added_email_skips_when_ses_disabled(monkeypatch, mocker):
+    monkeypatch.setenv("SES_ENABLED", "false")
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    assert send_recipient_added_email("new@example.com") == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_recipient_added_email_skips_when_no_sender(monkeypatch, mocker):
+    monkeypatch.delenv("SES_SENDER")
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    assert send_recipient_added_email("new@example.com") == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_recipient_added_email_sends_when_configured(monkeypatch, mocker):
+    monkeypatch.setenv("APP_BASE_URL", "https://app.example.com")
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    result = send_recipient_added_email("new@example.com")
+
+    assert result == "sent"
+    kwargs = mock_send.call_args.kwargs
+    assert kwargs["recipient"] == "new@example.com"
+    assert "Added" in kwargs["subject"]
+    assert "https://app.example.com/#users" in kwargs["html_body"]
+    assert "https://app.example.com/#users" in kwargs["text_body"]
+
+
+def test_send_recipient_added_email_returns_failed_on_ses_error(mocker):
+    mocker.patch(
+        "documentai_api.utils.email.ses_service.send_email", side_effect=RuntimeError("boom")
+    )
+
+    assert send_recipient_added_email("new@example.com") == "failed"
+
+
+def test_send_recipient_removed_email_skips_when_ses_disabled(monkeypatch, mocker):
+    monkeypatch.setenv("SES_ENABLED", "false")
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    assert send_recipient_removed_email("old@example.com") == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_recipient_removed_email_skips_when_no_sender(monkeypatch, mocker):
+    monkeypatch.delenv("SES_SENDER")
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    assert send_recipient_removed_email("old@example.com") == "skipped"
+    mock_send.assert_not_called()
+
+
+def test_send_recipient_removed_email_sends_when_configured(mocker):
+    mock_send = mocker.patch("documentai_api.utils.email.ses_service.send_email")
+
+    result = send_recipient_removed_email("old@example.com")
+
+    assert result == "sent"
+    kwargs = mock_send.call_args.kwargs
+    assert kwargs["recipient"] == "old@example.com"
+    assert "Removed" in kwargs["subject"]
+    assert "No further signup notifications" in kwargs["html_body"]
+    assert "No further signup notifications" in kwargs["text_body"]
+
+
+def test_send_recipient_removed_email_returns_failed_on_ses_error(mocker):
+    mocker.patch(
+        "documentai_api.utils.email.ses_service.send_email", side_effect=RuntimeError("boom")
+    )
+
+    assert send_recipient_removed_email("old@example.com") == "failed"

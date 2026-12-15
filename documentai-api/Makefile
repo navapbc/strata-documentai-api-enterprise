@@ -55,6 +55,7 @@
 	metrics-agg \
 	metrics-agg-last-n-days \
 	usage-report \
+	usage-report-lambda \
 
 .DEFAULT_GOAL := help
 
@@ -92,6 +93,22 @@ define get_worker_lambda_env_vars
 	FN=$$(aws lambda list-functions --query "Functions[?contains(FunctionName, 'docai') && ends_with(FunctionName, '-document-processor')].FunctionName" --output text); \
 	test -n "$$FN" || (echo "No deployed docai *-document-processor Lambda found" && exit 1); \
 	aws lambda get-function-configuration --function-name "$$FN" \
+	  --query "Environment.Variables" --output json | \
+	jq -r 'to_entries[] | "\(.key)=\(.value | @sh)"'
+endef
+
+# Optional --profile for the aws CLI, from AWS_PROFILE (same convention as the other targets).
+AWS_PROFILE_ARG := $(if $(AWS_PROFILE),--profile $(AWS_PROFILE),)
+
+# Name of the deployed docai Lambda whose name ends in -$(1) (shell snippet; sets $$FN).
+define find_lambda
+	FN=$$(aws lambda list-functions $(AWS_PROFILE_ARG) --query "Functions[?contains(FunctionName, 'docai') && ends_with(FunctionName, '-$(1)')].FunctionName" --output text); \
+	test -n "$$FN" && test "$$FN" != "None" || (echo "No deployed docai *-$(1) Lambda found" && exit 1)
+endef
+
+# KEY='value' lines for the environment of the deployed Lambda found by find_lambda.
+define dump_lambda_env
+	aws lambda get-function-configuration $(AWS_PROFILE_ARG) --function-name "$$FN" \
 	  --query "Environment.Variables" --output json | \
 	jq -r 'to_entries[] | "\(.key)=\(.value | @sh)"'
 endef
@@ -415,13 +432,25 @@ metrics-agg-last-n-days: ## Aggregate metrics for the last N days (DAYS=7 [OVERW
 		"$(shell date +%Y-%m-%d)" \
 		$(if $(OVERWRITE),--overwrite,)
 
-usage-report: ## Generate tenant usage report (MONTH=YYYY-MM required)
+usage-report: _require-jq ## Generate tenant usage report locally (MONTH=current|previous|YYYY-MM [NO_DIGEST=1]); config is read from the deployed Lambda; sends (resends) the digest unless NO_DIGEST=1
 	@:$(call check_defined, MONTH, target month, e.g. MONTH=2026-01)
-	@:$(call check_defined, DDB_EXPORT_BUCKET_NAME, metrics bucket name)
-	@:$(call check_defined, GLUE_DATABASE_NAME, Glue database name)
-	@:$(call check_defined, DDB_RAW_DATA_TABLE_NAME, Glue table name)
-	@:$(call check_defined, ATHENA_WORKGROUP_NAME, Athena workgroup name)
-	$(AWS_RUN_CMD) usage_report "$(MONTH)"
+# The metrics bucket, Glue database/table and Athena workgroup are read from the deployed
+# usage-report Lambda's own environment, so nothing needs to be exported first.
+# The daily digest is sent (and resent even if already sent today) unless NO_DIGEST=1.
+	@$(call find_lambda,usage-report); \
+	set -a; eval "$$($(dump_lambda_env))"; set +a; \
+	$(AWS_RUN_CMD) usage_report "$(MONTH)" $(if $(NO_DIGEST),--no-digest,)
+
+usage-report-lambda: _require-jq ## Invoke the deployed usage-report Lambda (MONTH=current|previous|YYYY-MM, default current); sends the digest if due
+	@$(call find_lambda,usage-report); \
+	MONTH_ARG="$(or $(MONTH),current)"; \
+	OUT=$$(mktemp); \
+	echo "Invoking $$FN for $$MONTH_ARG ..."; \
+	ERR=$$(aws lambda invoke $(AWS_PROFILE_ARG) --function-name "$$FN" \
+	  --payload "{\"month\":\"$$MONTH_ARG\"}" --cli-binary-format raw-in-base64-out \
+	  --cli-read-timeout 330 --query FunctionError --output text "$$OUT"); \
+	jq . "$$OUT"; rm -f "$$OUT"; \
+	test "$$ERR" = "None" || (echo "Lambda returned an error ($$ERR)" && exit 1)
 
 openapi-spec: ## Export openapi spec to docs directory and regenerate Postman collection
 	$(PY_RUN_CMD) export-openapi > $(APP_DOCS_DIR)/spec/openapi.json
