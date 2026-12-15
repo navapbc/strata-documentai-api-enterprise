@@ -352,3 +352,60 @@ def test_generate_daily_usage_prices_and_merges_legacy_model_rows(monkeypatch):
     assert row["total_bedrock_input_tokens"] == 1300
     # 0.6 from the cost maps (incl. service cost) + 0.25 priced legacy; by_model is LLM-only
     assert row["total_estimated_cost"] == pytest.approx(0.85)
+
+
+@mock_aws
+def test_main_skips_digest_when_disabled(s3_client, s3_bucket, monkeypatch):
+    """--no-digest (digest=False) must never call the digest sender."""
+    monkeypatch.setenv("GLUE_DATABASE_NAME", "test_db")
+    monkeypatch.setenv("DDB_RAW_DATA_TABLE_NAME", "test_table")
+    monkeypatch.setenv("ATHENA_WORKGROUP_NAME", "test_workgroup")
+    monkeypatch.setenv("DDB_EXPORT_BUCKET_NAME", "test-bucket")
+
+    with (
+        patch("documentai_api.jobs.usage_report.main._execute_query", side_effect=[[], []]),
+        patch("documentai_api.jobs.usage_report.main.send_digest") as mock_digest,
+    ):
+        result = main("2026-06", digest=False)
+
+    mock_digest.assert_not_called()
+    assert result["digest_status"] == "skipped_disabled"
+
+
+@mock_aws
+def test_main_attempts_digest_without_force_by_default(s3_client, s3_bucket, monkeypatch):
+    """The Lambda path attempts the digest and respects the sent-marker."""
+    monkeypatch.setenv("GLUE_DATABASE_NAME", "test_db")
+    monkeypatch.setenv("DDB_RAW_DATA_TABLE_NAME", "test_table")
+    monkeypatch.setenv("ATHENA_WORKGROUP_NAME", "test_workgroup")
+    monkeypatch.setenv("DDB_EXPORT_BUCKET_NAME", "test-bucket")
+
+    with (
+        patch("documentai_api.jobs.usage_report.main._execute_query", side_effect=[[], []]),
+        patch(
+            "documentai_api.jobs.usage_report.main.send_digest", return_value="sent"
+        ) as mock_digest,
+    ):
+        result = main("2026-06")
+
+    mock_digest.assert_called_once()
+    assert mock_digest.call_args.kwargs["force"] is False
+    assert result["digest_status"] == "sent"
+
+
+def test_resolve_month_current_and_previous():
+    from freezegun import freeze_time
+
+    from documentai_api.jobs.usage_report.main import resolve_month
+
+    with freeze_time("2026-03-15 08:00:00"):
+        assert resolve_month("current") == "2026-03"
+        assert resolve_month("previous") == "2026-02"
+    with freeze_time("2026-01-02 08:00:00"):
+        assert resolve_month("previous") == "2025-12"
+
+
+def test_resolve_month_passes_explicit_month_through():
+    from documentai_api.jobs.usage_report.main import resolve_month
+
+    assert resolve_month("2026-06") == "2026-06"

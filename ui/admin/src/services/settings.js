@@ -27,3 +27,15 @@ export async function testSlackConfig() {
 export async function testNotificationEmails() {
   return adminClient.request("POST", "/v1/admin/settings/notification-emails/test");
 }
+
+export async function getUsageReportEmails() {
+  return adminClient.request("GET", "/v1/admin/settings/usage-report-emails");
+}
+
+export async function putUsageReportEmails(emails) {
+  return adminClient.request("PUT", "/v1/admin/settings/usage-report-emails", { emails });
+}
+
+export async function testUsageReportEmails() {
+  return adminClient.request("POST", "/v1/admin/settings/usage-report-emails/test");
+}

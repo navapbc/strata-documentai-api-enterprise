@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from email.utils import formataddr
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -24,7 +24,7 @@ _jinja_env = Environment(
 )
 
 
-def _render(template_name: str, **kwargs: str) -> str:
+def _render(template_name: str, **kwargs: Any) -> str:
     return _jinja_env.get_template(template_name).render(**kwargs)
 
 

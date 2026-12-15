@@ -403,3 +403,108 @@ def test_slack_delete_returns_500_on_failure(api_client, mocker, slack_param):
 def test_slack_delete_requires_super_admin(api_client, slack_param):
     override_jwt(TENANT_ADMIN_CLAIMS)
     assert api_client.delete(SLACK_URL).status_code == 403
+
+
+##############################################################################
+# Usage report emails
+##############################################################################
+
+DIGEST_URL = "/v1/admin/settings/usage-report-emails"
+
+
+@pytest.fixture
+def digest_param(monkeypatch):
+    monkeypatch.setenv("USAGE_REPORT_EMAILS_PARAM", "/docai/dev/usage-report-emails")
+
+
+def test_digest_emails_tenant_admin_cannot_access(api_client, digest_param):
+    override_jwt(TENANT_ADMIN_CLAIMS)
+    assert api_client.get(DIGEST_URL).status_code == 403
+
+
+def test_digest_emails_get_returns_empty_when_param_not_found(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    error = ClientError({"Error": {"Code": "ParameterNotFound", "Message": ""}}, "GetParameter")
+    mocker.patch(
+        "documentai_api.routers.admin_settings.ssm_service.get_parameter", side_effect=error
+    )
+
+    response = api_client.get(DIGEST_URL)
+
+    assert response.status_code == 200
+    assert response.json()["emails"] == []
+
+
+def test_digest_emails_get_returns_parsed_list(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings.ssm_service.get_parameter",
+        return_value="ops@example.com, digest@example.com",
+    )
+
+    response = api_client.get(DIGEST_URL)
+
+    assert response.status_code == 200
+    assert response.json()["emails"] == ["ops@example.com", "digest@example.com"]
+
+
+def test_digest_emails_get_returns_501_when_param_not_configured(api_client, monkeypatch):
+    monkeypatch.delenv("USAGE_REPORT_EMAILS_PARAM", raising=False)
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    assert api_client.get(DIGEST_URL).status_code == 501
+
+
+def test_digest_emails_put_saves_and_returns_emails(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mock_put = mocker.patch("documentai_api.routers.admin_settings.ssm_service.put_parameter")
+
+    response = api_client.put(DIGEST_URL, json={"emails": ["ops@example.com"]})
+
+    assert response.status_code == 200
+    assert response.json()["emails"] == ["ops@example.com"]
+    mock_put.assert_called_once_with("/docai/dev/usage-report-emails", "ops@example.com")
+
+
+def test_digest_emails_put_rejects_invalid_email(api_client, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    assert api_client.put(DIGEST_URL, json={"emails": ["not-an-email"]}).status_code == 422
+
+
+def test_digest_emails_put_empty_list_deletes_parameter(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch("documentai_api.routers.admin_settings.ssm_service.put_parameter")
+    mock_delete = mocker.patch("documentai_api.routers.admin_settings.ssm_service.delete_parameter")
+
+    response = api_client.put(DIGEST_URL, json={"emails": []})
+
+    assert response.status_code == 200
+    assert response.json()["emails"] == []
+    mock_delete.assert_called_once_with("/docai/dev/usage-report-emails")
+
+
+def test_digest_emails_test_sends_to_all_recipients(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings.ssm_service.get_parameter",
+        return_value="a@example.com,b@example.com",
+    )
+    mock_test = mocker.patch(
+        "documentai_api.routers.admin_settings.send_test_notification", return_value="sent"
+    )
+
+    response = api_client.post(f"{DIGEST_URL}/test")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "sent"
+    assert set(response.json()["recipients"]) == {"a@example.com", "b@example.com"}
+    assert mock_test.call_count == 2
+
+
+def test_digest_emails_test_returns_400_when_no_recipients(api_client, mocker, digest_param):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    error = ClientError({"Error": {"Code": "ParameterNotFound", "Message": ""}}, "GetParameter")
+    mocker.patch(
+        "documentai_api.routers.admin_settings.ssm_service.get_parameter", side_effect=error
+    )
+
+    assert api_client.post(f"{DIGEST_URL}/test").status_code == 400

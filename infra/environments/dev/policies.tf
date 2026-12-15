@@ -602,6 +602,19 @@ resource "aws_iam_policy" "cognito_post_confirmation" {
   policy = data.aws_iam_policy_document.cognito_post_confirmation.json
 }
 
+# usage-report: SES send for daily digest.
+data "aws_iam_policy_document" "usage_report_ses" {
+  statement {
+    actions   = ["ses:SendEmail"]
+    resources = ["arn:aws:ses:${var.region}:${local.account_id}:identity/${local.ses_sender_domain}"]
+  }
+}
+
+resource "aws_iam_policy" "usage_report_ses" {
+  name   = "${local.service_name}-usage-report-ses"
+  policy = data.aws_iam_policy_document.usage_report_ses.json
+}
+
 # metrics-processor, document-reaper: CloudWatch and SSM only.
 data "aws_iam_policy_document" "cloudwatch_ssm" {
   statement {

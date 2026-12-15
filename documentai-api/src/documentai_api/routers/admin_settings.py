@@ -45,6 +45,58 @@ def _get_param_name() -> str:
     return param
 
 
+def _get_usage_report_emails_param() -> str:
+    param = get_env_config().usage_report_emails_param
+    if not param:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="USAGE_REPORT_EMAILS_PARAM is not configured.",
+        )
+    return param
+
+
+def _get_email_list(param: str) -> NotificationEmailsResponse:
+    try:
+        raw = ssm_service.get_parameter(param)
+        emails = [e.strip() for e in raw.split(",") if e.strip()]
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ParameterNotFound":
+            return NotificationEmailsResponse(emails=[])
+        logger.error(f"Failed to read email list: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to read email list.",
+        ) from e
+    return NotificationEmailsResponse(emails=emails)
+
+
+def _put_email_list(param: str, emails: list[str]) -> NotificationEmailsResponse:
+    try:
+        if emails:
+            ssm_service.put_parameter(param, ",".join(emails))
+        else:
+            ssm_service.delete_parameter(param)
+    except Exception as e:
+        logger.error(f"Failed to write email list: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save email list.",
+        ) from e
+    return NotificationEmailsResponse(emails=list(emails))
+
+
+def _test_email_list(param: str) -> dict[str, str | list[str]]:
+    response = _get_email_list(param)
+    if not response.emails:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No email addresses configured.",
+        )
+    for email in response.emails:
+        send_test_notification(email)
+    return {"status": "sent", "recipients": response.emails}
+
+
 @router.get("/notification-emails")
 async def get_notification_emails(claims: SuperAdminClaims) -> NotificationEmailsResponse:
     """Return the current list of admin notification email addresses."""
@@ -242,6 +294,27 @@ async def test_notification_emails(claims: SuperAdminClaims) -> dict[str, str | 
     for email in emails:
         send_test_notification(email)
     return {"status": "sent", "recipients": emails}
+
+
+@router.get("/usage-report-emails")
+async def get_usage_report_emails(claims: SuperAdminClaims) -> NotificationEmailsResponse:
+    """Return the current list of usage digest recipient addresses."""
+    return _get_email_list(_get_usage_report_emails_param())
+
+
+@router.put("/usage-report-emails")
+async def put_usage_report_emails(
+    body: NotificationEmailsRequest,
+    claims: SuperAdminClaims,
+) -> NotificationEmailsResponse:
+    """Replace the usage digest recipient list."""
+    return _put_email_list(_get_usage_report_emails_param(), body.emails)
+
+
+@router.post("/usage-report-emails/test")
+async def test_usage_report_emails(claims: SuperAdminClaims) -> dict[str, str | list[str]]:
+    """Send a test email to all configured usage digest recipients."""
+    return _test_email_list(_get_usage_report_emails_param())
 
 
 __all__ = ["router"]

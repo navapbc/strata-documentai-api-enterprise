@@ -26,6 +26,9 @@ describe("settings view", () => {
       putSlackConfig: mockPutSlack,
       deleteSlackConfig: mockDeleteSlack,
       testSlackConfig: mockTestSlack,
+      getUsageReportEmails: vi.fn().mockResolvedValue({ emails: [] }),
+      putUsageReportEmails: vi.fn().mockResolvedValue({ emails: [] }),
+      testUsageReportEmails: vi.fn().mockResolvedValue({ status: "sent" }),
     }));
     vi.doMock("../../src/components/toast.js", () => mockToast);
 
@@ -322,6 +325,138 @@ describe("settings view", () => {
       expect(mockDeleteSlack).not.toHaveBeenCalled();
       expect(status(root).textContent).toBe("Connected");
       confirm.mockRestore();
+    });
+  });
+
+  describe("digest card", () => {
+    let mockGetDigest, mockPutDigest, mockTestDigest;
+
+    beforeEach(async () => {
+      vi.resetModules();
+
+      mockGetDigest = vi.fn().mockResolvedValue({ emails: [] });
+      mockPutDigest = vi.fn().mockResolvedValue({ emails: [] });
+      mockTestDigest = vi.fn().mockResolvedValue({ status: "sent" });
+
+      vi.doMock("../../src/services/settings.js", () => ({
+        getNotificationEmails: vi.fn().mockResolvedValue({ emails: [] }),
+        putNotificationEmails: vi.fn().mockResolvedValue({ emails: [] }),
+        testNotificationEmails: vi.fn(),
+        getSlackConfig: vi.fn().mockResolvedValue({ configured: false, webhook_hint: null }),
+        putSlackConfig: vi.fn(),
+        deleteSlackConfig: vi.fn().mockResolvedValue({ configured: false, webhook_hint: null }),
+        testSlackConfig: vi.fn(),
+        getUsageReportEmails: mockGetDigest,
+        putUsageReportEmails: mockPutDigest,
+        testUsageReportEmails: mockTestDigest,
+      }));
+      vi.doMock("../../src/components/toast.js", () => mockToast);
+
+      SettingsView = await import("../../src/views/settings/settings.js");
+    });
+
+    it("mounts and calls getUsageReportEmails", async () => {
+      SettingsView.mount(root);
+      await flush();
+      expect(mockGetDigest).toHaveBeenCalled();
+    });
+
+    it("renders each digest email as a list item", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+      const items = root.querySelectorAll("#digest-emails-list li");
+      expect(items.length).toBe(2);
+      expect(items[0].textContent).toContain("a@example.com");
+    });
+
+    it("add form appends address and saves", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
+      mockPutDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+
+      root.querySelector("#add-digest-email-input").value = "b@example.com";
+      root
+        .querySelector("#add-digest-email-form")
+        .dispatchEvent(new Event("submit", { cancelable: true }));
+      await flush();
+
+      expect(mockPutDigest).toHaveBeenCalledWith(["a@example.com", "b@example.com"]);
+      expect(mockToast.show).toHaveBeenCalledWith("Digest emails saved");
+      expect(root.querySelector("#add-digest-email-input").value).toBe("");
+    });
+
+    it("add with duplicate shows inline error and does not save", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+
+      root.querySelector("#add-digest-email-input").value = "a@example.com";
+      root
+        .querySelector("#add-digest-email-form")
+        .dispatchEvent(new Event("submit", { cancelable: true }));
+      await flush();
+
+      expect(mockPutDigest).not.toHaveBeenCalled();
+      expect(root.querySelector("#add-digest-email-error").classList.contains("hidden")).toBe(
+        false,
+      );
+    });
+
+    it("remove button saves list without that address", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+      mockPutDigest.mockResolvedValue({ emails: ["b@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+
+      root.querySelector("#digest-emails-list li .btn-icon-danger").click();
+      await flush();
+
+      expect(mockPutDigest).toHaveBeenCalledWith(["b@example.com"]);
+    });
+
+    it("load failure shows Unavailable badge and error toast", async () => {
+      mockGetDigest.mockRejectedValue(new Error("network"));
+      SettingsView.mount(root);
+      await flush();
+      const badge = root.querySelector("#digest-config-status");
+      expect(badge.textContent).toBe("Unavailable");
+      expect(badge.classList.contains("badge-danger")).toBe(true);
+      expect(mockToast.show).toHaveBeenCalledWith("Failed to load digest emails", "error");
+    });
+
+    it("badge shows Not configured when empty", async () => {
+      SettingsView.mount(root);
+      await flush();
+      const badge = root.querySelector("#digest-config-status");
+      expect(badge.textContent).toBe("Not configured");
+      expect(badge.classList.contains("badge-muted")).toBe(true);
+    });
+
+    it("badge shows recipient count when addresses exist", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+      const badge = root.querySelector("#digest-config-status");
+      expect(badge.textContent).toBe("1 recipient");
+      expect(badge.classList.contains("badge-success")).toBe(true);
+    });
+
+    it("Send test email button is disabled until an address exists", async () => {
+      SettingsView.mount(root);
+      await flush();
+      expect(root.querySelector("#test-digest-btn").disabled).toBe(true);
+    });
+
+    it("Send test email calls testUsageReportEmails and shows toast", async () => {
+      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
+      SettingsView.mount(root);
+      await flush();
+      root.querySelector("#test-digest-btn").click();
+      await flush();
+      expect(mockTestDigest).toHaveBeenCalled();
+      expect(mockToast.show).toHaveBeenCalledWith("Test email sent");
     });
   });
 

@@ -4220,9 +4220,17 @@ tr.saved {
   color: #565c65;
 }
 
-.settings-card {
-  max-width: 560px;
+.settings-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-bottom: 16px;
+}
+
+.settings-card {
+  flex: 1 1 480px;
+  max-width: 560px;
+  margin-bottom: 0;
   padding: 20px;
   background: #fff;
   border: 1px solid #e5e7eb;
