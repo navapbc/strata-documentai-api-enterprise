@@ -4051,21 +4051,25 @@
         }
       }
     },
-    "/v1/admin/settings/notification-emails": {
+    "/v1/admin/settings/notification-recipients": {
       "get": {
         "tags": [
           "Admin:Users"
         ],
-        "summary": "Get Notification Emails",
-        "description": "Return the current list of admin notification email addresses.",
-        "operationId": "get_notification_emails_v1_admin_settings_notification_emails_get",
+        "summary": "List Notification Recipients",
+        "description": "Return all notification recipients and their preferences.",
+        "operationId": "list_notification_recipients_v1_admin_settings_notification_recipients_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                  "items": {
+                    "$ref": "#/components/schemas/EmailNotificationRecipientResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Notification Recipients V1 Admin Settings Notification Recipients Get"
                 }
               }
             }
@@ -4077,30 +4081,30 @@
           }
         ]
       },
-      "put": {
+      "post": {
         "tags": [
           "Admin:Users"
         ],
-        "summary": "Put Notification Emails",
-        "description": "Replace the admin notification email list.",
-        "operationId": "put_notification_emails_v1_admin_settings_notification_emails_put",
+        "summary": "Create Notification Recipient",
+        "description": "Add a new notification recipient.",
+        "operationId": "create_notification_recipient_v1_admin_settings_notification_recipients_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NotificationEmailsRequest"
+                "$ref": "#/components/schemas/EmailNotificationRecipientRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                  "$ref": "#/components/schemas/EmailNotificationRecipientResponse"
                 }
               }
             }
@@ -4121,6 +4125,155 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/admin/settings/notification-recipients/{recipient_id}": {
+      "put": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Update Notification Recipient",
+        "description": "Update a recipient's notification preferences.",
+        "operationId": "update_notification_recipient_v1_admin_settings_notification_recipients__recipient_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailNotificationRecipientRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailNotificationRecipientResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Delete Notification Recipient",
+        "description": "Remove a recipient entirely.",
+        "operationId": "delete_notification_recipient_v1_admin_settings_notification_recipients__recipient_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipient Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/settings/notification-recipients/{recipient_id}/test": {
+      "post": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Test Notification Recipient",
+        "description": "Send a test email to a configured recipient.",
+        "operationId": "test_notification_recipient_v1_admin_settings_notification_recipients__recipient_id__test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Test Notification Recipient V1 Admin Settings Notification Recipients  Recipient Id  Test Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/admin/settings/slack-config": {
@@ -4239,160 +4392,6 @@
                   },
                   "type": "object",
                   "title": "Response Test Slack Config V1 Admin Settings Slack Config Test Post"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/v1/admin/settings/notification-emails/test": {
-      "post": {
-        "tags": [
-          "Admin:Users"
-        ],
-        "summary": "Test Notification Emails",
-        "description": "Send a test email to all configured notification addresses.",
-        "operationId": "test_notification_emails_v1_admin_settings_notification_emails_test_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "items": {
-                          "type": "string"
-                        },
-                        "type": "array"
-                      }
-                    ]
-                  },
-                  "type": "object",
-                  "title": "Response Test Notification Emails V1 Admin Settings Notification Emails Test Post"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/v1/admin/settings/usage-report-emails": {
-      "get": {
-        "tags": [
-          "Admin:Users"
-        ],
-        "summary": "Get Usage Report Emails",
-        "description": "Return the current list of usage digest recipient addresses.",
-        "operationId": "get_usage_report_emails_v1_admin_settings_usage_report_emails_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationEmailsResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Admin:Users"
-        ],
-        "summary": "Put Usage Report Emails",
-        "description": "Replace the usage digest recipient list.",
-        "operationId": "put_usage_report_emails_v1_admin_settings_usage_report_emails_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationEmailsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationEmailsResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/v1/admin/settings/usage-report-emails/test": {
-      "post": {
-        "tags": [
-          "Admin:Users"
-        ],
-        "summary": "Test Usage Report Emails",
-        "description": "Send a test email to all configured usage digest recipients.",
-        "operationId": "test_usage_report_emails_v1_admin_settings_usage_report_emails_test_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "items": {
-                          "type": "string"
-                        },
-                        "type": "array"
-                      }
-                    ]
-                  },
-                  "type": "object",
-                  "title": "Response Test Usage Report Emails V1 Admin Settings Usage Report Emails Test Post"
                 }
               }
             }
@@ -7032,6 +7031,57 @@
         ],
         "title": "DocumentSearchResponse"
       },
+      "EmailNotificationRecipientRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "sendAccessRequestNotifications": {
+            "type": "boolean",
+            "title": "Sendaccessrequestnotifications",
+            "default": true
+          },
+          "sendUsageReportNotifications": {
+            "type": "boolean",
+            "title": "Sendusagereportnotifications",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EmailNotificationRecipientRequest"
+      },
+      "EmailNotificationRecipientResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "sendAccessRequestNotifications": {
+            "type": "boolean",
+            "title": "Sendaccessrequestnotifications",
+            "default": false
+          },
+          "sendUsageReportNotifications": {
+            "type": "boolean",
+            "title": "Sendusagereportnotifications",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "EmailNotificationRecipientResponse"
+      },
       "EvaluationEntry": {
         "properties": {
           "status": {
@@ -7769,38 +7819,6 @@
         "type": "object",
         "title": "ModelUsage",
         "description": "Tokens and estimated cost for one model."
-      },
-      "NotificationEmailsRequest": {
-        "properties": {
-          "emails": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Emails"
-          }
-        },
-        "type": "object",
-        "required": [
-          "emails"
-        ],
-        "title": "NotificationEmailsRequest"
-      },
-      "NotificationEmailsResponse": {
-        "properties": {
-          "emails": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Emails"
-          }
-        },
-        "type": "object",
-        "required": [
-          "emails"
-        ],
-        "title": "NotificationEmailsResponse"
       },
       "OutputFormatType": {
         "type": "string",

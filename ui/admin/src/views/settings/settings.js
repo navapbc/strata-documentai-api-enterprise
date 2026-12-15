@@ -1,7 +1,8 @@
 import * as SettingsService from "../../services/settings.js";
+import { closeModal, openModal } from "../../components/modal.js";
 import * as Toast from "../../components/toast.js";
 import { tpl } from "../../utils/tpl.js";
-import { createEmailListSection } from "./email_list_section.js";
+import { createRecipientsSection } from "./email_list_section.js";
 import html from "./settings.html";
 
 const tmpl = tpl(html);
@@ -9,39 +10,26 @@ const tmpl = tpl(html);
 let _root;
 let _slackForm, _slackWebhookUrl, _slackStatus, _slackHint, _slackError;
 let _testSlackBtn, _removeSlackBtn;
+let _slackModal, _slackModalError, _slackModalCancel, _slackModalConfirm;
 
-const _notificationEmails = createEmailListSection({
-  listId: "notification-emails-list",
-  statusId: "email-config-status",
-  addFormId: "add-email-form",
-  addInputId: "add-email-input",
-  addErrorId: "add-email-error",
-  testBtnId: "test-email-btn",
-  label: "Notification emails",
-  getEmails: SettingsService.getNotificationEmails,
-  putEmails: (emails) => SettingsService.putNotificationEmails(emails),
-  testEmails: SettingsService.testNotificationEmails,
-});
-
-const _digestEmails = createEmailListSection({
-  listId: "digest-emails-list",
-  statusId: "digest-config-status",
-  addFormId: "add-digest-email-form",
-  addInputId: "add-digest-email-input",
-  addErrorId: "add-digest-email-error",
-  testBtnId: "test-digest-btn",
-  label: "Digest emails",
-  getEmails: SettingsService.getUsageReportEmails,
-  putEmails: (emails) => SettingsService.putUsageReportEmails(emails),
-  testEmails: SettingsService.testUsageReportEmails,
+const _recipients = createRecipientsSection({
+  tableId: "recipients-tbody",
+  statusId: "recipients-status",
+  addFormId: "add-recipient-form",
+  addInputId: "add-recipient-input",
+  addErrorId: "add-recipient-error",
+  listRecipients: SettingsService.listRecipients,
+  createRecipient: SettingsService.createRecipient,
+  updateRecipient: SettingsService.updateRecipient,
+  deleteRecipient: SettingsService.deleteRecipient,
+  testRecipient: SettingsService.testRecipient,
 });
 
 export function mount(root) {
   _root = root;
   root.replaceChildren(tmpl());
 
-  _notificationEmails.mount(root);
-  _digestEmails.mount(root);
+  _recipients.mount(root);
 
   _slackForm = root.querySelector("#slack-config-form");
   _slackWebhookUrl = root.querySelector("#slack-webhook-url");
@@ -54,7 +42,14 @@ export function mount(root) {
   _slackForm.addEventListener("submit", handleSlackSave);
   _slackWebhookUrl.addEventListener("input", () => _slackError.classList.add("hidden"));
   _testSlackBtn.addEventListener("click", handleTestSlack);
-  _removeSlackBtn.addEventListener("click", handleRemoveSlack);
+  _removeSlackBtn.addEventListener("click", openRemoveSlackModal);
+
+  _slackModal = root.querySelector("#remove-slack-modal");
+  _slackModalError = root.querySelector("#remove-slack-error");
+  _slackModalCancel = root.querySelector("#remove-slack-cancel");
+  _slackModalConfirm = root.querySelector("#remove-slack-confirm");
+  _slackModalCancel.addEventListener("click", closeRemoveSlackModal);
+  _slackModalConfirm.addEventListener("click", handleRemoveSlack);
 
   loadSlackConfig();
 }
@@ -101,15 +96,24 @@ async function handleTestSlack() {
   }
 }
 
+function openRemoveSlackModal() {
+  _slackModalError.classList.add("hidden");
+  openModal(_slackModal);
+}
+
+function closeRemoveSlackModal() {
+  closeModal(_slackModal);
+}
+
 async function handleRemoveSlack() {
-  if (!window.confirm("Remove the Slack webhook? Notifications to Slack will stop.")) {
-    return;
-  }
+  _slackModalError.classList.add("hidden");
   try {
     renderSlackStatus(await SettingsService.deleteSlackConfig());
+    closeRemoveSlackModal();
     Toast.show("Slack webhook removed");
   } catch (_e) {
-    Toast.show("Failed to remove Slack webhook", "error");
+    _slackModalError.textContent = "Failed to remove Slack webhook.";
+    _slackModalError.classList.remove("hidden");
   }
 }
 

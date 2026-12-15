@@ -4,6 +4,7 @@ import pytest
 
 from documentai_api.jobs.cognito_post_confirmation.handler import handler
 from documentai_api.jobs.cognito_post_confirmation.main import main
+from documentai_api.schemas.notification_recipients import NotificationRecipientRecord
 
 
 def _event(
@@ -12,6 +13,15 @@ def _event(
     return {
         "triggerSource": trigger_source,
         "request": {"userAttributes": {"email": email}},
+    }
+
+
+def _recipient(email: str) -> dict[str, object]:
+    return {
+        NotificationRecipientRecord.ID: "aaaa-1111",
+        NotificationRecipientRecord.EMAIL: email,
+        NotificationRecipientRecord.SEND_ACCESS_REQUEST_NOTIFICATIONS: True,
+        NotificationRecipientRecord.SEND_USAGE_REPORT_NOTIFICATIONS: False,
     }
 
 
@@ -62,11 +72,10 @@ def test_handler_calls_main_for_confirm_signup(mocker):
 # ---------------------------------------------------------------------------
 
 
-def test_main_sends_confirmation_and_notifies_admins(monkeypatch, mocker):
-    monkeypatch.setenv("ADMIN_NOTIFICATION_EMAILS_PARAM", "/docai/dev/admin-notification-emails")
+def test_main_sends_confirmation_and_notifies_admins(mocker):
     mocker.patch(
-        "documentai_api.jobs.cognito_post_confirmation.main.ssm_service.get_parameter",
-        return_value="ops@example.com,admin@example.com",
+        "documentai_api.jobs.cognito_post_confirmation.main._recipients_table.get_by_notification_type",
+        return_value=[_recipient("ops@example.com"), _recipient("admin@example.com")],
     )
     mock_confirmation = mocker.patch(
         "documentai_api.jobs.cognito_post_confirmation.main.send_access_request_confirmation",
@@ -97,8 +106,8 @@ def test_main_skips_when_no_email(mocker):
 
 def test_main_sends_confirmation_with_empty_admin_list(mocker):
     mocker.patch(
-        "documentai_api.jobs.cognito_post_confirmation.main.ssm_service.get_parameter",
-        return_value="",
+        "documentai_api.jobs.cognito_post_confirmation.main._recipients_table.get_by_notification_type",
+        return_value=[],
     )
     mock_confirmation = mocker.patch(
         "documentai_api.jobs.cognito_post_confirmation.main.send_access_request_confirmation",
@@ -114,11 +123,10 @@ def test_main_sends_confirmation_with_empty_admin_list(mocker):
     mock_notify.assert_not_called()
 
 
-def test_main_continues_when_ses_fails(monkeypatch, mocker):
-    monkeypatch.setenv("ADMIN_NOTIFICATION_EMAILS_PARAM", "/docai/dev/admin-notification-emails")
+def test_main_continues_when_ses_fails(mocker):
     mocker.patch(
-        "documentai_api.jobs.cognito_post_confirmation.main.ssm_service.get_parameter",
-        return_value="ops@example.com",
+        "documentai_api.jobs.cognito_post_confirmation.main._recipients_table.get_by_notification_type",
+        return_value=[_recipient("ops@example.com")],
     )
     mocker.patch(
         "documentai_api.jobs.cognito_post_confirmation.main.send_access_request_confirmation",
@@ -129,7 +137,6 @@ def test_main_continues_when_ses_fails(monkeypatch, mocker):
         return_value="sent",
     )
 
-    # Should not raise even if confirmation failed
     main(_event())
 
     mock_notify.assert_called_once()

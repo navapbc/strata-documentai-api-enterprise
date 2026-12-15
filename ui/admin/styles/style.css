@@ -4323,3 +4323,57 @@ tr.saved {
 .inline-form input {
   flex: 1;
 }
+
+#add-recipient-form {
+  margin-bottom: 12px;
+}
+
+.recipients-table .col-checkbox {
+  text-align: center;
+}
+
+.recipients-table .col-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.recipients-table td.col-checkbox .toggle-switch {
+  vertical-align: middle;
+}
+
+.recipients-table .btn-icon {
+  color: #4b5563;
+  vertical-align: middle;
+}
+
+.recipients-table .btn-icon svg {
+  display: block;
+}
+
+.recipients-table .btn-icon.btn-icon-danger {
+  color: #6b7280;
+}
+
+.recipients-table .btn-icon:hover {
+  color: #111827;
+}
+
+.recipients-table .btn-icon.btn-icon-danger:hover {
+  color: #dc2626;
+}
+
+.recipients-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .recipients-table .btn-icon {
+    padding: 0.65rem;
+  }
+
+  .recipients-table th,
+  .recipients-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}

@@ -190,8 +190,8 @@ def test_send_recipient_added_email_sends_when_configured(monkeypatch, mocker):
     kwargs = mock_send.call_args.kwargs
     assert kwargs["recipient"] == "new@example.com"
     assert "Added" in kwargs["subject"]
-    assert "https://app.example.com/#users" in kwargs["html_body"]
-    assert "https://app.example.com/#users" in kwargs["text_body"]
+    assert "daily summary" in kwargs["html_body"]
+    assert "daily summary" in kwargs["text_body"]
 
 
 def test_send_recipient_added_email_returns_failed_on_ses_error(mocker):
@@ -227,8 +227,8 @@ def test_send_recipient_removed_email_sends_when_configured(mocker):
     kwargs = mock_send.call_args.kwargs
     assert kwargs["recipient"] == "old@example.com"
     assert "Removed" in kwargs["subject"]
-    assert "No further signup notifications" in kwargs["html_body"]
-    assert "No further signup notifications" in kwargs["text_body"]
+    assert "No further access-request notifications" in kwargs["html_body"]
+    assert "No further access-request notifications" in kwargs["text_body"]
 
 
 def test_send_recipient_removed_email_returns_failed_on_ses_error(mocker):

@@ -1,7 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { flush } from "../helpers.js";
 
-let SettingsView, mockGet, mockPut, mockToast;
+const RECIPIENT_A = {
+  id: "aaaa-1111",
+  email: "a@example.com",
+  sendAccessRequestNotifications: false,
+  sendUsageReportNotifications: false,
+};
+const RECIPIENT_B = {
+  id: "bbbb-2222",
+  email: "b@example.com",
+  sendAccessRequestNotifications: true,
+  sendUsageReportNotifications: true,
+};
+
+let SettingsView;
+let mockList, mockCreate, mockUpdate, mockDelete, mockTest, mockToast;
 let mockGetSlack, mockPutSlack, mockDeleteSlack, mockTestSlack;
 
 describe("settings view", () => {
@@ -10,8 +24,11 @@ describe("settings view", () => {
   beforeEach(async () => {
     vi.resetModules();
 
-    mockGet = vi.fn().mockResolvedValue({ emails: [] });
-    mockPut = vi.fn().mockResolvedValue({ emails: [] });
+    mockList = vi.fn().mockResolvedValue([]);
+    mockCreate = vi.fn();
+    mockUpdate = vi.fn();
+    mockDelete = vi.fn().mockResolvedValue(undefined);
+    mockTest = vi.fn().mockResolvedValue({ status: "sent", recipient: "a@example.com" });
     mockToast = { show: vi.fn() };
     mockGetSlack = vi.fn().mockResolvedValue({ configured: false, webhook_hint: null });
     mockPutSlack = vi.fn();
@@ -19,16 +36,15 @@ describe("settings view", () => {
     mockTestSlack = vi.fn().mockResolvedValue({ status: "sent" });
 
     vi.doMock("../../src/services/settings.js", () => ({
-      getNotificationEmails: mockGet,
-      putNotificationEmails: mockPut,
-      testNotificationEmails: vi.fn(),
+      listRecipients: mockList,
+      createRecipient: mockCreate,
+      updateRecipient: mockUpdate,
+      deleteRecipient: mockDelete,
+      testRecipient: mockTest,
       getSlackConfig: mockGetSlack,
       putSlackConfig: mockPutSlack,
       deleteSlackConfig: mockDeleteSlack,
       testSlackConfig: mockTestSlack,
-      getUsageReportEmails: vi.fn().mockResolvedValue({ emails: [] }),
-      putUsageReportEmails: vi.fn().mockResolvedValue({ emails: [] }),
-      testUsageReportEmails: vi.fn().mockResolvedValue({ status: "sent" }),
     }));
     vi.doMock("../../src/components/toast.js", () => mockToast);
 
@@ -41,162 +57,368 @@ describe("settings view", () => {
     document.body.innerHTML = "";
   });
 
-  it("mounts and calls getNotificationEmails", async () => {
+  it("mounts and calls listRecipients", async () => {
     SettingsView.mount(root);
     await flush();
-    expect(mockGet).toHaveBeenCalled();
+    expect(mockList).toHaveBeenCalled();
   });
 
-  it("renders no list items when there are no addresses", async () => {
+  it("renders no rows when there are no recipients", async () => {
     SettingsView.mount(root);
     await flush();
-    expect(root.querySelectorAll("#notification-emails-list li").length).toBe(0);
+    expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(0);
   });
 
-  it("renders each email as a list item", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+  it("renders each recipient as a table row", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A, RECIPIENT_B]);
     SettingsView.mount(root);
     await flush();
-    const items = root.querySelectorAll("#notification-emails-list li");
-    expect(items.length).toBe(2);
-    expect(items[0].textContent).toContain("a@example.com");
-    expect(items[1].textContent).toContain("b@example.com");
+    const rows = root.querySelectorAll("#recipients-tbody tr");
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain("a@example.com");
+    expect(rows[1].textContent).toContain("b@example.com");
   });
 
-  it("add form appends address and saves", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com"] });
-    mockPut.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+  it("checkboxes reflect stored notification preferences", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
     SettingsView.mount(root);
     await flush();
-
-    root.querySelector("#add-email-input").value = "b@example.com";
-    root.querySelector("#add-email-form").dispatchEvent(new Event("submit", { cancelable: true }));
-    await flush();
-
-    expect(mockPut).toHaveBeenCalledWith(["a@example.com", "b@example.com"]);
-    expect(mockToast.show).toHaveBeenCalledWith("Notification emails saved");
-    expect(root.querySelector("#add-email-input").value).toBe("");
+    const [accessCb, digestCb] = root.querySelectorAll("#recipients-tbody input[type=checkbox]");
+    expect(accessCb.checked).toBe(true);
+    expect(digestCb.checked).toBe(true);
   });
 
-  it("add with duplicate shows inline error and does not save", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com"] });
+  it("toggles are off for false preferences and mixed values render independently", async () => {
+    mockList.mockResolvedValue([
+      RECIPIENT_A,
+      { ...RECIPIENT_B, sendAccessRequestNotifications: false, sendUsageReportNotifications: true },
+    ]);
     SettingsView.mount(root);
     await flush();
-
-    root.querySelector("#add-email-input").value = "a@example.com";
-    root.querySelector("#add-email-form").dispatchEvent(new Event("submit", { cancelable: true }));
-    await flush();
-
-    expect(mockPut).not.toHaveBeenCalled();
-    expect(root.querySelector("#add-email-error").classList.contains("hidden")).toBe(false);
+    const boxes = [...root.querySelectorAll("#recipients-tbody input[type=checkbox]")];
+    expect(boxes.map((b) => b.checked)).toEqual([false, false, false, true]);
   });
 
-  it("add with empty input does nothing", async () => {
+  it("toggling a checkbox calls updateRecipient", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_A, sendAccessRequestNotifications: true });
     SettingsView.mount(root);
     await flush();
 
-    root.querySelector("#add-email-input").value = "   ";
-    root.querySelector("#add-email-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    const accessCb = root.querySelector(`#access-${RECIPIENT_A.id}`);
+    accessCb.checked = true;
+    accessCb.dispatchEvent(new Event("change"));
     await flush();
 
-    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockUpdate).toHaveBeenCalledWith(RECIPIENT_A.id, {
+      email: RECIPIENT_A.email,
+      sendAccessRequestNotifications: true,
+      sendUsageReportNotifications: false,
+    });
   });
 
-  it("remove button saves list without that address", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
-    mockPut.mockResolvedValue({ emails: ["b@example.com"] });
+  it("shows the spinner while saving, then restores the switch and flashes the row", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    let resolveUpdate;
+    mockUpdate.mockReturnValue(
+      new Promise((r) => {
+        resolveUpdate = r;
+      }),
+    );
     SettingsView.mount(root);
     await flush();
 
-    root.querySelector("#notification-emails-list li .btn-icon-danger").click();
-    await flush();
+    const accessCb = root.querySelector(`#access-${RECIPIENT_A.id}`);
+    const row = accessCb.closest("tr");
+    accessCb.checked = true;
+    accessCb.dispatchEvent(new Event("change"));
 
-    expect(mockPut).toHaveBeenCalledWith(["b@example.com"]);
-    expect(mockToast.show).toHaveBeenCalledWith("Notification emails saved");
+    expect(row.querySelector(".toggle-spinner")).not.toBeNull();
+    expect(root.querySelector(`#access-${RECIPIENT_A.id}`)).toBeNull();
+    // the other toggle in the row stays usable
+    expect(root.querySelector(`#digest-${RECIPIENT_A.id}`)).not.toBeNull();
+
+    resolveUpdate({ ...RECIPIENT_A, sendAccessRequestNotifications: true });
+    await flush();
+    // the spinner is held for a minimum time even when the save is instant
+    expect(row.querySelector(".toggle-spinner")).not.toBeNull();
+    await new Promise((r) => setTimeout(r, 600));
+
+    expect(row.querySelector(".toggle-spinner")).toBeNull();
+    expect(root.querySelector(`#access-${RECIPIENT_A.id}`).checked).toBe(true);
+    expect(row.classList.contains("saved")).toBe(true);
   });
 
-  it("load failure shows error toast", async () => {
-    mockGet.mockRejectedValue(new Error("network"));
+  it("toggling digest sends the current signup value", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_B, sendUsageReportNotifications: false });
     SettingsView.mount(root);
     await flush();
-    expect(mockToast.show).toHaveBeenCalledWith("Failed to load notification emails", "error");
+
+    const digestCb = root.querySelector(`#digest-${RECIPIENT_B.id}`);
+    digestCb.checked = false;
+    digestCb.dispatchEvent(new Event("change"));
+    await flush();
+
+    expect(mockUpdate).toHaveBeenCalledWith(RECIPIENT_B.id, {
+      email: RECIPIENT_B.email,
+      sendAccessRequestNotifications: true,
+      sendUsageReportNotifications: false,
+    });
   });
 
-  it("save failure shows error toast", async () => {
-    mockGet.mockResolvedValue({ emails: [] });
-    mockPut.mockRejectedValue(new Error("network"));
+  it("failed checkbox update reverts the checkbox and shows error toast", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    mockUpdate.mockRejectedValue(new Error("network"));
     SettingsView.mount(root);
     await flush();
 
-    root.querySelector("#add-email-input").value = "a@example.com";
-    root.querySelector("#add-email-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    const accessCb = root.querySelector(`#access-${RECIPIENT_A.id}`);
+    accessCb.checked = true;
+    accessCb.dispatchEvent(new Event("change"));
     await flush();
 
-    expect(mockToast.show).toHaveBeenCalledWith("Failed to save notification emails", "error");
+    expect(accessCb.checked).toBe(false);
+    expect(mockToast.show).toHaveBeenCalledWith("Failed to update recipient", "error");
   });
 
-  it("email badge shows Not configured when there are no addresses", async () => {
+  it("add form creates a recipient and appends a row", async () => {
+    mockCreate.mockResolvedValue(RECIPIENT_A);
     SettingsView.mount(root);
     await flush();
-    const badge = root.querySelector("#email-config-status");
+
+    root.querySelector("#add-recipient-input").value = "a@example.com";
+    root
+      .querySelector("#add-recipient-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(mockCreate).toHaveBeenCalledWith({ email: "a@example.com" });
+    expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(1);
+    expect(root.querySelector("#add-recipient-input").value).toBe("");
+    expect(mockToast.show).toHaveBeenCalledWith("a@example.com added");
+  });
+
+  it("add with empty input shows a message and does not call the API", async () => {
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#add-recipient-input").value = "   ";
+    root
+      .querySelector("#add-recipient-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(mockCreate).not.toHaveBeenCalled();
+    const err = root.querySelector("#add-recipient-error");
+    expect(err.classList.contains("hidden")).toBe(false);
+    expect(err.textContent).toContain("Enter an email address");
+  });
+
+  it("add with 409 shows inline duplicate error", async () => {
+    mockCreate.mockRejectedValue({ status: 409 });
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#add-recipient-input").value = "a@example.com";
+    root
+      .querySelector("#add-recipient-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(root.querySelector("#add-recipient-error").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#add-recipient-error").textContent).toContain("already in the list");
+  });
+
+  it("add with 422 shows inline invalid email error", async () => {
+    mockCreate.mockRejectedValue({ status: 422 });
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#add-recipient-input").value = "bad";
+    root
+      .querySelector("#add-recipient-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(root.querySelector("#add-recipient-error").textContent).toContain("Invalid email");
+  });
+
+  it("remove button opens the modal without deleting", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon-danger").click();
+    await flush();
+
+    const modal = root.querySelector("#remove-recipient-modal");
+    expect(modal.classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#remove-recipient-email").textContent).toBe(RECIPIENT_A.email);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("cancelling the remove modal keeps the row", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon-danger").click();
+    root.querySelector("#remove-recipient-cancel").click();
+    await flush();
+
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(root.querySelector("#remove-recipient-modal").classList.contains("hidden")).toBe(true);
+    expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(1);
+  });
+
+  it("confirming the remove modal calls deleteRecipient and removes the row", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A, RECIPIENT_B]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon-danger").click();
+    root.querySelector("#remove-recipient-confirm").click();
+    await flush();
+
+    expect(mockDelete).toHaveBeenCalledWith(RECIPIENT_A.id);
+    expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(1);
+    expect(root.querySelector("#remove-recipient-modal").classList.contains("hidden")).toBe(true);
+    expect(mockToast.show).toHaveBeenCalledWith("a@example.com removed");
+  });
+
+  it("failed remove shows the error in the modal and keeps the row", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    mockDelete.mockRejectedValue(new Error("network"));
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon-danger").click();
+    root.querySelector("#remove-recipient-confirm").click();
+    await flush();
+
+    expect(root.querySelectorAll("#recipients-tbody tr").length).toBe(1);
+    const err = root.querySelector("#remove-recipient-error");
+    expect(err.classList.contains("hidden")).toBe(false);
+    expect(err.textContent).toContain("Failed to remove");
+  });
+
+  it("test button opens a confirm step without sending", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon:not(.btn-icon-danger)").click();
+    await flush();
+
+    expect(mockTest).not.toHaveBeenCalled();
+    expect(root.querySelector("#test-recipient-modal").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#test-recipient-title").textContent).toBe("Send test email?");
+    expect(root.querySelector("#test-recipient-message").textContent).toContain(RECIPIENT_A.email);
+    expect(root.querySelector("#test-recipient-send").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#test-recipient-close").classList.contains("hidden")).toBe(true);
+  });
+
+  it("cancelling the test modal does not send", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon:not(.btn-icon-danger)").click();
+    root.querySelector("#test-recipient-cancel").click();
+    await flush();
+
+    expect(mockTest).not.toHaveBeenCalled();
+    expect(root.querySelector("#test-recipient-modal").classList.contains("hidden")).toBe(true);
+  });
+
+  it("confirming sends the test email and shows the sent result", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon:not(.btn-icon-danger)").click();
+    root.querySelector("#test-recipient-send").click();
+    await flush();
+
+    expect(mockTest).toHaveBeenCalledWith(RECIPIENT_A.id);
+    expect(root.querySelector("#test-recipient-title").textContent).toBe("Test email sent");
+    expect(root.querySelector("#test-recipient-message").textContent).toContain(RECIPIENT_A.email);
+    expect(root.querySelector("#test-recipient-send").classList.contains("hidden")).toBe(true);
+    expect(root.querySelector("#test-recipient-close").classList.contains("hidden")).toBe(false);
+
+    root.querySelector("#test-recipient-close").click();
+    expect(root.querySelector("#test-recipient-modal").classList.contains("hidden")).toBe(true);
+  });
+
+  it("failed test shows the failed result", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    mockTest.mockRejectedValue(new Error("network"));
+    SettingsView.mount(root);
+    await flush();
+
+    root.querySelector("#recipients-tbody tr .btn-icon:not(.btn-icon-danger)").click();
+    root.querySelector("#test-recipient-send").click();
+    await flush();
+
+    expect(root.querySelector("#test-recipient-modal").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#test-recipient-title").textContent).toBe("Test email failed");
+  });
+
+  it("status badge shows Not configured when empty", async () => {
+    SettingsView.mount(root);
+    await flush();
+    const badge = root.querySelector("#recipients-status");
     expect(badge.textContent).toBe("Not configured");
     expect(badge.classList.contains("badge-muted")).toBe(true);
   });
 
-  it("email badge shows the recipient count", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com"] });
+  it("status badge shows recipient count", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
     SettingsView.mount(root);
     await flush();
-    const badge = root.querySelector("#email-config-status");
+    const badge = root.querySelector("#recipients-status");
     expect(badge.textContent).toBe("1 recipient");
     expect(badge.classList.contains("badge-success")).toBe(true);
   });
 
-  it("email badge pluralizes and updates after adding an address", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com"] });
-    mockPut.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
+  it("status badge pluralizes", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A, RECIPIENT_B]);
     SettingsView.mount(root);
     await flush();
-    root.querySelector("#add-email-input").value = "b@example.com";
-    root.querySelector("#add-email-form").dispatchEvent(new Event("submit", { cancelable: true }));
-    await flush();
-    expect(root.querySelector("#email-config-status").textContent).toBe("2 recipients");
+    expect(root.querySelector("#recipients-status").textContent).toBe("2 recipients");
   });
 
-  it("shows loading badges and a loading row before the data arrives", async () => {
-    mockGet.mockReturnValue(new Promise(() => {}));
+  it("shows Loading… badge before data arrives", async () => {
+    mockList.mockReturnValue(new Promise(() => {}));
     mockGetSlack.mockReturnValue(new Promise(() => {}));
     SettingsView.mount(root);
-    expect(root.querySelector("#email-config-status").textContent).toBe("Loading…");
+    expect(root.querySelector("#recipients-status").textContent).toBe("Loading…");
     expect(root.querySelector("#slack-config-status").textContent).toBe("Loading…");
-    expect(root.querySelector("#notification-emails-list").textContent).toContain("Loading");
-    expect(root.querySelector("#notification-emails-list").getAttribute("aria-busy")).toBe("true");
   });
 
-  it("locks the add form until the list has loaded", async () => {
+  it("add form is locked until list loads", async () => {
     let resolve;
-    mockGet.mockReturnValue(new Promise((r) => (resolve = r)));
+    mockList.mockReturnValue(new Promise((r) => (resolve = r)));
     SettingsView.mount(root);
-    expect(root.querySelector("#add-email-input").disabled).toBe(true);
-    expect(root.querySelector("#add-email-form button").disabled).toBe(true);
+    expect(root.querySelector("#add-recipient-input").disabled).toBe(true);
+    expect(root.querySelector("#add-recipient-form button").disabled).toBe(true);
 
-    resolve({ emails: ["a@example.com"] });
+    resolve([RECIPIENT_A]);
     await flush();
-    expect(root.querySelector("#add-email-input").disabled).toBe(false);
-    expect(root.querySelector("#add-email-form button").disabled).toBe(false);
-    expect(root.querySelector("#notification-emails-list").getAttribute("aria-busy")).toBe("false");
-    expect(root.querySelector(".email-list-loading")).toBeNull();
+    expect(root.querySelector("#add-recipient-input").disabled).toBe(false);
+    expect(root.querySelector("#add-recipient-form button").disabled).toBe(false);
   });
 
-  it("shows Unavailable and keeps the add form locked when the list fails to load", async () => {
-    mockGet.mockRejectedValue(new Error("network"));
+  it("load failure shows Unavailable badge and error toast, keeps form locked", async () => {
+    mockList.mockRejectedValue(new Error("network"));
     SettingsView.mount(root);
     await flush();
-    const badge = root.querySelector("#email-config-status");
+    const badge = root.querySelector("#recipients-status");
     expect(badge.textContent).toBe("Unavailable");
     expect(badge.classList.contains("badge-danger")).toBe(true);
-    expect(root.querySelector("#add-email-input").disabled).toBe(true);
-    expect(root.querySelector(".email-list-loading")).toBeNull();
+    expect(root.querySelector("#add-recipient-input").disabled).toBe(true);
+    expect(mockToast.show).toHaveBeenCalledWith("Failed to load notification recipients", "error");
   });
 
   it("shows Unavailable on the Slack badge when the config fails to load", async () => {
@@ -207,19 +429,6 @@ describe("settings view", () => {
     expect(badge.textContent).toBe("Unavailable");
     expect(badge.classList.contains("badge-danger")).toBe(true);
     expect(root.querySelector("#test-slack-btn").disabled).toBe(true);
-  });
-
-  it("disables Send test email until an address exists", async () => {
-    SettingsView.mount(root);
-    await flush();
-    expect(root.querySelector("#test-email-btn").disabled).toBe(true);
-  });
-
-  it("enables Send test email when addresses exist", async () => {
-    mockGet.mockResolvedValue({ emails: ["a@example.com"] });
-    SettingsView.mount(root);
-    await flush();
-    expect(root.querySelector("#test-email-btn").disabled).toBe(false);
   });
 
   describe("slack card", () => {
@@ -301,162 +510,44 @@ describe("settings view", () => {
       expect(mockToast.show).toHaveBeenCalledWith("Test Slack message sent");
     });
 
-    it("Remove asks for confirmation and resets the card", async () => {
+    it("Remove opens the modal and confirming resets the card", async () => {
       mockGetSlack.mockResolvedValue({ configured: true, webhook_hint: null });
-      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
       SettingsView.mount(root);
       await flush();
       root.querySelector("#remove-slack-btn").click();
+      expect(root.querySelector("#remove-slack-modal").classList.contains("hidden")).toBe(false);
+      expect(mockDeleteSlack).not.toHaveBeenCalled();
+      root.querySelector("#remove-slack-confirm").click();
       await flush();
-      expect(confirm).toHaveBeenCalled();
       expect(mockDeleteSlack).toHaveBeenCalled();
       expect(status(root).textContent).toBe("Not configured");
       expect(root.querySelector("#test-slack-btn").disabled).toBe(true);
-      confirm.mockRestore();
+      expect(root.querySelector("#remove-slack-modal").classList.contains("hidden")).toBe(true);
     });
 
-    it("Remove does nothing when the confirmation is declined", async () => {
+    it("Cancel closes the modal without removing", async () => {
       mockGetSlack.mockResolvedValue({ configured: true, webhook_hint: null });
-      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
       SettingsView.mount(root);
       await flush();
       root.querySelector("#remove-slack-btn").click();
+      root.querySelector("#remove-slack-cancel").click();
       await flush();
       expect(mockDeleteSlack).not.toHaveBeenCalled();
       expect(status(root).textContent).toBe("Connected");
-      confirm.mockRestore();
-    });
-  });
-
-  describe("digest card", () => {
-    let mockGetDigest, mockPutDigest, mockTestDigest;
-
-    beforeEach(async () => {
-      vi.resetModules();
-
-      mockGetDigest = vi.fn().mockResolvedValue({ emails: [] });
-      mockPutDigest = vi.fn().mockResolvedValue({ emails: [] });
-      mockTestDigest = vi.fn().mockResolvedValue({ status: "sent" });
-
-      vi.doMock("../../src/services/settings.js", () => ({
-        getNotificationEmails: vi.fn().mockResolvedValue({ emails: [] }),
-        putNotificationEmails: vi.fn().mockResolvedValue({ emails: [] }),
-        testNotificationEmails: vi.fn(),
-        getSlackConfig: vi.fn().mockResolvedValue({ configured: false, webhook_hint: null }),
-        putSlackConfig: vi.fn(),
-        deleteSlackConfig: vi.fn().mockResolvedValue({ configured: false, webhook_hint: null }),
-        testSlackConfig: vi.fn(),
-        getUsageReportEmails: mockGetDigest,
-        putUsageReportEmails: mockPutDigest,
-        testUsageReportEmails: mockTestDigest,
-      }));
-      vi.doMock("../../src/components/toast.js", () => mockToast);
-
-      SettingsView = await import("../../src/views/settings/settings.js");
+      expect(root.querySelector("#remove-slack-modal").classList.contains("hidden")).toBe(true);
     });
 
-    it("mounts and calls getUsageReportEmails", async () => {
+    it("failed Remove shows the error in the modal", async () => {
+      mockGetSlack.mockResolvedValue({ configured: true, webhook_hint: null });
+      mockDeleteSlack.mockRejectedValue(new Error("network"));
       SettingsView.mount(root);
       await flush();
-      expect(mockGetDigest).toHaveBeenCalled();
-    });
-
-    it("renders each digest email as a list item", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
-      SettingsView.mount(root);
+      root.querySelector("#remove-slack-btn").click();
+      root.querySelector("#remove-slack-confirm").click();
       await flush();
-      const items = root.querySelectorAll("#digest-emails-list li");
-      expect(items.length).toBe(2);
-      expect(items[0].textContent).toContain("a@example.com");
-    });
-
-    it("add form appends address and saves", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
-      mockPutDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
-      SettingsView.mount(root);
-      await flush();
-
-      root.querySelector("#add-digest-email-input").value = "b@example.com";
-      root
-        .querySelector("#add-digest-email-form")
-        .dispatchEvent(new Event("submit", { cancelable: true }));
-      await flush();
-
-      expect(mockPutDigest).toHaveBeenCalledWith(["a@example.com", "b@example.com"]);
-      expect(mockToast.show).toHaveBeenCalledWith("Digest emails saved");
-      expect(root.querySelector("#add-digest-email-input").value).toBe("");
-    });
-
-    it("add with duplicate shows inline error and does not save", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
-      SettingsView.mount(root);
-      await flush();
-
-      root.querySelector("#add-digest-email-input").value = "a@example.com";
-      root
-        .querySelector("#add-digest-email-form")
-        .dispatchEvent(new Event("submit", { cancelable: true }));
-      await flush();
-
-      expect(mockPutDigest).not.toHaveBeenCalled();
-      expect(root.querySelector("#add-digest-email-error").classList.contains("hidden")).toBe(
-        false,
-      );
-    });
-
-    it("remove button saves list without that address", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com", "b@example.com"] });
-      mockPutDigest.mockResolvedValue({ emails: ["b@example.com"] });
-      SettingsView.mount(root);
-      await flush();
-
-      root.querySelector("#digest-emails-list li .btn-icon-danger").click();
-      await flush();
-
-      expect(mockPutDigest).toHaveBeenCalledWith(["b@example.com"]);
-    });
-
-    it("load failure shows Unavailable badge and error toast", async () => {
-      mockGetDigest.mockRejectedValue(new Error("network"));
-      SettingsView.mount(root);
-      await flush();
-      const badge = root.querySelector("#digest-config-status");
-      expect(badge.textContent).toBe("Unavailable");
-      expect(badge.classList.contains("badge-danger")).toBe(true);
-      expect(mockToast.show).toHaveBeenCalledWith("Failed to load digest emails", "error");
-    });
-
-    it("badge shows Not configured when empty", async () => {
-      SettingsView.mount(root);
-      await flush();
-      const badge = root.querySelector("#digest-config-status");
-      expect(badge.textContent).toBe("Not configured");
-      expect(badge.classList.contains("badge-muted")).toBe(true);
-    });
-
-    it("badge shows recipient count when addresses exist", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
-      SettingsView.mount(root);
-      await flush();
-      const badge = root.querySelector("#digest-config-status");
-      expect(badge.textContent).toBe("1 recipient");
-      expect(badge.classList.contains("badge-success")).toBe(true);
-    });
-
-    it("Send test email button is disabled until an address exists", async () => {
-      SettingsView.mount(root);
-      await flush();
-      expect(root.querySelector("#test-digest-btn").disabled).toBe(true);
-    });
-
-    it("Send test email calls testUsageReportEmails and shows toast", async () => {
-      mockGetDigest.mockResolvedValue({ emails: ["a@example.com"] });
-      SettingsView.mount(root);
-      await flush();
-      root.querySelector("#test-digest-btn").click();
-      await flush();
-      expect(mockTestDigest).toHaveBeenCalled();
-      expect(mockToast.show).toHaveBeenCalledWith("Test email sent");
+      const err = root.querySelector("#remove-slack-error");
+      expect(err.classList.contains("hidden")).toBe(false);
+      expect(status(root).textContent).toBe("Connected");
     });
   });
 
