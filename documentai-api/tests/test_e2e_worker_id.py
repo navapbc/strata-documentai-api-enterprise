@@ -23,9 +23,11 @@ def _request(workerinput=None):
 
 @pytest.mark.skipif(_worker_id is None, reason="cannot unwrap the fixture in this pytest version")
 def test_serial_run_maps_master_to_local():
+    assert _worker_id is not None
     assert _worker_id(_request()) == "local"
 
 
 @pytest.mark.skipif(_worker_id is None, reason="cannot unwrap the fixture in this pytest version")
 def test_xdist_worker_keeps_its_id():
+    assert _worker_id is not None
     assert _worker_id(_request({"workerid": "gw3"})) == "gw3"

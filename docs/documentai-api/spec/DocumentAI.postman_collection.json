@@ -5,7 +5,7 @@
       "description": "",
       "item": [
         {
-          "id": "f12d6cd5-c421-4ac0-8b7d-b9b191a5ae90",
+          "id": "8616e983-6e78-444e-aa9e-d0a2931ede85",
           "name": "Create Document",
           "request": {
             "name": "Create Document",
@@ -62,7 +62,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "sm",
+                  "value": "q",
                   "type": "text"
                 },
                 {
@@ -71,7 +71,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_document_id",
-                  "value": "/Hcek",
+                  "value": "LHVc0TW",
                   "type": "text"
                 },
                 {
@@ -80,7 +80,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_system_id",
-                  "value": "H0",
+                  "value": "GtIRfR",
                   "type": "text"
                 },
                 {
@@ -123,7 +123,7 @@
           },
           "response": [
             {
-              "id": "2720a785-c9d3-408c-8eb6-22da751c243d",
+              "id": "f9a3b153-2aed-42dc-b755-cc0ae48458b8",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -183,7 +183,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "sm",
+                      "value": "q",
                       "type": "text"
                     },
                     {
@@ -192,7 +192,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "/Hcek",
+                      "value": "LHVc0TW",
                       "type": "text"
                     },
                     {
@@ -201,7 +201,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "H0",
+                      "value": "GtIRfR",
                       "type": "text"
                     },
                     {
@@ -238,7 +238,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "04b7f6e9-0294-492e-81f3-ec3e4b646fb1",
+              "id": "a2912e5c-8445-42f9-b275-86991038e736",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -298,7 +298,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "sm",
+                      "value": "q",
                       "type": "text"
                     },
                     {
@@ -307,7 +307,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "/Hcek",
+                      "value": "LHVc0TW",
                       "type": "text"
                     },
                     {
@@ -316,7 +316,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "H0",
+                      "value": "GtIRfR",
                       "type": "text"
                     },
                     {
@@ -359,7 +359,7 @@
           }
         },
         {
-          "id": "242bb041-9aa7-46c2-9d78-7b7ceb6dbb9f",
+          "id": "d7f71449-27be-425c-98e6-bea613d1ed81",
           "name": "Create Document Wait",
           "request": {
             "name": "Create Document Wait",
@@ -445,7 +445,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "l4-",
+                  "value": "nik-zm1i",
                   "type": "text"
                 },
                 {
@@ -454,7 +454,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_document_id",
-                  "value": "1AkvT",
+                  "value": "JdzV5BI96",
                   "type": "text"
                 },
                 {
@@ -463,7 +463,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_system_id",
-                  "value": "SGo-Dh8ryaa",
+                  "value": "x",
                   "type": "text"
                 },
                 {
@@ -506,7 +506,7 @@
           },
           "response": [
             {
-              "id": "a37a34df-49a4-4a74-b786-c645f60282db",
+              "id": "ff53a007-bacb-4922-bd2d-135081935fbc",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -595,7 +595,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "l4-",
+                      "value": "nik-zm1i",
                       "type": "text"
                     },
                     {
@@ -604,7 +604,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "1AkvT",
+                      "value": "JdzV5BI96",
                       "type": "text"
                     },
                     {
@@ -613,7 +613,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "SGo-Dh8ryaa",
+                      "value": "x",
                       "type": "text"
                     },
                     {
@@ -645,12 +645,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\",\n    \"key_1\": 6034.208105506036\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\"\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "06c28b07-6495-4e58-a5ab-ec46b0164b75",
+              "id": "9091b1c4-f7c4-4a0c-bfe2-c397912bbad2",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -739,7 +739,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "l4-",
+                      "value": "nik-zm1i",
                       "type": "text"
                     },
                     {
@@ -748,7 +748,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "1AkvT",
+                      "value": "JdzV5BI96",
                       "type": "text"
                     },
                     {
@@ -757,7 +757,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "SGo-Dh8ryaa",
+                      "value": "x",
                       "type": "text"
                     },
                     {
@@ -800,7 +800,7 @@
           }
         },
         {
-          "id": "4db44039-b09b-42e9-aa2f-58b2cce773b8",
+          "id": "f65afcbc-8bb3-4499-beb8-ee2d04db59d5",
           "name": "Upload Document Batch",
           "request": {
             "name": "Upload Document Batch",
@@ -868,7 +868,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "91bt"
+                  "value": "ms"
                 },
                 {
                   "disabled": false,
@@ -919,7 +919,7 @@
           },
           "response": [
             {
-              "id": "2978f2f5-848f-47d3-9c05-235b29abd1f4",
+              "id": "0727b7f9-9cdc-4e62-89f4-7650a0e0fcd5",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -990,7 +990,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "91bt"
+                      "value": "ms"
                     },
                     {
                       "disabled": false,
@@ -1035,7 +1035,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "fabdd50a-f0bd-4b4b-864e-5b2d59ba1ecd",
+              "id": "a9b7b663-8976-44ff-975f-f27c975c285c",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -1106,7 +1106,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "91bt"
+                      "value": "ms"
                     },
                     {
                       "disabled": false,
@@ -1157,7 +1157,7 @@
           }
         },
         {
-          "id": "2e32bd41-7579-4e89-80c1-0e5722cb80b6",
+          "id": "83cb0737-cbc8-4279-adfd-c16f03e3320b",
           "name": "Upload Zip Batch",
           "request": {
             "name": "Upload Zip Batch",
@@ -1217,7 +1217,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "2d"
+                  "value": "a"
                 },
                 {
                   "disabled": false,
@@ -1268,7 +1268,7 @@
           },
           "response": [
             {
-              "id": "4316ac02-97c5-4470-ab9a-2854fb1d5607",
+              "id": "51ef79e7-75c0-4921-ae1f-54ad1932be25",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -1331,7 +1331,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "2d"
+                      "value": "a"
                     },
                     {
                       "disabled": false,
@@ -1376,7 +1376,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "994a1584-dc6f-4f98-a298-e0534ad96178",
+              "id": "6a13f6bf-ae4d-4e84-b7b4-db137d2a1a15",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -1439,7 +1439,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "2d"
+                      "value": "a"
                     },
                     {
                       "disabled": false,
@@ -1490,7 +1490,7 @@
           }
         },
         {
-          "id": "054d4ffc-2dfb-4da3-a305-b5ef89e5a3f8",
+          "id": "6aa72aa0-e282-4925-bc4d-03525e35859b",
           "name": "Create Presigned Upload Url",
           "request": {
             "name": "Create Presigned Upload Url",
@@ -1558,7 +1558,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "qq8g-pj14_"
+                  "value": "_2lc_xc97"
                 },
                 {
                   "disabled": false,
@@ -1567,7 +1567,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_document_id",
-                  "value": "sRdw0bne"
+                  "value": "7"
                 },
                 {
                   "disabled": false,
@@ -1585,7 +1585,7 @@
                     "type": "text/plain"
                   },
                   "key": "external_system_id",
-                  "value": "1cCf"
+                  "value": "Ue"
                 },
                 {
                   "disabled": false,
@@ -1618,7 +1618,7 @@
           },
           "response": [
             {
-              "id": "2144d98c-7159-4fbc-9640-13e1db6e789f",
+              "id": "a91c73f9-0e74-4a23-90c3-a766ea757fb7",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -1689,7 +1689,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "qq8g-pj14_"
+                      "value": "_2lc_xc97"
                     },
                     {
                       "disabled": false,
@@ -1698,7 +1698,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "sRdw0bne"
+                      "value": "7"
                     },
                     {
                       "disabled": false,
@@ -1716,7 +1716,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "1cCf"
+                      "value": "Ue"
                     },
                     {
                       "disabled": false,
@@ -1738,12 +1738,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"uploadUrl\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\",\n    \"key_2\": \"<string>\",\n    \"key_3\": \"<string>\"\n  },\n  \"jobId\": \"<string>\",\n  \"expiresIn\": \"<integer>\",\n  \"maxSizeBytes\": \"<integer>\",\n  \"method\": \"POST\"\n}",
+              "body": "{\n  \"uploadUrl\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"<string>\"\n  },\n  \"jobId\": \"<string>\",\n  \"expiresIn\": \"<integer>\",\n  \"maxSizeBytes\": \"<integer>\",\n  \"method\": \"POST\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "ec0f4e9c-f2bd-44df-b8d7-757046bf6d6b",
+              "id": "d3591d11-587b-4d9c-916e-7193b28d8721",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -1814,7 +1814,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "qq8g-pj14_"
+                      "value": "_2lc_xc97"
                     },
                     {
                       "disabled": false,
@@ -1823,7 +1823,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_document_id",
-                      "value": "sRdw0bne"
+                      "value": "7"
                     },
                     {
                       "disabled": false,
@@ -1841,7 +1841,7 @@
                         "type": "text/plain"
                       },
                       "key": "external_system_id",
-                      "value": "1cCf"
+                      "value": "Ue"
                     },
                     {
                       "disabled": false,
@@ -1880,7 +1880,7 @@
       "description": "",
       "item": [
         {
-          "id": "6dbdcf31-f4eb-4b51-afb6-ac2cbd6485c2",
+          "id": "ea1a8ba5-230e-4507-8699-cedcd6a2bf94",
           "name": "Get Document Results",
           "request": {
             "name": "Get Document Results",
@@ -1967,7 +1967,7 @@
           },
           "response": [
             {
-              "id": "625378f6-aa0c-4db0-a93f-13abdb9df937",
+              "id": "2575b4e9-dcae-44a8-9ec0-c3ff891de436",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -2046,12 +2046,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\",\n    \"key_1\": 6034.208105506036\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\"\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "3ab7edc0-9635-4a0e-a491-079de7899205",
+              "id": "5f043c7e-3788-452a-ba60-36edf0f81ee1",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -2141,7 +2141,7 @@
           }
         },
         {
-          "id": "694f53ec-c7f8-4261-ae8a-0e72ce064b29",
+          "id": "15a4c694-3eff-4473-af55-ec833ebce4e6",
           "name": "Search Documents",
           "request": {
             "name": "Search Documents",
@@ -2202,7 +2202,7 @@
           },
           "response": [
             {
-              "id": "2c5459c5-5400-449e-8b38-332e7b060afd",
+              "id": "9515d3f9-c7ea-4ff1-830d-ba57435ce9fd",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -2255,12 +2255,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"results\": [\n    {\n      \"jobId\": \"<string>\",\n      \"jobStatus\": \"<string>\",\n      \"message\": \"<string>\",\n      \"createdAt\": \"<dateTime>\",\n      \"completedAt\": \"<dateTime>\",\n      \"totalProcessingTimeSeconds\": \"<number>\",\n      \"matchedDocumentClass\": \"<string>\",\n      \"fields\": {\n        \"key_0\": \"string\",\n        \"key_1\": 7405,\n        \"key_2\": 1013.0840025734122\n      },\n      \"error\": \"<string>\",\n      \"additionalInfo\": \"<string>\",\n      \"responseCode\": \"<string>\",\n      \"responseMessage\": \"<string>\",\n      \"missingRequiredFieldList\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"belowExtractionConfidenceFloor\": \"<boolean>\",\n      \"userProvidedDocumentCategory\": \"<string>\",\n      \"isCompleted\": false,\n      \"isFailed\": false,\n      \"inferredDocumentType\": \"<string>\"\n    },\n    {\n      \"jobId\": \"<string>\",\n      \"jobStatus\": \"<string>\",\n      \"message\": \"<string>\",\n      \"createdAt\": \"<dateTime>\",\n      \"completedAt\": \"<dateTime>\",\n      \"totalProcessingTimeSeconds\": \"<number>\",\n      \"matchedDocumentClass\": \"<string>\",\n      \"fields\": {\n        \"key_0\": \"string\",\n        \"key_1\": 5764.667077044134\n      },\n      \"error\": \"<string>\",\n      \"additionalInfo\": \"<string>\",\n      \"responseCode\": \"<string>\",\n      \"responseMessage\": \"<string>\",\n      \"missingRequiredFieldList\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"belowExtractionConfidenceFloor\": \"<boolean>\",\n      \"userProvidedDocumentCategory\": \"<string>\",\n      \"isCompleted\": false,\n      \"isFailed\": false,\n      \"inferredDocumentType\": \"<string>\"\n    }\n  ]\n}",
+              "body": "{\n  \"results\": [\n    {\n      \"jobId\": \"<string>\",\n      \"jobStatus\": \"<string>\",\n      \"message\": \"<string>\",\n      \"createdAt\": \"<dateTime>\",\n      \"completedAt\": \"<dateTime>\",\n      \"totalProcessingTimeSeconds\": \"<number>\",\n      \"matchedDocumentClass\": \"<string>\",\n      \"fields\": {\n        \"key_0\": 8268.25842919263,\n        \"key_1\": 3012\n      },\n      \"error\": \"<string>\",\n      \"additionalInfo\": \"<string>\",\n      \"responseCode\": \"<string>\",\n      \"responseMessage\": \"<string>\",\n      \"missingRequiredFieldList\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"belowExtractionConfidenceFloor\": \"<boolean>\",\n      \"userProvidedDocumentCategory\": \"<string>\",\n      \"isCompleted\": false,\n      \"isFailed\": false,\n      \"inferredDocumentType\": \"<string>\"\n    },\n    {\n      \"jobId\": \"<string>\",\n      \"jobStatus\": \"<string>\",\n      \"message\": \"<string>\",\n      \"createdAt\": \"<dateTime>\",\n      \"completedAt\": \"<dateTime>\",\n      \"totalProcessingTimeSeconds\": \"<number>\",\n      \"matchedDocumentClass\": \"<string>\",\n      \"fields\": {\n        \"key_0\": false,\n        \"key_1\": true\n      },\n      \"error\": \"<string>\",\n      \"additionalInfo\": \"<string>\",\n      \"responseCode\": \"<string>\",\n      \"responseMessage\": \"<string>\",\n      \"missingRequiredFieldList\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"belowExtractionConfidenceFloor\": \"<boolean>\",\n      \"userProvidedDocumentCategory\": \"<string>\",\n      \"isCompleted\": false,\n      \"isFailed\": false,\n      \"inferredDocumentType\": \"<string>\"\n    }\n  ]\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "161b11cb-e4b6-467e-868e-99626dca78d9",
+              "id": "29391df0-8431-4fe8-9e1c-c894d699e4e7",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -2324,7 +2324,7 @@
           }
         },
         {
-          "id": "de1648f9-4c9c-40a4-b492-e494fd46ffbe",
+          "id": "8d750022-b68d-4495-92dc-08696b751ad0",
           "name": "Get Batch Status",
           "request": {
             "name": "Get Batch Status",
@@ -2383,7 +2383,7 @@
           },
           "response": [
             {
-              "id": "6d82ed73-c1f9-4fff-8d50-34b95fbfacd5",
+              "id": "e94132db-a134-461b-9b77-295768412b06",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -2439,7 +2439,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "bfe3dadd-e612-41cf-8c44-ad1597588eaa",
+              "id": "eac55889-57eb-46db-ac75-3d33a98ded50",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -2501,7 +2501,7 @@
           }
         },
         {
-          "id": "31b064c4-fd7b-4e77-ac14-2306e573fb90",
+          "id": "d88f6ac8-4203-4499-b646-9015466c30f9",
           "name": "Get Metrics",
           "request": {
             "name": "Get Metrics",
@@ -2585,7 +2585,7 @@
           },
           "response": [
             {
-              "id": "e2e5b86e-9e30-4235-ac53-1b14e8b9d2aa",
+              "id": "c67ea83d-b728-46b0-a8ee-0c7c2b559f72",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -2661,12 +2661,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"startDate\": \"<string>\",\n  \"endDate\": \"<string>\",\n  \"granularity\": \"<string>\",\n  \"summary\": {\n    \"totalRecords\": 0,\n    \"totalBdaInvocations\": 0,\n    \"totalTextractExtractions\": 0,\n    \"totalExtractionInvocations\": 0,\n    \"totalDocumentsRecognized\": 0,\n    \"byStatus\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byClassification\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\",\n      \"key_2\": \"<integer>\"\n    },\n    \"byResponseCode\": {\n      \"key_0\": \"<integer>\"\n    },\n    \"byFileType\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\",\n      \"key_2\": \"<integer>\"\n    },\n    \"byUserCategory\": {\n      \"key_0\": \"<integer>\"\n    },\n    \"byUploadMethod\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byHour\": {\n      \"key_0\": \"<integer>\"\n    },\n    \"timingStats\": {\n      \"totalProcessingTimeAvg\": 0,\n      \"totalProcessingTimeSum\": 0,\n      \"totalProcessingTimeCount\": 0,\n      \"bdaProcessingTimeAvg\": 0,\n      \"bdaProcessingTimeSum\": 0,\n      \"bdaProcessingTimeCount\": 0,\n      \"bdaWaitTimeAvg\": 0,\n      \"bdaWaitTimeSum\": 0,\n      \"bdaWaitTimeCount\": 0\n    },\n    \"usageStats\": {\n      \"totalFileSizeBytes\": 0,\n      \"totalPages\": 0,\n      \"totalBdaPages\": 0,\n      \"totalBedrockInputTokens\": 0,\n      \"totalBedrockOutputTokens\": 0,\n      \"totalEstimatedCost\": 0,\n      \"byModel\": {\n        \"key_0\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        },\n        \"key_1\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        },\n        \"key_2\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        }\n      }\n    }\n  },\n  \"dailyStats\": [\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\",\n        \"key_3\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    },\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    }\n  ],\n  \"monthlyStats\": [\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    },\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    }\n  ]\n}",
+              "body": "{\n  \"startDate\": \"<string>\",\n  \"endDate\": \"<string>\",\n  \"granularity\": \"<string>\",\n  \"summary\": {\n    \"totalRecords\": 0,\n    \"totalBdaInvocations\": 0,\n    \"totalTextractExtractions\": 0,\n    \"totalExtractionInvocations\": 0,\n    \"totalDocumentsRecognized\": 0,\n    \"byStatus\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byClassification\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byResponseCode\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byFileType\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\",\n      \"key_2\": \"<integer>\"\n    },\n    \"byUserCategory\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\"\n    },\n    \"byUploadMethod\": {\n      \"key_0\": \"<integer>\",\n      \"key_1\": \"<integer>\",\n      \"key_2\": \"<integer>\",\n      \"key_3\": \"<integer>\"\n    },\n    \"byHour\": {\n      \"key_0\": \"<integer>\"\n    },\n    \"timingStats\": {\n      \"totalProcessingTimeAvg\": 0,\n      \"totalProcessingTimeSum\": 0,\n      \"totalProcessingTimeCount\": 0,\n      \"bdaProcessingTimeAvg\": 0,\n      \"bdaProcessingTimeSum\": 0,\n      \"bdaProcessingTimeCount\": 0,\n      \"bdaWaitTimeAvg\": 0,\n      \"bdaWaitTimeSum\": 0,\n      \"bdaWaitTimeCount\": 0\n    },\n    \"usageStats\": {\n      \"totalFileSizeBytes\": 0,\n      \"totalPages\": 0,\n      \"totalBdaPages\": 0,\n      \"totalBedrockInputTokens\": 0,\n      \"totalBedrockOutputTokens\": 0,\n      \"totalEstimatedCost\": 0,\n      \"byModel\": {\n        \"key_0\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        },\n        \"key_1\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        },\n        \"key_2\": {\n          \"inputTokens\": 0,\n          \"outputTokens\": 0,\n          \"estimatedCost\": 0\n        }\n      }\n    }\n  },\n  \"dailyStats\": [\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\",\n        \"key_3\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_2\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    },\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\",\n        \"key_3\": \"<integer>\",\n        \"key_4\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    }\n  ],\n  \"monthlyStats\": [\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\",\n        \"key_3\": \"<integer>\",\n        \"key_4\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\",\n        \"key_3\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    },\n    {\n      \"date\": \"<string>\",\n      \"month\": \"<string>\",\n      \"totalRecords\": 0,\n      \"totalBdaInvocations\": 0,\n      \"totalTextractExtractions\": 0,\n      \"totalExtractionInvocations\": 0,\n      \"totalDocumentsRecognized\": 0,\n      \"byStatus\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byClassification\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byResponseCode\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"byFileType\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byUserCategory\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\",\n        \"key_2\": \"<integer>\"\n      },\n      \"byUploadMethod\": {\n        \"key_0\": \"<integer>\",\n        \"key_1\": \"<integer>\"\n      },\n      \"byHour\": {\n        \"key_0\": \"<integer>\"\n      },\n      \"timingStats\": {\n        \"totalProcessingTimeAvg\": 0,\n        \"totalProcessingTimeSum\": 0,\n        \"totalProcessingTimeCount\": 0,\n        \"bdaProcessingTimeAvg\": 0,\n        \"bdaProcessingTimeSum\": 0,\n        \"bdaProcessingTimeCount\": 0,\n        \"bdaWaitTimeAvg\": 0,\n        \"bdaWaitTimeSum\": 0,\n        \"bdaWaitTimeCount\": 0\n      },\n      \"usageStats\": {\n        \"totalFileSizeBytes\": 0,\n        \"totalPages\": 0,\n        \"totalBdaPages\": 0,\n        \"totalBedrockInputTokens\": 0,\n        \"totalBedrockOutputTokens\": 0,\n        \"totalEstimatedCost\": 0,\n        \"byModel\": {\n          \"key_0\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          },\n          \"key_1\": {\n            \"inputTokens\": 0,\n            \"outputTokens\": 0,\n            \"estimatedCost\": 0\n          }\n        }\n      }\n    }\n  ]\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "8b9be74c-1d85-4a5e-a6ad-d8a92c4efe2f",
+              "id": "6d3ef0e4-20f6-4765-a0bd-991473810e92",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -2753,7 +2753,7 @@
           }
         },
         {
-          "id": "edde17fe-2818-4295-8f55-6809a169c45b",
+          "id": "2bfc562f-89be-4ddf-bec5-7c7379572ff1",
           "name": "Get Document Evaluation",
           "request": {
             "name": "Get Document Evaluation",
@@ -2813,7 +2813,7 @@
           },
           "response": [
             {
-              "id": "89b70f8b-42d3-41ba-9581-da2f25546ded",
+              "id": "ca7a54c6-f6e5-4a6e-a76a-88ad3a861f9e",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -2865,12 +2865,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseCodeDescription\": \"<string>\",\n  \"evaluations\": {\n    \"key_0\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    },\n    \"key_1\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    },\n    \"key_2\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    },\n    \"key_3\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    }\n  }\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseCodeDescription\": \"<string>\",\n  \"evaluations\": {\n    \"key_0\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    },\n    \"key_1\": {\n      \"status\": \"<string>\",\n      \"reason\": \"<string>\"\n    }\n  }\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f0fff0ed-2692-4aea-95ce-0f047b2893dd",
+              "id": "d0f13e67-0228-445b-b0b4-f784721f838f",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -2939,7 +2939,7 @@
       "description": "",
       "item": [
         {
-          "id": "9fc655e2-17f5-4bba-8807-df67223eb71a",
+          "id": "f6bb9bb8-4a1a-40c6-bec3-73232a402128",
           "name": "Delete Document",
           "request": {
             "name": "Delete Document",
@@ -3008,7 +3008,7 @@
           },
           "response": [
             {
-              "id": "9dd172eb-18aa-44fb-9537-e76fea9b25ac",
+              "id": "4a09307a-b970-4fbc-bb81-4bf40b51364f",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -3074,7 +3074,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "da97f6b1-1aba-4935-a196-0024c9313d24",
+              "id": "fbf95fc7-56a7-4690-93a0-c68e8179f84b",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -3152,7 +3152,7 @@
       "description": "",
       "item": [
         {
-          "id": "80bcd39a-275a-4c96-8fd9-e41d100339ad",
+          "id": "e333a900-773e-4813-af91-496f3767e0c1",
           "name": "Create Build",
           "request": {
             "name": "Create Build",
@@ -3201,7 +3201,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "7rljpr9u"
+                  "value": "pmib9l sj"
                 },
                 {
                   "disabled": false,
@@ -3237,7 +3237,7 @@
                     "type": "text/plain"
                   },
                   "key": "upload_source",
-                  "value": "mobile"
+                  "value": "desktop"
                 }
               ]
             },
@@ -3261,7 +3261,7 @@
           },
           "response": [
             {
-              "id": "6dc90ef6-a6b6-4b69-b98d-fd1cff56ed63",
+              "id": "cdbd4903-e9e0-4033-9942-e2dd70ca46c3",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -3313,7 +3313,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "7rljpr9u"
+                      "value": "pmib9l sj"
                     },
                     {
                       "disabled": false,
@@ -3349,7 +3349,7 @@
                         "type": "text/plain"
                       },
                       "key": "upload_source",
-                      "value": "mobile"
+                      "value": "desktop"
                     }
                   ]
                 }
@@ -3367,7 +3367,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "95537051-0764-4ae0-b03e-1b7a4d4c8726",
+              "id": "b969f9f2-edae-4399-a778-2732a65ad401",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -3419,7 +3419,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "7rljpr9u"
+                      "value": "pmib9l sj"
                     },
                     {
                       "disabled": false,
@@ -3455,7 +3455,7 @@
                         "type": "text/plain"
                       },
                       "key": "upload_source",
-                      "value": "mobile"
+                      "value": "desktop"
                     }
                   ]
                 }
@@ -3479,7 +3479,7 @@
           }
         },
         {
-          "id": "fd1b446d-385a-4287-948d-9da1b1ae8a6b",
+          "id": "4c21caa6-48ca-47a9-9b69-9e9a6a08c56a",
           "name": "Submit Document Build",
           "request": {
             "name": "Submit Document Build",
@@ -3548,7 +3548,7 @@
           },
           "response": [
             {
-              "id": "60588189-f4e8-4b64-9f1b-17a97cd26a22",
+              "id": "143480f0-e4ec-40a0-ab47-a6c3aa4904c6",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -3614,7 +3614,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "01e563bc-3478-481a-8191-d480bc8b4e40",
+              "id": "f21acb9a-7977-4d92-8070-75f7761c657d",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -3686,7 +3686,7 @@
           }
         },
         {
-          "id": "57f1070c-7a7d-4f4b-b848-097d7632f882",
+          "id": "c1d4d87d-ef33-4a27-8a98-e4da3e000999",
           "name": "Submit Document Build Wait",
           "request": {
             "name": "Submit Document Build Wait",
@@ -3775,7 +3775,7 @@
           },
           "response": [
             {
-              "id": "ab0cab04-b6fa-4ad9-827c-20fdae963ed1",
+              "id": "3f5622f3-a22f-419d-adbe-311d5576d6f9",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -3856,12 +3856,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\",\n    \"key_1\": 6034.208105506036\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\"\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "a39ae82f-d8e0-481a-9dbf-b500b5d69e0d",
+              "id": "0f295a19-f9c0-4f93-b613-4146a004d35d",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -3953,7 +3953,7 @@
           }
         },
         {
-          "id": "5bc54551-47c3-4c9c-a71d-d6f8fe7e53a9",
+          "id": "a1ad92c5-204b-4b64-8628-20e97e858988",
           "name": "Delete Document Build Endpoint",
           "request": {
             "name": "Delete Document Build Endpoint",
@@ -4012,7 +4012,7 @@
           },
           "response": [
             {
-              "id": "2a11b040-eff9-4e1d-af8d-bc610f344ed1",
+              "id": "449f2130-1e7b-4cad-b29c-4cfe81609cf9",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -4068,7 +4068,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "111b759e-0dfd-4576-93f1-c5ef0454c6ef",
+              "id": "ebe3f520-dba1-40f4-a0c9-4ff8617bf653",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -4136,7 +4136,7 @@
       "description": "",
       "item": [
         {
-          "id": "6e107c19-a8cd-4423-9761-847f8ec25a6a",
+          "id": "e3bddacf-dcfb-4004-a28c-f8263fcd2d11",
           "name": "Upload Document Build Page",
           "request": {
             "name": "Upload Document Build Page",
@@ -4224,7 +4224,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "gkmk",
+                  "value": "3ew3r6wc",
                   "type": "text"
                 }
               ]
@@ -4249,7 +4249,7 @@
           },
           "response": [
             {
-              "id": "df9bb041-f54a-4ec8-8d5b-4749b5c0ecb5",
+              "id": "1f2a15ff-ba85-489e-bb80-346ca81921bb",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -4340,7 +4340,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "gkmk",
+                      "value": "3ew3r6wc",
                       "type": "text"
                     }
                   ]
@@ -4359,7 +4359,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "d7f5bcc0-8e6c-4e3f-a3a3-f9829bf92330",
+              "id": "ff43710c-d720-49d1-aea5-5c214635da19",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -4450,7 +4450,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "gkmk",
+                      "value": "3ew3r6wc",
                       "type": "text"
                     }
                   ]
@@ -4475,7 +4475,7 @@
           }
         },
         {
-          "id": "e4bddc4a-2bbb-443d-8ffa-8f27bd359d85",
+          "id": "435f25c4-8e28-4f40-a039-ceb9e37ddf1c",
           "name": "Upload Document Build Pages Batch",
           "request": {
             "name": "Upload Document Build Pages Batch",
@@ -4546,7 +4546,7 @@
                     "type": "text/plain"
                   },
                   "key": "category",
-                  "value": "9x8wta",
+                  "value": "sb",
                   "type": "text"
                 }
               ]
@@ -4571,7 +4571,7 @@
           },
           "response": [
             {
-              "id": "40efdd4e-655a-4143-b7b6-0fe5c5622c8b",
+              "id": "9fe57a5d-2a30-41ad-aa31-802b51f9b965",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -4645,7 +4645,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "9x8wta",
+                      "value": "sb",
                       "type": "text"
                     }
                   ]
@@ -4664,7 +4664,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "6f51be2e-1ce1-48ea-9204-8ef8f97836a2",
+              "id": "4c017f5d-4971-450e-bede-ff2941171341",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -4738,7 +4738,7 @@
                         "type": "text/plain"
                       },
                       "key": "category",
-                      "value": "9x8wta",
+                      "value": "sb",
                       "type": "text"
                     }
                   ]
@@ -4763,7 +4763,7 @@
           }
         },
         {
-          "id": "527cf85c-40d6-4cd8-beed-486b4ae60b41",
+          "id": "b0665b09-8991-4082-8d63-c027fee47e67",
           "name": "Delete Document Build Page Endpoint",
           "request": {
             "name": "Delete Document Build Page Endpoint",
@@ -4834,7 +4834,7 @@
           },
           "response": [
             {
-              "id": "0391bf59-428a-4b25-b0d3-14d81ca89f8d",
+              "id": "15869d49-b9a3-4458-a112-54c1a10dd66a",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -4902,7 +4902,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "ec13c6a0-5370-4e75-b899-1ff9dd6c2a2b",
+              "id": "43f3e6dc-a587-48bf-8a63-29286ddec43c",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -4982,7 +4982,7 @@
       "description": "",
       "item": [
         {
-          "id": "4cbde3bd-1768-4140-b952-91742548c271",
+          "id": "5a655a9c-4cfe-4bab-acaa-9582382dc2bd",
           "name": "Get Document Build",
           "request": {
             "name": "Get Document Build",
@@ -5041,7 +5041,7 @@
           },
           "response": [
             {
-              "id": "49e25d2c-3154-4f9b-9423-b210a71a69b9",
+              "id": "9caa3c76-cb7f-4029-90a3-00894d9579dd",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -5097,7 +5097,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c5b7965d-38f5-4ff2-92e8-0b875eb5b04f",
+              "id": "a2b714e7-1a4b-4b2e-9cbc-2dfc260fcf85",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -5165,7 +5165,7 @@
       "description": "",
       "item": [
         {
-          "id": "729c3b99-bbfc-4a78-ac83-5e1e387e12bb",
+          "id": "9c7a3c9b-71e8-4322-9235-9f5a89600f6c",
           "name": "List Schemas",
           "request": {
             "name": "List Schemas",
@@ -5213,7 +5213,7 @@
           },
           "response": [
             {
-              "id": "d1e88337-1a6d-48cc-ab54-3cecc37add14",
+              "id": "682c8dd6-8e5a-4fb4-9fdf-bd77bbf2ca11",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -5264,7 +5264,7 @@
           }
         },
         {
-          "id": "d79cb3fd-c0cf-4e4f-bb88-f9974e5df086",
+          "id": "37669132-4876-41a0-a1d3-684a9e99dd7e",
           "name": "Get Schema Detail",
           "request": {
             "name": "Get Schema Detail",
@@ -5334,7 +5334,7 @@
           },
           "response": [
             {
-              "id": "521edc54-2b96-4606-ab62-e4523c5be77a",
+              "id": "e3127fda-8b16-4846-8d46-acddccafeff7",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -5401,7 +5401,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "28b4f8bc-8164-422e-b018-b4457e805f5d",
+              "id": "7bb5fa3b-a687-47e6-acae-367ce58e6c07",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -5480,7 +5480,7 @@
       "description": "",
       "item": [
         {
-          "id": "702a2f19-8f26-47a3-aa0b-058f7ef58129",
+          "id": "fd7d5079-428b-4d27-aec3-b8c912dfef28",
           "name": "Get All Schema Fields",
           "request": {
             "name": "Get All Schema Fields",
@@ -5538,7 +5538,7 @@
           },
           "response": [
             {
-              "id": "1be05b7c-3bdb-458d-b761-9cd4ad69d651",
+              "id": "fde9e492-0791-4b9d-9cd4-2bb18d677a24",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -5593,7 +5593,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c961a22f-141f-453d-a415-9b392ec57dc1",
+              "id": "dc128dd9-d586-43e5-a730-03712a496be3",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -5654,7 +5654,7 @@
           }
         },
         {
-          "id": "aa58c367-225e-40f6-aadf-ecdf764f43c4",
+          "id": "64c980ab-2ba3-47d9-9330-f8538148ea88",
           "name": "Search Schema Fields",
           "request": {
             "name": "Search Schema Fields",
@@ -5688,7 +5688,7 @@
                     "type": "text/plain"
                   },
                   "key": "field",
-                  "value": "description"
+                  "value": "type"
                 },
                 {
                   "disabled": false,
@@ -5730,7 +5730,7 @@
           },
           "response": [
             {
-              "id": "f6819c66-97ae-4429-a0e1-54e27fd83c85",
+              "id": "0270622d-ab0a-4ec3-a8bf-821fb8b3f833",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -5759,7 +5759,7 @@
                         "type": "text/plain"
                       },
                       "key": "field",
-                      "value": "description"
+                      "value": "type"
                     },
                     {
                       "disabled": false,
@@ -5803,7 +5803,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "391bd445-64e3-48c1-9829-5886338c239a",
+              "id": "b497cbab-6a2e-4506-8957-5e512490699f",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -5832,7 +5832,7 @@
                         "type": "text/plain"
                       },
                       "key": "field",
-                      "value": "description"
+                      "value": "type"
                     },
                     {
                       "disabled": false,
@@ -5888,7 +5888,7 @@
       "description": "",
       "item": [
         {
-          "id": "73c864fe-1117-4b34-bd33-87f6b2fcd46a",
+          "id": "d785ad9e-cef9-4886-8d72-48e6bcb3fcb6",
           "name": "Get Response Codes",
           "request": {
             "name": "Get Response Codes",
@@ -5946,7 +5946,7 @@
           },
           "response": [
             {
-              "id": "e5b04ec5-cba5-4cfd-baa6-fd0767105fcb",
+              "id": "49e00d24-1762-4827-b3ec-af4d03aec6d7",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6001,7 +6001,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "969ef100-10b0-4fd1-bd06-ea917bf2a82a",
+              "id": "9d202158-4c4f-4a8a-8347-ef5a493df338",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -6068,7 +6068,7 @@
       "description": "",
       "item": [
         {
-          "id": "2383d2ea-bf8f-4109-b77d-acc36b5a711e",
+          "id": "3c596fbc-f868-4192-94a8-71cfc3f8da74",
           "name": "Get Extraction Rules",
           "request": {
             "name": "Get Extraction Rules",
@@ -6135,7 +6135,7 @@
           },
           "response": [
             {
-              "id": "cd25cb0c-e9e4-47dc-9d96-84368cf0821a",
+              "id": "b8a38fd6-8a10-47b8-9c70-13fa1f299497",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6199,7 +6199,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e326cb60-91af-4fc4-b210-64df9fd08a4d",
+              "id": "0ec010d6-fcd5-40c8-8fc8-13d9103ff9fa",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -6269,7 +6269,7 @@
           }
         },
         {
-          "id": "d1c5f3c5-31e1-48fd-843e-ce766e6ac355",
+          "id": "aaf3af30-345c-48b6-8466-717d7b630e24",
           "name": "Put Extraction Rule",
           "request": {
             "name": "Put Extraction Rule",
@@ -6330,7 +6330,7 @@
           },
           "response": [
             {
-              "id": "a637721e-f7db-4c6e-8317-2450adac8e28",
+              "id": "97c48240-9af5-4949-ba1a-5f9b6df23f34",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6388,7 +6388,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "cd76aea2-cb81-459b-a01d-4308f9eb51e0",
+              "id": "335b2ad6-a8b8-433d-ab5e-68e2e5fd39e7",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -6452,7 +6452,7 @@
           }
         },
         {
-          "id": "65e90f0c-cfe3-464c-a328-7b6221f043da",
+          "id": "d202be8a-d478-4fc2-9b0f-c788a1c36603",
           "name": "Delete Extraction Rule",
           "request": {
             "name": "Delete Extraction Rule",
@@ -6519,7 +6519,7 @@
           },
           "response": [
             {
-              "id": "63bf2d2c-7937-4794-9af1-2a148acdf530",
+              "id": "45531e8f-0ad3-4197-b946-37531cc56a6e",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6583,7 +6583,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c4190e09-d1ab-4100-8d6a-565908442847",
+              "id": "4a5ce270-fd0b-4a45-b0e1-b6e131e3e185",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -6659,7 +6659,7 @@
       "description": "",
       "item": [
         {
-          "id": "d418f129-82d3-4e8a-afef-780abeabfca5",
+          "id": "6bf5fd7f-af0a-4483-8741-47a2f6104c8a",
           "name": "Create Api Key",
           "request": {
             "name": "Create Api Key",
@@ -6692,7 +6692,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"apiKeyName\": \"rs6hx0ldj\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
+              "raw": "{\n  \"apiKeyName\": \"r81sey\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -6712,7 +6712,7 @@
           },
           "response": [
             {
-              "id": "fd92b49c-eeea-4100-a865-610b9dc44a45",
+              "id": "65affb41-4a67-4866-b207-50f78a4517da",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6748,7 +6748,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"apiKeyName\": \"rs6hx0ldj\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
+                  "raw": "{\n  \"apiKeyName\": \"r81sey\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -6770,7 +6770,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2f751ec0-9d76-4c8f-b961-472a28f076a3",
+              "id": "40afa3eb-3400-487b-bedd-5aa1ac92cd98",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -6806,7 +6806,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"apiKeyName\": \"rs6hx0ldj\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
+                  "raw": "{\n  \"apiKeyName\": \"r81sey\",\n  \"environment\": \"dev\",\n  \"emailAddress\": \"<string>\",\n  \"expiresAt\": \"<dateTime>\",\n  \"tenantId\": \"<string>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -6834,7 +6834,7 @@
           }
         },
         {
-          "id": "07220bef-ae61-436f-9717-71a9e403f445",
+          "id": "41d8bb2c-3fde-4ab4-a55e-a76049e4079b",
           "name": "List Api Keys",
           "request": {
             "name": "List Api Keys",
@@ -6902,7 +6902,7 @@
           },
           "response": [
             {
-              "id": "a9ec1ddf-1889-40a5-bcdb-cc0946f5135d",
+              "id": "f81a9299-5344-439a-ba61-ff222a607453",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -6975,7 +6975,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "84df136d-4d30-4fc4-a299-a5ded8f9352f",
+              "id": "d5c8a1ea-7d29-41a1-b8ad-b77b00b678cf",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7054,7 +7054,7 @@
           }
         },
         {
-          "id": "8a0d3246-8ef3-4ca1-81c4-ed15a85bd70d",
+          "id": "5857eacb-4a8f-4e88-904e-9236d3708f76",
           "name": "Delete Api Key",
           "request": {
             "name": "Delete Api Key",
@@ -7106,7 +7106,7 @@
           },
           "response": [
             {
-              "id": "34dcdfdf-76bd-477b-bb22-c15bbf5bcb98",
+              "id": "7ff20578-2c81-4d3c-97da-58e7cc9bbecb",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -7163,7 +7163,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "da456d76-a5d1-4df5-a00e-4455757483d1",
+              "id": "1945ff3d-bdad-4680-8df8-a947aa1a73d4",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7232,7 +7232,7 @@
       "description": "",
       "item": [
         {
-          "id": "cd4bd4c1-d299-4760-a1a1-c158ffdf19b5",
+          "id": "8ef51022-1be2-4c92-91e9-507402dcb5c3",
           "name": "Create Tenant",
           "request": {
             "name": "Create Tenant",
@@ -7265,7 +7265,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tenantId\": \"e5y467v\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
+              "raw": "{\n  \"tenantId\": \"70u622\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -7285,7 +7285,7 @@
           },
           "response": [
             {
-              "id": "49b17f99-2165-4961-b4b8-7d0d207b201b",
+              "id": "c9c8a04c-4f91-4079-a673-9082beb3d256",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -7321,7 +7321,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"tenantId\": \"e5y467v\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
+                  "raw": "{\n  \"tenantId\": \"70u622\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -7343,7 +7343,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "39c6aa3d-b77f-47de-9874-f241898cf1b2",
+              "id": "41d803b9-e9fe-4c2f-a65d-e8653b8458f5",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7379,7 +7379,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"tenantId\": \"e5y467v\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
+                  "raw": "{\n  \"tenantId\": \"70u622\",\n  \"displayName\": \"<string>\",\n  \"primaryContact\": \"<string>\",\n  \"extractionConfidenceFloor\": \"<number>\",\n  \"maxWritesPerDay\": \"<integer>\",\n  \"maxWritesPerMonth\": \"<integer>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -7407,7 +7407,7 @@
           }
         },
         {
-          "id": "ebb6eae5-ff74-448b-9746-d3849135e3ab",
+          "id": "5303d2af-c002-49d8-b9f5-d162481bfe7d",
           "name": "List Tenants",
           "request": {
             "name": "List Tenants",
@@ -7457,7 +7457,7 @@
           },
           "response": [
             {
-              "id": "946176c9-51b3-464b-a74d-c12f22dcc9d3",
+              "id": "72907bca-2ebb-42c2-b54e-3550f030f559",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -7512,7 +7512,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "79513c03-31fb-40c6-bae5-4eee327c40a7",
+              "id": "14c22189-13cf-4566-b0f2-769d11b9ee90",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7573,7 +7573,7 @@
           }
         },
         {
-          "id": "57ef200c-2957-4cb1-9425-5c93ea357ab9",
+          "id": "79a6e0dd-1269-48c2-8108-3e8745d91ca9",
           "name": "Get Tenant",
           "request": {
             "name": "Get Tenant",
@@ -7625,7 +7625,7 @@
           },
           "response": [
             {
-              "id": "8c5ece72-45d8-4807-bda0-891cb89e18d4",
+              "id": "a4162af9-a9ad-48b3-adce-c47076f9fdd5",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -7682,7 +7682,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1723ece0-ee99-42d2-b2f6-f198360dca03",
+              "id": "059cf5f1-52ff-4e6d-b64d-43d808101479",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7745,7 +7745,7 @@
           }
         },
         {
-          "id": "22c18be0-464c-4339-989a-7b013dc675b8",
+          "id": "c0c76bd9-daec-42d3-97aa-43b18f7d4912",
           "name": "Update Tenant",
           "request": {
             "name": "Update Tenant",
@@ -7810,7 +7810,7 @@
           },
           "response": [
             {
-              "id": "444a02f1-7adb-46b0-a648-77f531c93e60",
+              "id": "6d163428-4f18-445f-9cea-8a0976c9fac6",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -7880,7 +7880,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e008f929-3751-44de-bace-53849dba8142",
+              "id": "97bda8f8-3b31-4e52-a730-e371a401aabe",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -7956,7 +7956,7 @@
           }
         },
         {
-          "id": "a5356fbe-0017-4900-b9e3-d95563fc5473",
+          "id": "ce2f3e7b-80c9-48e8-9d7e-10b7dbd9f847",
           "name": "Delete Tenant",
           "request": {
             "name": "Delete Tenant",
@@ -8008,7 +8008,7 @@
           },
           "response": [
             {
-              "id": "f08c02ca-fade-4eaf-aa0d-c5224bb92b82",
+              "id": "c0b2d6f6-4c6e-4338-89fb-0254f8d60f5a",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8065,7 +8065,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "57694b82-2e76-4555-979d-6d9b838b96fd",
+              "id": "b7748672-7061-4042-ac40-2770d7419791",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -8128,7 +8128,7 @@
           }
         },
         {
-          "id": "2244020f-7514-4af4-84c2-a8255d406c89",
+          "id": "a0363672-f5fa-4e81-a0f9-7eea55460106",
           "name": "Get Tenant Request Counts",
           "request": {
             "name": "Get Tenant Request Counts",
@@ -8155,7 +8155,7 @@
                     "type": "text/plain"
                   },
                   "key": "month",
-                  "value": "8838-38"
+                  "value": "0008-52"
                 }
               ],
               "variable": [
@@ -8191,7 +8191,7 @@
           },
           "response": [
             {
-              "id": "64801516-1c68-49f3-9eb7-8062c507f804",
+              "id": "ec220c36-85f8-45ec-b075-4b0a4ceaca92",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8213,7 +8213,7 @@
                         "type": "text/plain"
                       },
                       "key": "month",
-                      "value": "8838-38"
+                      "value": "0008-52"
                     }
                   ],
                   "variable": [
@@ -8259,7 +8259,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1ac19f59-8c5a-4338-b95a-62e1eb9d6104",
+              "id": "f4f0593c-f26c-47b8-b50a-d27bfad0972f",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -8281,7 +8281,7 @@
                         "type": "text/plain"
                       },
                       "key": "month",
-                      "value": "8838-38"
+                      "value": "0008-52"
                     }
                   ],
                   "variable": [
@@ -8339,7 +8339,7 @@
       "description": "",
       "item": [
         {
-          "id": "5eb372c0-d94e-4b24-9662-c7975353f42c",
+          "id": "4120818d-72c2-4436-9b24-583cf0eb3822",
           "name": "List Users",
           "request": {
             "name": "List Users",
@@ -8379,7 +8379,7 @@
           },
           "response": [
             {
-              "id": "e92d2d8d-b61c-43e3-ad67-3ec1823c6700",
+              "id": "d37dc92c-f80a-4ae5-b24b-9e2a5389c75b",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8430,7 +8430,7 @@
           }
         },
         {
-          "id": "8fe9c36f-0e57-4859-acaf-ca0b1d97fe2b",
+          "id": "ba19622b-3783-43f6-9316-23271bd79521",
           "name": "Approve User",
           "request": {
             "name": "Approve User",
@@ -8496,7 +8496,7 @@
           },
           "response": [
             {
-              "id": "ca2b540e-0550-418d-adad-ba81ff01a5ae",
+              "id": "b9e1dce0-0d1c-450b-b028-bc4f6a5e5b97",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8562,12 +8562,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"username\": \"<string>\",\n  \"role\": \"super-admin\",\n  \"tenant_id\": \"<string>\",\n  \"email_notification_status\": \"sent\"\n}",
+              "body": "{\n  \"username\": \"<string>\",\n  \"role\": \"tenant-admin\",\n  \"tenant_id\": \"<string>\",\n  \"email_notification_status\": \"failed\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "55946252-518c-494d-9f88-72fe0b774d86",
+              "id": "315a62e8-f46c-4c68-80e8-430406ef4686",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -8644,7 +8644,7 @@
           }
         },
         {
-          "id": "5d9a9fbc-b08a-4ae5-a4b1-dfbaefcb7df3",
+          "id": "5032edac-ec30-452c-913d-dd1b0e76a3be",
           "name": "Change Role",
           "request": {
             "name": "Change Role",
@@ -8690,7 +8690,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"super-admin\",\n  \"tenant_id\": \"<string>\"\n}",
+              "raw": "{\n  \"role\": \"tenant-admin\",\n  \"tenant_id\": \"<string>\"\n}",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -8710,7 +8710,7 @@
           },
           "response": [
             {
-              "id": "c7022b91-8389-40b9-95cd-72b825fd976d",
+              "id": "0b8d9c59-cf70-45f8-b005-64ff90377271",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8759,7 +8759,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"role\": \"super-admin\",\n  \"tenant_id\": \"<string>\"\n}",
+                  "raw": "{\n  \"role\": \"tenant-admin\",\n  \"tenant_id\": \"<string>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -8776,12 +8776,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"key_0\": true,\n  \"key_1\": 6090.888072460545,\n  \"key_2\": \"string\"\n}",
+              "body": "{\n  \"key_0\": \"string\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b644bacf-96fc-4e06-8bb2-62453da501c9",
+              "id": "dd996379-ea4b-47ad-9a0b-f209f56e8790",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -8830,7 +8830,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"role\": \"super-admin\",\n  \"tenant_id\": \"<string>\"\n}",
+                  "raw": "{\n  \"role\": \"tenant-admin\",\n  \"tenant_id\": \"<string>\"\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -8858,7 +8858,7 @@
           }
         },
         {
-          "id": "9baed761-162e-4660-96e2-543e70faafd5",
+          "id": "db927ab9-0c5d-472f-8bac-3ab21e140ff9",
           "name": "Change Tenant",
           "request": {
             "name": "Change Tenant",
@@ -8924,7 +8924,7 @@
           },
           "response": [
             {
-              "id": "ec637c09-e816-406d-9a87-73d3c2087ce3",
+              "id": "e8fa41ea-c565-4d7d-9753-f9b977f822dc",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -8990,12 +8990,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"key_0\": false,\n  \"key_1\": 1385,\n  \"key_2\": 2954.741380496908\n}",
+              "body": "{\n  \"key_0\": 7732.2030248399005\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "8916afb7-1830-46b6-963b-848ad1e83df3",
+              "id": "3a76ff54-c848-4325-bf24-9307bf00317f",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -9072,7 +9072,7 @@
           }
         },
         {
-          "id": "276d69cc-db69-410e-a32d-3c382e41add5",
+          "id": "1fb2e88c-6bad-4e30-9411-562a6eaf11ce",
           "name": "Delete User",
           "request": {
             "name": "Delete User",
@@ -9124,7 +9124,7 @@
           },
           "response": [
             {
-              "id": "f33f565b-eefa-412b-8876-aef0276531fd",
+              "id": "e469c62c-c33f-402f-8ad8-24304899cc96",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9176,12 +9176,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"key_0\": 7678.343079803365,\n  \"key_1\": 9146\n}",
+              "body": "{\n  \"key_0\": \"string\",\n  \"key_1\": 7041.380812413827\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2b9ffbbd-d635-4c3a-b08b-21e81a0d83b5",
+              "id": "566d2745-d812-4e9d-bd5c-323fc5e2f929",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -9244,7 +9244,7 @@
           }
         },
         {
-          "id": "afa8fef6-8291-4bd0-8e22-082cbd1114f4",
+          "id": "5f95ac5d-bd5b-4810-b095-d1052cd45e79",
           "name": "Get Notification Emails",
           "request": {
             "name": "Get Notification Emails",
@@ -9285,7 +9285,7 @@
           },
           "response": [
             {
-              "id": "fe163ff4-ba61-4105-a541-2eb8335e2a12",
+              "id": "beb95167-5a8e-42a0-be19-ee0e33f7c842",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9337,7 +9337,7 @@
           }
         },
         {
-          "id": "6ef22a30-8d1c-4fa3-b91b-2b2e5ade91c3",
+          "id": "3552db6f-87bb-45c0-9561-128927e86192",
           "name": "Put Notification Emails",
           "request": {
             "name": "Put Notification Emails",
@@ -9391,7 +9391,7 @@
           },
           "response": [
             {
-              "id": "988fb980-38cc-47ec-b1fa-e0ce1bb9291f",
+              "id": "68fb96c4-d5cc-4235-b837-792b90a6beda",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9450,7 +9450,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "55c0c285-1b2b-4443-9947-f36e60617a31",
+              "id": "c79f3823-4d2b-49f7-8463-123216ab5f10",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -9513,6 +9513,926 @@
           "protocolProfileBehavior": {
             "disableBodyPruning": true
           }
+        },
+        {
+          "id": "0d760377-1bc3-4116-8048-14c6fbc8a240",
+          "name": "Get Slack Config",
+          "request": {
+            "name": "Get Slack Config",
+            "description": {
+              "content": "Return whether a Slack webhook is configured, without revealing it.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "slack-config"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "49cd2cc5-d274-44ac-851f-47bb36cbdba4",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "slack-config"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"configured\": \"<boolean>\",\n  \"webhook_hint\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "e9fddb69-f95a-4828-a1c1-baf34cc18858",
+          "name": "Put Slack Config",
+          "request": {
+            "name": "Put Slack Config",
+            "description": {
+              "content": "Save the Slack incoming-webhook URL as a SecureString.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "slack-config"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"webhook_url\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "headerFamily": "json",
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "3d83e05a-51c6-4618-8b2e-743795e07ad4",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "slack-config"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PUT",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"webhook_url\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "headerFamily": "json",
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"configured\": \"<boolean>\",\n  \"webhook_hint\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "d6acac4b-7bfb-42da-bf61-d1ff8429f287",
+              "name": "Validation Error",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "slack-config"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PUT",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"webhook_url\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "headerFamily": "json",
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"msg\": \"<string>\",\n      \"type\": \"<string>\",\n      \"input\": \"\",\n      \"ctx\": {}\n    },\n    {\n      \"loc\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"msg\": \"<string>\",\n      \"type\": \"<string>\",\n      \"input\": \"\",\n      \"ctx\": {}\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "1df32b20-81bc-498a-9292-f51bc1f4038c",
+          "name": "Delete Slack Config",
+          "request": {
+            "name": "Delete Slack Config",
+            "description": {
+              "content": "Remove the stored Slack webhook. Removing one that is not set is a no-op.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "slack-config"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "DELETE",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "7766c59b-00f2-44d1-bc43-14de100ee728",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "slack-config"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "DELETE",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"configured\": \"<boolean>\",\n  \"webhook_hint\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "9dd19136-d0b7-4558-b434-5ebee8740681",
+          "name": "Test Slack Config",
+          "request": {
+            "name": "Test Slack Config",
+            "description": {
+              "content": "Post a test message to the configured Slack webhook.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "slack-config",
+                "test"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "281443d0-be20-4da6-858b-318152afc348",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "slack-config",
+                    "test"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"key_0\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "3e07cd0f-09a1-41a9-becc-eea4e47c0187",
+          "name": "Test Notification Emails",
+          "request": {
+            "name": "Test Notification Emails",
+            "description": {
+              "content": "Send a test email to all configured notification addresses.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "notification-emails",
+                "test"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "5d5a3eb9-f868-4e7c-904d-e637674d54f2",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "notification-emails",
+                    "test"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"key_0\": \"<string>\",\n  \"key_1\": \"<string>\",\n  \"key_2\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "64b668c7-6047-462e-b9ff-064c30f5931a",
+          "name": "Get Usage Report Emails",
+          "request": {
+            "name": "Get Usage Report Emails",
+            "description": {
+              "content": "Return the current list of usage digest recipient addresses.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "usage-report-emails"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "29de39bf-f98c-4ac8-b0f0-fb179ccacc6f",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "usage-report-emails"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"emails\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "d6a282f4-1824-40a4-affb-5b5b53735e43",
+          "name": "Put Usage Report Emails",
+          "request": {
+            "name": "Put Usage Report Emails",
+            "description": {
+              "content": "Replace the usage digest recipient list.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "usage-report-emails"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emails\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "headerFamily": "json",
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "6b258c21-8776-4a88-b546-4da065805fe2",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "usage-report-emails"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PUT",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emails\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "headerFamily": "json",
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"emails\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "0b334f08-18af-4ba3-98bf-7ddca972f754",
+              "name": "Validation Error",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "usage-report-emails"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PUT",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emails\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "headerFamily": "json",
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"msg\": \"<string>\",\n      \"type\": \"<string>\",\n      \"input\": \"\",\n      \"ctx\": {}\n    },\n    {\n      \"loc\": [\n        \"<string>\",\n        \"<string>\"\n      ],\n      \"msg\": \"<string>\",\n      \"type\": \"<string>\",\n      \"input\": \"\",\n      \"ctx\": {}\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "7a8aacd8-6b54-4d49-88b9-6ca8e1b6ac79",
+          "name": "Test Usage Report Emails",
+          "request": {
+            "name": "Test Usage Report Emails",
+            "description": {
+              "content": "Send a test email to all configured usage digest recipients.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "settings",
+                "usage-report-emails",
+                "test"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {},
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "2e5eb9b8-de71-4fda-a0f4-2e479d56f2bf",
+              "name": "Successful Response",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "settings",
+                    "usage-report-emails",
+                    "test"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"key_0\": \"<string>\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
         }
       ]
     },
@@ -9521,7 +10441,7 @@
       "description": "",
       "item": [
         {
-          "id": "a34e1b06-324d-4b07-9f84-5c9c19830bc6",
+          "id": "f4cc6003-3192-4af7-9eea-e1df931d259f",
           "name": "Get Audit Actors",
           "request": {
             "name": "Get Audit Actors",
@@ -9572,7 +10492,7 @@
           },
           "response": [
             {
-              "id": "fd8f262e-a739-4786-8fe7-d16cfe783ae4",
+              "id": "d5a76b12-2648-4758-bc79-3a0d1d1619cc",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9628,7 +10548,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "9929f486-7864-4491-b144-076c369fd414",
+              "id": "d3752613-4eba-445b-ae63-2169d9a10d4d",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -9690,7 +10610,7 @@
           }
         },
         {
-          "id": "c47d5d41-c861-43b1-9a6f-18713b39e06b",
+          "id": "184fcb9b-5f38-4b58-a78d-772bfb9bc1b9",
           "name": "Get Audit Actions",
           "request": {
             "name": "Get Audit Actions",
@@ -9731,7 +10651,7 @@
           },
           "response": [
             {
-              "id": "8b6673fa-8456-4e91-aafe-29ece76e66c1",
+              "id": "07a5b57e-ac9d-4c9a-8d6d-d97177ccdeaa",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9783,7 +10703,7 @@
           }
         },
         {
-          "id": "ec0742c7-8205-4937-ad6c-ccd529bf9d88",
+          "id": "f0a0c620-4d7b-4290-9ae5-5b1d1a31e894",
           "name": "Get Audit Log",
           "request": {
             "name": "Get Audit Log",
@@ -9835,7 +10755,7 @@
                     "type": "text/plain"
                   },
                   "key": "start_date",
-                  "value": "6598-85-44"
+                  "value": "2367-01-53"
                 },
                 {
                   "disabled": false,
@@ -9844,7 +10764,7 @@
                     "type": "text/plain"
                   },
                   "key": "end_date",
-                  "value": "6598-85-44"
+                  "value": "2367-01-53"
                 },
                 {
                   "disabled": false,
@@ -9887,7 +10807,7 @@
           },
           "response": [
             {
-              "id": "371be0b8-4866-47ca-a06b-10b7d8c7db11",
+              "id": "0511e16b-5af8-4fc4-bc5c-d94ba05ad663",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -9934,7 +10854,7 @@
                         "type": "text/plain"
                       },
                       "key": "start_date",
-                      "value": "6598-85-44"
+                      "value": "2367-01-53"
                     },
                     {
                       "disabled": false,
@@ -9943,7 +10863,7 @@
                         "type": "text/plain"
                       },
                       "key": "end_date",
-                      "value": "6598-85-44"
+                      "value": "2367-01-53"
                     },
                     {
                       "disabled": false,
@@ -9991,12 +10911,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"events\": [\n    {\n      \"eventId\": \"<string>\",\n      \"tenantId\": \"<string>\",\n      \"actorSub\": \"<string>\",\n      \"actorEmail\": \"<string>\",\n      \"action\": \"<string>\",\n      \"targetType\": \"<string>\",\n      \"targetId\": \"<string>\",\n      \"timestamp\": \"<string>\",\n      \"maskedTenantId\": \"<string>\",\n      \"metadata\": {\n        \"key_0\": 8371\n      }\n    },\n    {\n      \"eventId\": \"<string>\",\n      \"tenantId\": \"<string>\",\n      \"actorSub\": \"<string>\",\n      \"actorEmail\": \"<string>\",\n      \"action\": \"<string>\",\n      \"targetType\": \"<string>\",\n      \"targetId\": \"<string>\",\n      \"timestamp\": \"<string>\",\n      \"maskedTenantId\": \"<string>\",\n      \"metadata\": {\n        \"key_0\": false,\n        \"key_1\": 6947\n      }\n    }\n  ],\n  \"count\": \"<integer>\",\n  \"nextCursor\": \"<string>\"\n}",
+              "body": "{\n  \"events\": [\n    {\n      \"eventId\": \"<string>\",\n      \"tenantId\": \"<string>\",\n      \"actorSub\": \"<string>\",\n      \"actorEmail\": \"<string>\",\n      \"action\": \"<string>\",\n      \"targetType\": \"<string>\",\n      \"targetId\": \"<string>\",\n      \"timestamp\": \"<string>\",\n      \"maskedTenantId\": \"<string>\",\n      \"metadata\": {\n        \"key_0\": true,\n        \"key_1\": \"string\",\n        \"key_2\": 6649\n      }\n    },\n    {\n      \"eventId\": \"<string>\",\n      \"tenantId\": \"<string>\",\n      \"actorSub\": \"<string>\",\n      \"actorEmail\": \"<string>\",\n      \"action\": \"<string>\",\n      \"targetType\": \"<string>\",\n      \"targetId\": \"<string>\",\n      \"timestamp\": \"<string>\",\n      \"maskedTenantId\": \"<string>\",\n      \"metadata\": {\n        \"key_0\": 6625.461973957503,\n        \"key_1\": \"string\",\n        \"key_2\": 7186.887934704913,\n        \"key_3\": \"string\"\n      }\n    }\n  ],\n  \"count\": \"<integer>\",\n  \"nextCursor\": \"<string>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "42c7c6d3-1b65-466b-be85-47a0ee283704",
+              "id": "ce7bfbad-5109-4b37-a3d7-2501bfa2c24e",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -10043,7 +10963,7 @@
                         "type": "text/plain"
                       },
                       "key": "start_date",
-                      "value": "6598-85-44"
+                      "value": "2367-01-53"
                     },
                     {
                       "disabled": false,
@@ -10052,7 +10972,7 @@
                         "type": "text/plain"
                       },
                       "key": "end_date",
-                      "value": "6598-85-44"
+                      "value": "2367-01-53"
                     },
                     {
                       "disabled": false,
@@ -10111,7 +11031,7 @@
           }
         },
         {
-          "id": "52196d81-52e3-4092-8b9a-c8bda6036568",
+          "id": "af951385-42bc-47ef-b345-47b1219cbb7e",
           "name": "Report Auth Event",
           "request": {
             "name": "Report Auth Event",
@@ -10144,7 +11064,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\"\n  }\n}",
+              "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\",\n    \"key_2\": \"<string>\"\n  }\n}",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -10172,7 +11092,7 @@
           },
           "response": [
             {
-              "id": "59b1493d-f333-42a9-8ddd-5b6af184f707",
+              "id": "5dc734a3-389c-4735-97d6-fef398a02ad1",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -10204,7 +11124,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\"\n  }\n}",
+                  "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\",\n    \"key_2\": \"<string>\"\n  }\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -10220,7 +11140,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f3f33bc9-8fb7-4709-bd62-d388e4ab770b",
+              "id": "49daed7b-2624-43a2-867f-010ff97caff2",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -10256,7 +11176,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\"\n  }\n}",
+                  "raw": "{\n  \"action\": \"<string>\",\n  \"email\": \"<string>\",\n  \"metadata\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\",\n    \"key_2\": \"<string>\"\n  }\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -10290,7 +11210,7 @@
       "description": "",
       "item": [
         {
-          "id": "1e7e6e18-8ba2-4d47-ac22-cabc76978552",
+          "id": "b4e3956b-0b13-4e1d-95be-0905e2bb0a63",
           "name": "List Documents",
           "request": {
             "name": "List Documents",
@@ -10385,7 +11305,7 @@
           },
           "response": [
             {
-              "id": "0301ae93-21fd-4d52-8fb6-ec35a431e393",
+              "id": "7f458bbe-fb00-4de0-b3ad-bfb24c569d92",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -10485,7 +11405,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "9915e195-92ad-4b70-acb3-deab7b24a930",
+              "id": "9a42aff2-5c5e-401b-af73-b0548d26c818",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -10591,7 +11511,7 @@
           }
         },
         {
-          "id": "c97ebd0c-6e32-4d66-80c2-0109ea9922c1",
+          "id": "d3f0dd83-b585-4fc5-8309-22b49213106a",
           "name": "Get Document",
           "request": {
             "name": "Get Document",
@@ -10662,7 +11582,7 @@
           },
           "response": [
             {
-              "id": "5c9ca9e3-daac-4607-a69d-5e451f523122",
+              "id": "79ab5bab-69a4-410a-b3bc-be796442f9dd",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -10733,12 +11653,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"fileName\": \"<string>\",\n  \"tenantId\": \"<string>\",\n  \"apiKeyName\": \"<string>\",\n  \"processStatus\": \"<string>\",\n  \"documentCategory\": \"<string>\",\n  \"matchedBlueprint\": \"<string>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"processedDate\": \"<string>\",\n  \"contentType\": \"<string>\",\n  \"bdaRegionUsed\": \"<string>\",\n  \"externalDocumentId\": \"<string>\",\n  \"batchId\": \"<string>\",\n  \"maskedTenantId\": \"<string>\",\n  \"matchedBlueprintConfidence\": \"<number>\",\n  \"errorMessage\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"fileSizeBytes\": \"<integer>\",\n  \"pagesDetected\": \"<integer>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"bdaProcessingTimeSeconds\": \"<number>\",\n  \"extractionMethod\": \"<string>\",\n  \"retryCount\": 0,\n  \"fieldConfidenceScores\": [\n    {\n      \"key_0\": 2751.319741352951\n    },\n    {\n      \"key_0\": true\n    }\n  ],\n  \"fields\": {\n    \"key_0\": 1162.1288194586143,\n    \"key_1\": 5499.106249904095,\n    \"key_2\": 9526,\n    \"key_3\": 1763.2035828632197\n  },\n  \"costEstimate\": [\n    {\n      \"type\": \"model\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"pages\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    },\n    {\n      \"type\": \"model\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"pages\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    }\n  ],\n  \"totalCostUsd\": \"<number>\"\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"fileName\": \"<string>\",\n  \"tenantId\": \"<string>\",\n  \"apiKeyName\": \"<string>\",\n  \"processStatus\": \"<string>\",\n  \"documentCategory\": \"<string>\",\n  \"matchedBlueprint\": \"<string>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"processedDate\": \"<string>\",\n  \"contentType\": \"<string>\",\n  \"bdaRegionUsed\": \"<string>\",\n  \"externalDocumentId\": \"<string>\",\n  \"batchId\": \"<string>\",\n  \"maskedTenantId\": \"<string>\",\n  \"matchedBlueprintConfidence\": \"<number>\",\n  \"errorMessage\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"fileSizeBytes\": \"<integer>\",\n  \"pagesDetected\": \"<integer>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"bdaProcessingTimeSeconds\": \"<number>\",\n  \"extractionMethod\": \"<string>\",\n  \"retryCount\": 0,\n  \"fieldConfidenceScores\": [\n    {\n      \"key_0\": 9357.247440620911,\n      \"key_1\": 2024.8437648261674\n    },\n    {\n      \"key_0\": 4866.369957699774,\n      \"key_1\": false,\n      \"key_2\": false\n    }\n  ],\n  \"fields\": {\n    \"key_0\": 4171.028366494554\n  },\n  \"costEstimate\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"out\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    },\n    {\n      \"type\": \"service\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"out\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    }\n  ],\n  \"totalCostUsd\": \"<number>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "661dbc9a-364d-4887-895a-01297db31f90",
+              "id": "cc54b18b-186d-42b0-adbb-5f584c4456f6",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -10820,7 +11740,7 @@
           }
         },
         {
-          "id": "a5e76646-1848-4321-b974-b91dd963a1c3",
+          "id": "f545a16b-692a-46f0-b7b1-266aecae9f01",
           "name": "Get Document Preview",
           "request": {
             "name": "Get Document Preview",
@@ -10873,7 +11793,7 @@
           },
           "response": [
             {
-              "id": "1e0937fa-a604-45fa-9bb9-2106e0726201",
+              "id": "143b2e3d-efc5-42bb-81e7-75b01029900d",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -10931,7 +11851,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "5b6dd4e5-3014-44a0-be80-e98cf6025d7a",
+              "id": "c2bbf371-db9d-4d4a-b2fa-5355fb321974",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -10995,7 +11915,7 @@
           }
         },
         {
-          "id": "71d5299a-e79e-44f5-b031-595b0a47ad12",
+          "id": "6484a9d5-5cd8-42d1-9ceb-a2c8b220484b",
           "name": "Start Extraction Test",
           "request": {
             "name": "Start Extraction Test",
@@ -11061,7 +11981,7 @@
           },
           "response": [
             {
-              "id": "46ce7e6b-0f81-4714-bfec-5e721c0c6c90",
+              "id": "567762ee-3d2b-4b97-bfec-81ee97b0184a",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -11132,7 +12052,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "22608ccd-162c-4a54-bfed-2a5137aa0c8f",
+              "id": "bf127e73-d92a-471d-9769-09f072c58b1d",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -11209,7 +12129,7 @@
           }
         },
         {
-          "id": "3ddb5424-e2c8-462b-acad-b1c15235283b",
+          "id": "0c982ce3-e5da-47c9-95e3-1346929e6a0e",
           "name": "Get Extraction Test Result",
           "request": {
             "name": "Get Extraction Test Result",
@@ -11271,7 +12191,7 @@
           },
           "response": [
             {
-              "id": "122570e1-d2a2-4d11-aa45-bbc40b539d33",
+              "id": "471e0473-75b3-435f-a333-18e2769e1b8f",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -11333,12 +12253,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\",\n    \"key_1\": 6034.208105506036\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"jobStatus\": \"<string>\",\n  \"message\": \"<string>\",\n  \"createdAt\": \"<dateTime>\",\n  \"completedAt\": \"<dateTime>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"string\"\n  },\n  \"error\": \"<string>\",\n  \"additionalInfo\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"responseMessage\": \"<string>\",\n  \"missingRequiredFieldList\": [\n    \"<string>\",\n    \"<string>\"\n  ],\n  \"belowExtractionConfidenceFloor\": \"<boolean>\",\n  \"userProvidedDocumentCategory\": \"<string>\",\n  \"isCompleted\": false,\n  \"isFailed\": false,\n  \"inferredDocumentType\": \"<string>\"\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "11091ce2-2a45-4950-a3ac-6b9800ae2198",
+              "id": "98c0f61a-0a2e-41d5-8208-dbac8d1e4026",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -11411,7 +12331,7 @@
           }
         },
         {
-          "id": "2f0348af-6d6b-4e84-a570-246a19897da1",
+          "id": "0132c824-d08d-4cae-a871-0fb9a25af24e",
           "name": "Search Documents",
           "request": {
             "name": "Search Documents",
@@ -11525,7 +12445,7 @@
           },
           "response": [
             {
-              "id": "dfe4ea1c-4fcb-478d-8b07-383b2f9fe337",
+              "id": "d45fddb8-e13b-48ea-bac0-fb890931d74c",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -11644,7 +12564,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1c48501a-8ccd-4ba3-afb4-f61a1dad46ce",
+              "id": "004c961a-29ec-4c13-94da-c7532d23e3e8",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -11771,7 +12691,7 @@
       ]
     },
     {
-      "id": "3b3cda05-e0e3-49ca-97e5-0bfb2d765c9a",
+      "id": "a9860a79-ad69-4e3b-994f-a1d3ed707dd6",
       "name": "Get Usage",
       "request": {
         "name": "Get Usage",
@@ -11848,7 +12768,7 @@
       },
       "response": [
         {
-          "id": "5ea72290-0fba-4cc4-b6a3-f33d6ebf850f",
+          "id": "d1a176fa-7ef9-4b20-946e-97de5c1db248",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -11930,7 +12850,7 @@
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "c675e724-2f66-4ac9-b80e-ff6bb2cd77e7",
+          "id": "7559998b-ddb7-4429-9d0f-653ce3835244",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -12022,7 +12942,7 @@
       "description": "",
       "item": [
         {
-          "id": "ed5f1873-7360-4916-a3ae-9797169a82c4",
+          "id": "68900dd4-ee73-4384-bec7-7eef69158924",
           "name": "List Document Categories",
           "request": {
             "name": "List Document Categories",
@@ -12081,7 +13001,7 @@
           },
           "response": [
             {
-              "id": "d246bb78-c6f2-4b78-bfcb-05b48a04fb81",
+              "id": "52a74f59-f204-470f-826d-b4d0e3aa0755",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -12145,7 +13065,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1ee12128-2e09-464d-8849-e111276c6c0f",
+              "id": "c65b4518-57f1-496e-8238-f37f335ee31c",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -12215,7 +13135,7 @@
           }
         },
         {
-          "id": "235809c9-39c3-4563-a713-f15fdf66bc27",
+          "id": "8ffbd218-d211-4269-b263-b2e474c8ae9a",
           "name": "Create Document Category",
           "request": {
             "name": "Create Document Category",
@@ -12258,7 +13178,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoryName\": \"dhzn92m\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
+              "raw": "{\n  \"categoryName\": \"dm2lrvz66pe\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -12278,7 +13198,7 @@
           },
           "response": [
             {
-              "id": "b6ee6244-822d-4bdc-96e4-e923a948d543",
+              "id": "7e747b3d-bd09-4ab2-8b7f-a38dd82df8e2",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -12324,7 +13244,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"categoryName\": \"dhzn92m\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
+                  "raw": "{\n  \"categoryName\": \"dm2lrvz66pe\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -12346,7 +13266,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "0e2803ba-3024-48da-8ba9-e999edef7c32",
+              "id": "b7b2f616-c1f4-4223-90f9-6bbe2652c20b",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -12392,7 +13312,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"categoryName\": \"dhzn92m\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
+                  "raw": "{\n  \"categoryName\": \"dm2lrvz66pe\",\n  \"displayName\": \"<string>\",\n  \"description\": \"<string>\",\n  \"processingPercentage\": 1\n}",
                   "options": {
                     "raw": {
                       "headerFamily": "json",
@@ -12420,7 +13340,7 @@
           }
         },
         {
-          "id": "4c9fb13d-13de-4e3f-bd54-54ce7f989a44",
+          "id": "bc940ae2-dc16-4869-b6f8-28464bda3c85",
           "name": "Get Document Category",
           "request": {
             "name": "Get Document Category",
@@ -12482,7 +13402,7 @@
           },
           "response": [
             {
-              "id": "1cccedc4-1ea6-4927-b3b9-d68bfa9f0bb3",
+              "id": "eaba0ed7-c14d-4eb3-bea3-5b1e8e1f1fe9",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -12549,7 +13469,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "bb75588f-d08c-40a8-9512-5c8423a8ffaa",
+              "id": "2bb395ca-c74d-42fb-9948-5d7020a61d5e",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -12622,7 +13542,7 @@
           }
         },
         {
-          "id": "1676d5b3-ab2b-4898-89e2-2b69a2ce3fae",
+          "id": "504464ef-50aa-4465-8c84-a9dbe2c1ae5a",
           "name": "Update Document Category",
           "request": {
             "name": "Update Document Category",
@@ -12697,7 +13617,7 @@
           },
           "response": [
             {
-              "id": "56035eb3-8efb-44fa-9134-79c3c3c3e3a9",
+              "id": "489b849c-9b72-47cb-ba1c-a906c1cff88e",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -12777,7 +13697,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e4313961-6989-4156-a9e7-28ca89e209c9",
+              "id": "44572d04-e895-451c-b2e7-96b60f8eeaa2",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -12863,7 +13783,7 @@
           }
         },
         {
-          "id": "3dd9fbdb-bcfb-4e9a-85b8-4e69ab597917",
+          "id": "02cb9e1a-6659-4dec-8187-591176035304",
           "name": "Delete Document Category",
           "request": {
             "name": "Delete Document Category",
@@ -12925,7 +13845,7 @@
           },
           "response": [
             {
-              "id": "baf0e98f-3f9a-4c9e-a2c6-4d0d069fd987",
+              "id": "dac97074-3983-43dd-aba0-b4d6801f14d5",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -12982,7 +13902,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d30efa33-c60b-4be9-84af-cec62f3a8379",
+              "id": "ef2eda47-6aae-46bd-b90f-ed4d4d51cb94",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -13057,7 +13977,7 @@
       ]
     },
     {
-      "id": "58517495-a469-44da-9ab9-081d51b13057",
+      "id": "915f822b-3e64-4cb0-b4a7-d846d6c3b3e7",
       "name": "Create Demo Presigned Upload Url",
       "request": {
         "name": "Create Demo Presigned Upload Url",
@@ -13132,7 +14052,7 @@
       },
       "response": [
         {
-          "id": "fcd5a2cc-4326-4132-8bca-e7a83ac1eb9d",
+          "id": "732a1dd3-5293-4c7e-bebd-8c24dba8b1bd",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -13199,12 +14119,12 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"uploadUrl\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\",\n    \"key_2\": \"<string>\",\n    \"key_3\": \"<string>\"\n  },\n  \"jobId\": \"<string>\",\n  \"expiresIn\": \"<integer>\",\n  \"maxSizeBytes\": \"<integer>\",\n  \"method\": \"POST\"\n}",
+          "body": "{\n  \"uploadUrl\": \"<string>\",\n  \"fields\": {\n    \"key_0\": \"<string>\"\n  },\n  \"jobId\": \"<string>\",\n  \"expiresIn\": \"<integer>\",\n  \"maxSizeBytes\": \"<integer>\",\n  \"method\": \"POST\"\n}",
           "cookie": [],
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "476d9a39-e5f9-4993-89db-4a36bc7afb30",
+          "id": "82d2d6b8-70b5-4f2d-95ca-25a8f33e1dfd",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -13282,7 +14202,7 @@
       }
     },
     {
-      "id": "eac7e15c-1259-4ecd-95c7-b9bc43cb3c6f",
+      "id": "286d72fc-7df4-4b8c-ba8e-b57127dc6f06",
       "name": "Create Demo Document",
       "request": {
         "name": "Create Demo Document",
@@ -13347,7 +14267,7 @@
       },
       "response": [
         {
-          "id": "23879173-e6b1-492e-a927-de1c590f0cb9",
+          "id": "95d85af5-429c-416a-9e52-360e6d682fc2",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -13409,7 +14329,7 @@
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "82d3605c-0286-4c13-9394-634e77fc7248",
+          "id": "570374a5-8834-46d8-8a6a-75446518fa70",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -13477,7 +14397,7 @@
       }
     },
     {
-      "id": "a11d561d-80c1-41cf-8291-776b5bcdd2bb",
+      "id": "1fc18815-d45e-4cad-8a5f-69c2c9c35299",
       "name": "List Demo Documents",
       "request": {
         "name": "List Demo Documents",
@@ -13544,7 +14464,7 @@
       },
       "response": [
         {
-          "id": "ed2b8b46-db37-48f5-a438-0e845ba2181f",
+          "id": "2929f859-797f-4b64-ba31-d755dbcdaabb",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -13608,7 +14528,7 @@
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "db9aba74-406f-47d6-8474-82253edccd54",
+          "id": "bb529c0e-80d4-4296-b64d-f24b8c3c8b7e",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -13678,7 +14598,7 @@
       }
     },
     {
-      "id": "08820dc9-437e-4605-989e-aff425e90544",
+      "id": "8bb7cdaf-739f-486d-b6eb-1348eec99e12",
       "name": "Get Demo Document",
       "request": {
         "name": "Get Demo Document",
@@ -13757,7 +14677,7 @@
       },
       "response": [
         {
-          "id": "b1875754-02a3-447a-ac0d-ee1236a66e90",
+          "id": "354257ba-cea7-4a28-8eca-44f2b6fdc94e",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -13828,12 +14748,12 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"jobId\": \"<string>\",\n  \"fileName\": \"<string>\",\n  \"tenantId\": \"<string>\",\n  \"apiKeyName\": \"<string>\",\n  \"processStatus\": \"<string>\",\n  \"documentCategory\": \"<string>\",\n  \"matchedBlueprint\": \"<string>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"processedDate\": \"<string>\",\n  \"contentType\": \"<string>\",\n  \"bdaRegionUsed\": \"<string>\",\n  \"externalDocumentId\": \"<string>\",\n  \"batchId\": \"<string>\",\n  \"maskedTenantId\": \"<string>\",\n  \"matchedBlueprintConfidence\": \"<number>\",\n  \"errorMessage\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"fileSizeBytes\": \"<integer>\",\n  \"pagesDetected\": \"<integer>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"bdaProcessingTimeSeconds\": \"<number>\",\n  \"extractionMethod\": \"<string>\",\n  \"retryCount\": 0,\n  \"fieldConfidenceScores\": [\n    {\n      \"key_0\": 2751.319741352951\n    },\n    {\n      \"key_0\": true\n    }\n  ],\n  \"fields\": {\n    \"key_0\": 1162.1288194586143,\n    \"key_1\": 5499.106249904095,\n    \"key_2\": 9526,\n    \"key_3\": 1763.2035828632197\n  },\n  \"costEstimate\": [\n    {\n      \"type\": \"model\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"pages\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    },\n    {\n      \"type\": \"model\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"pages\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    }\n  ],\n  \"totalCostUsd\": \"<number>\"\n}",
+          "body": "{\n  \"jobId\": \"<string>\",\n  \"fileName\": \"<string>\",\n  \"tenantId\": \"<string>\",\n  \"apiKeyName\": \"<string>\",\n  \"processStatus\": \"<string>\",\n  \"documentCategory\": \"<string>\",\n  \"matchedBlueprint\": \"<string>\",\n  \"matchedDocumentClass\": \"<string>\",\n  \"createdAt\": \"<string>\",\n  \"processedDate\": \"<string>\",\n  \"contentType\": \"<string>\",\n  \"bdaRegionUsed\": \"<string>\",\n  \"externalDocumentId\": \"<string>\",\n  \"batchId\": \"<string>\",\n  \"maskedTenantId\": \"<string>\",\n  \"matchedBlueprintConfidence\": \"<number>\",\n  \"errorMessage\": \"<string>\",\n  \"responseCode\": \"<string>\",\n  \"fileSizeBytes\": \"<integer>\",\n  \"pagesDetected\": \"<integer>\",\n  \"totalProcessingTimeSeconds\": \"<number>\",\n  \"bdaProcessingTimeSeconds\": \"<number>\",\n  \"extractionMethod\": \"<string>\",\n  \"retryCount\": 0,\n  \"fieldConfidenceScores\": [\n    {\n      \"key_0\": 9357.247440620911,\n      \"key_1\": 2024.8437648261674\n    },\n    {\n      \"key_0\": 4866.369957699774,\n      \"key_1\": false,\n      \"key_2\": false\n    }\n  ],\n  \"fields\": {\n    \"key_0\": 4171.028366494554\n  },\n  \"costEstimate\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"out\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    },\n    {\n      \"type\": \"service\",\n      \"name\": \"<string>\",\n      \"pipelineStep\": \"<string>\",\n      \"operation\": \"<string>\",\n      \"unit\": \"out\",\n      \"costUsd\": \"<number>\",\n      \"quantity\": \"<integer>\"\n    }\n  ],\n  \"totalCostUsd\": \"<number>\"\n}",
           "cookie": [],
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "81a7a63b-dfd8-44b5-8577-d44c35d97134",
+          "id": "0041c6e4-db58-409d-a041-0cc0f5f4b6fc",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -13915,7 +14835,7 @@
       }
     },
     {
-      "id": "b01ef405-b345-457c-a8bf-aa4d05ada8f7",
+      "id": "1fad55d8-bbe3-41ca-b7a7-e326649a8836",
       "name": "Get Demo Document Preview",
       "request": {
         "name": "Get Demo Document Preview",
@@ -13976,7 +14896,7 @@
       },
       "response": [
         {
-          "id": "5971a50b-90f7-494a-8502-a2d1c17983dd",
+          "id": "840032e6-3641-4bb5-ab32-0bec879f08a6",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -14034,7 +14954,7 @@
           "_postman_previewlanguage": "json"
         },
         {
-          "id": "8f7313a0-d4d7-4bc7-815e-fe5f187911bb",
+          "id": "f0d9e607-474c-4b09-a738-1c05cc4d7d2f",
           "name": "Validation Error",
           "originalRequest": {
             "url": {
@@ -14102,7 +15022,7 @@
       "description": "",
       "item": [
         {
-          "id": "b8a6cddf-35b6-4817-a471-d3fe47072144",
+          "id": "e9b56541-bdc3-47de-b90e-ca172d07b57a",
           "name": "Get Me",
           "request": {
             "name": "Get Me",
@@ -14149,7 +15069,7 @@
           },
           "response": [
             {
-              "id": "8a57cdab-83f8-46a6-840c-c11e0ffee6ca",
+              "id": "fc16ca6d-3c94-4b4f-93d0-07ccbd543242",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -14205,7 +15125,7 @@
       "description": "",
       "item": [
         {
-          "id": "01ccef6d-ba47-41da-b6f1-2f5e3fc54794",
+          "id": "0cbea7fc-a15b-4c78-a1f8-fcc76ab66781",
           "name": "Run Compare",
           "request": {
             "name": "Run Compare",
@@ -14262,7 +15182,7 @@
           },
           "response": [
             {
-              "id": "a9217cad-9aab-4bae-80e9-04480eea374c",
+              "id": "5efac72e-bf88-425b-8104-0ed52863c1ae",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -14324,7 +15244,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "6376e104-6c60-4c03-9db2-d1bd8f31bdea",
+              "id": "052155c5-9409-4a43-8536-9631576f57a7",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -14392,7 +15312,7 @@
           }
         },
         {
-          "id": "7776b054-7b13-4bfb-bf75-77543f1a9b4e",
+          "id": "f67d018e-1177-4eb3-9bc0-d3563df8d38f",
           "name": "Get Compare Result",
           "request": {
             "name": "Get Compare Result",
@@ -14444,7 +15364,7 @@
           },
           "response": [
             {
-              "id": "3b1c5359-933f-4e54-97f9-d7c189fd338d",
+              "id": "70bdde42-f132-4a36-81b2-a9626e74ef1e",
               "name": "Successful Response",
               "originalRequest": {
                 "url": {
@@ -14496,12 +15416,12 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"jobId\": \"<string>\",\n  \"primaryMethod\": \"<string>\",\n  \"isCompleted\": false,\n  \"primary\": {\n    \"key_0\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": \"string\",\n          \"key_1\": 4773.095111143024\n        },\n        {\n          \"key_0\": 1908\n        }\n      ]\n    }\n  },\n  \"ocrMapping\": {\n    \"key_0\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": true,\n          \"key_1\": 8905.717446001032\n        },\n        {\n          \"key_0\": true,\n          \"key_1\": true,\n          \"key_2\": 9151.50280240841\n        }\n      ]\n    }\n  },\n  \"durations\": {\n    \"key_0\": {\n      \"extractionDurationSeconds\": \"<number>\",\n      \"bdaInvocationDurationSeconds\": \"<number>\",\n      \"processingStartedAt\": \"<string>\",\n      \"processingCompletedAt\": \"<string>\"\n    }\n  },\n  \"tokens\": {\n    \"key_0\": 1429,\n    \"key_1\": false\n  },\n  \"pages\": 1,\n  \"cost\": {\n    \"key_0\": \"<number>\"\n  },\n  \"costByReason\": {\n    \"key_0\": \"<number>\",\n    \"key_1\": \"<number>\"\n  }\n}",
+              "body": "{\n  \"jobId\": \"<string>\",\n  \"primaryMethod\": \"<string>\",\n  \"isCompleted\": false,\n  \"primary\": {\n    \"key_0\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": true,\n          \"key_1\": 3162.1877106894613,\n          \"key_2\": false\n        },\n        {\n          \"key_0\": true\n        }\n      ]\n    },\n    \"key_1\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": false,\n          \"key_1\": \"string\",\n          \"key_2\": 7445.077094606394,\n          \"key_3\": \"string\"\n        },\n        {\n          \"key_0\": 7866,\n          \"key_1\": \"string\",\n          \"key_2\": false\n        }\n      ]\n    },\n    \"key_2\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": 1574\n        },\n        {\n          \"key_0\": \"string\"\n        }\n      ]\n    },\n    \"key_3\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": 9177.861927987236,\n          \"key_1\": true,\n          \"key_2\": 7412.892579492612\n        },\n        {\n          \"key_0\": \"string\"\n        }\n      ]\n    }\n  },\n  \"ocrMapping\": {\n    \"key_0\": {\n      \"value\": \"\",\n      \"confidence\": \"<number>\",\n      \"geometry\": [\n        {\n          \"key_0\": 2249.746336748839\n        },\n        {\n          \"key_0\": 1524,\n          \"key_1\": \"string\",\n          \"key_2\": \"string\"\n        }\n      ]\n    }\n  },\n  \"durations\": {\n    \"key_0\": {\n      \"extractionDurationSeconds\": \"<number>\",\n      \"bdaInvocationDurationSeconds\": \"<number>\",\n      \"processingStartedAt\": \"<string>\",\n      \"processingCompletedAt\": \"<string>\"\n    }\n  },\n  \"tokens\": {\n    \"key_0\": 3008,\n    \"key_1\": \"string\"\n  },\n  \"pages\": 1,\n  \"cost\": {\n    \"key_0\": \"<number>\"\n  },\n  \"costByReason\": {\n    \"key_0\": \"<number>\",\n    \"key_1\": \"<number>\",\n    \"key_2\": \"<number>\"\n  }\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2fd6be36-bd91-4788-b6b6-1654ea8f5d0b",
+              "id": "d3eb6d7e-534c-4b3e-8806-f87622d12cf5",
               "name": "Validation Error",
               "originalRequest": {
                 "url": {
@@ -14566,7 +15486,7 @@
       ]
     },
     {
-      "id": "33151c37-d077-4b1d-8bbd-7256ba481e41",
+      "id": "610c1db6-3968-478f-aed2-22d9b120f3d4",
       "name": "Root",
       "request": {
         "name": "Root",
@@ -14593,7 +15513,7 @@
       },
       "response": [
         {
-          "id": "e4578e3b-5c33-4a6f-9035-64e28881adcd",
+          "id": "eb1ec0cf-1015-44e7-91c1-f267f5108f37",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -14623,7 +15543,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"key_0\": 5060\n}",
+          "body": "{\n  \"key_0\": 1666.3833922782944,\n  \"key_1\": \"string\"\n}",
           "cookie": [],
           "_postman_previewlanguage": "json"
         }
@@ -14634,7 +15554,7 @@
       }
     },
     {
-      "id": "756c0516-ed28-4b24-9fc9-eef747bc704c",
+      "id": "5d427e89-126c-46a3-b912-1900811c6b6e",
       "name": "Health",
       "request": {
         "name": "Health",
@@ -14661,7 +15581,7 @@
       },
       "response": [
         {
-          "id": "39b0d897-4c35-4be2-b7d3-9791535fd4dd",
+          "id": "269fa61d-77b3-4604-a11f-1f3a3560c09d",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -14702,7 +15622,7 @@
       }
     },
     {
-      "id": "d80d2c74-088d-4142-aab0-7eff421b1cb9",
+      "id": "d7c5ff56-7be2-41a0-989e-65ba93caad11",
       "name": "Get Config",
       "request": {
         "name": "Get Config",
@@ -14745,7 +15665,7 @@
       },
       "response": [
         {
-          "id": "4a2ab6e8-cb8c-4583-bb4c-de8520f07c42",
+          "id": "9c784eca-ec0a-412f-ad93-d4b1b53fd888",
           "name": "Successful Response",
           "originalRequest": {
             "url": {
@@ -14783,7 +15703,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"apiUrl\": \"<string>\",\n  \"version\": \"<string>\",\n  \"imageTag\": \"<string>\",\n  \"builtAt\": \"<string>\",\n  \"environment\": \"<string>\",\n  \"endpoints\": {\n    \"key_0\": \"<string>\"\n  },\n  \"supportedFileTypes\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+          "body": "{\n  \"apiUrl\": \"<string>\",\n  \"version\": \"<string>\",\n  \"imageTag\": \"<string>\",\n  \"builtAt\": \"<string>\",\n  \"environment\": \"<string>\",\n  \"endpoints\": {\n    \"key_0\": \"<string>\",\n    \"key_1\": \"<string>\"\n  },\n  \"supportedFileTypes\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
           "cookie": [],
           "_postman_previewlanguage": "json"
         }
@@ -14808,7 +15728,7 @@
     }
   ],
   "info": {
-    "_postman_id": "11395b39-f318-49eb-ab52-0bb7c110cef8",
+    "_postman_id": "e334378f-9a8c-4317-9858-0b6da4a0ae57",
     "name": "Document AI API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "DocumentAI API collection, generated from docs/documentai-api/spec/openapi.json.\n\nQuick start (local dev):\n1. Start the API: `cd documentai-api && cp local.env.example .env && make init && make start` (serves http://localhost:8000).\n2. This collection sends `API-Key: {{apiKey}}` on every request; the default matches the local dev key.\n3. Admin (`/v1/admin/*`) routes require a Cognito JWT and will 401/403 with only the API key.\n\nRegenerate with `make postman`."

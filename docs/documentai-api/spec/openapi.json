@@ -4123,6 +4123,288 @@
         ]
       }
     },
+    "/v1/admin/settings/slack-config": {
+      "get": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Get Slack Config",
+        "description": "Return whether a Slack webhook is configured, without revealing it.",
+        "operationId": "get_slack_config_v1_admin_settings_slack_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlackConfigResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Put Slack Config",
+        "description": "Save the Slack incoming-webhook URL as a SecureString.",
+        "operationId": "put_slack_config_v1_admin_settings_slack_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlackConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlackConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Delete Slack Config",
+        "description": "Remove the stored Slack webhook. Removing one that is not set is a no-op.",
+        "operationId": "delete_slack_config_v1_admin_settings_slack_config_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlackConfigResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settings/slack-config/test": {
+      "post": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Test Slack Config",
+        "description": "Post a test message to the configured Slack webhook.",
+        "operationId": "test_slack_config_v1_admin_settings_slack_config_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Test Slack Config V1 Admin Settings Slack Config Test Post"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settings/notification-emails/test": {
+      "post": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Test Notification Emails",
+        "description": "Send a test email to all configured notification addresses.",
+        "operationId": "test_notification_emails_v1_admin_settings_notification_emails_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ]
+                  },
+                  "type": "object",
+                  "title": "Response Test Notification Emails V1 Admin Settings Notification Emails Test Post"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settings/usage-report-emails": {
+      "get": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Get Usage Report Emails",
+        "description": "Return the current list of usage digest recipient addresses.",
+        "operationId": "get_usage_report_emails_v1_admin_settings_usage_report_emails_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Put Usage Report Emails",
+        "description": "Replace the usage digest recipient list.",
+        "operationId": "put_usage_report_emails_v1_admin_settings_usage_report_emails_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEmailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEmailsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settings/usage-report-emails/test": {
+      "post": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Test Usage Report Emails",
+        "description": "Send a test email to all configured usage digest recipients.",
+        "operationId": "test_usage_report_emails_v1_admin_settings_usage_report_emails_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ]
+                  },
+                  "type": "object",
+                  "title": "Response Test Usage Report Emails V1 Admin Settings Usage Report Emails Test Post"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -7696,6 +7978,45 @@
           "maxSizeBytes"
         ],
         "title": "PresignedUploadResponse"
+      },
+      "SlackConfigRequest": {
+        "properties": {
+          "webhook_url": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Webhook Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "webhook_url"
+        ],
+        "title": "SlackConfigRequest"
+      },
+      "SlackConfigResponse": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "webhook_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "SlackConfigResponse",
+        "description": "Never includes the webhook URL itself: it is a secret."
       },
       "TenantItem": {
         "properties": {
