@@ -34,6 +34,8 @@ def setup() -> None:
     if config.sdk_disabled:
         return
 
+    # Intentional lazy imports; avoids loading OTEL SDK on cold starts when
+    # OTEL is disabled (the default state).
     from opentelemetry import trace
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -41,17 +43,23 @@ def setup() -> None:
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    resource = Resource.create({SERVICE_NAME: config.service_name})
-    provider = TracerProvider(resource=resource)
-    provider.add_span_processor(
-        BatchSpanProcessor(OTLPSpanExporter(endpoint=config.exporter_otlp_endpoint))
-    )
-    trace.set_tracer_provider(provider)
+    # Only install our provider when nothing has been set yet (ProxyTracerProvider
+    # is the default placeholder). In Lambda, AWS_LAMBDA_EXEC_WRAPPER=/opt/otel-instrument
+    # runs ADOT's setup before app.py loads and installs its own TracerProvider first;
+    # calling set_tracer_provider() again would be silently ignored and log a WARNING.
+    if isinstance(trace.get_tracer_provider(), trace.ProxyTracerProvider):
+        resource = Resource.create({SERVICE_NAME: config.service_name})
+        provider = TracerProvider(resource=resource)
+        provider.add_span_processor(
+            BatchSpanProcessor(OTLPSpanExporter(endpoint=config.exporter_otlp_endpoint))
+        )
+        trace.set_tracer_provider(provider)
+        logger.info(
+            "OpenTelemetry enabled: service=%s endpoint=%s",
+            config.service_name,
+            config.exporter_otlp_endpoint,
+        )
+    else:
+        logger.info("TracerProvider already configured (ADOT wrapper); skipping provider setup")
 
     FastAPIInstrumentor().instrument()
-
-    logger.info(
-        "OpenTelemetry enabled: service=%s endpoint=%s",
-        config.service_name,
-        config.exporter_otlp_endpoint,
-    )
