@@ -14,6 +14,11 @@ def clear_env_config_cache():
     get_env_config.cache_clear()
 
 
+# =============================================================================
+# parse_s3_uri
+# =============================================================================
+
+
 @pytest.mark.parametrize(
     ("s3_uri", "expected_bucket", "expected_key"),
     [
@@ -22,9 +27,9 @@ def clear_env_config_cache():
         ("s3://bucket/prefix/input/file.pdf", "bucket", "prefix/input/file.pdf"),
         ("s3://bucket", "bucket", ""),  # No key
         (
-            "s3://my-bucket/input/tenant123/paystub_2026-09-11#-abc123.pdf",
+            "s3://my-bucket/input/test-tenant-id/paystub_2026-09-11#-abc123.pdf",
             "my-bucket",
-            "input/tenant123/paystub_2026-09-11#-abc123.pdf",
+            "input/test-tenant-id/paystub_2026-09-11#-abc123.pdf",
         ),  # hash in key
     ],
 )
@@ -41,7 +46,9 @@ def test_parse_s3_uri_raises_on_invalid_scheme():
         s3_util.parse_s3_uri("https://bucket/key")
 
 
-# === extract_s3_info_from_event ===
+# =============================================================================
+# extract_s3_info_from_event
+# =============================================================================
 
 
 def test_extract_s3_info_from_eventbridge_event():
@@ -115,6 +122,11 @@ def test_extract_s3_info_raises_on_invalid_shape(event):
         s3_util.extract_s3_info_from_event(event)
 
 
+# =============================================================================
+# get_bucket_and_key / extract_tenant_id_from_key
+# =============================================================================
+
+
 @pytest.mark.parametrize(
     ("tenant_id", "expected_key"),
     [
@@ -134,6 +146,27 @@ def test_get_bucket_and_key_no_prefix():
     bucket, key = s3_util.get_bucket_and_key("s3://my-bucket", "test-tenant-id", "doc.pdf")
     assert bucket == "my-bucket"
     assert key == "test-tenant-id/doc.pdf"
+
+
+@pytest.mark.parametrize(
+    ("object_key", "expected"),
+    [
+        ("input/test-tenant-id/doc.pdf", "test-tenant-id"),  # standard layout
+        (
+            "preprocessing/test-tenant-id/presigned/doc.pdf",
+            "test-tenant-id",
+        ),  # presigned layout - parts[-2] would return "presigned"
+        ("only-one-segment", None),  # too short
+        ("prefix/test-tenant-id", None),  # exactly two segments - no filename
+    ],
+)
+def test_extract_tenant_id_from_key(object_key, expected):
+    assert s3_util.extract_tenant_id_from_key(object_key) == expected
+
+
+# =============================================================================
+# write_extraction_output
+# =============================================================================
 
 
 def test_write_extraction_output_uri(monkeypatch, mocker):
@@ -158,6 +191,11 @@ def test_write_extraction_output_raises_without_tenant(monkeypatch, mocker):
         s3_util.write_extraction_output("", "textract", "doc-uuid.json", b"data")
 
 
+# =============================================================================
+# sanitize_for_s3_key
+# =============================================================================
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -177,7 +215,9 @@ def test_sanitize_for_s3_key(value, expected):
     assert s3_util.sanitize_for_s3_key(value) == expected
 
 
-# === get_lifecycle_expiration_days ===
+# =============================================================================
+# get_lifecycle_expiration_days
+# =============================================================================
 
 
 def test_lifecycle_returns_none_when_no_rules_match(mocker):
@@ -265,7 +305,9 @@ def test_lifecycle_caches_rules(mocker):
     mock_fetch.assert_called_once()
 
 
-# === object_exists ===
+# =============================================================================
+# object_exists
+# =============================================================================
 
 
 def test_object_exists_returns_true_when_present(mocker):

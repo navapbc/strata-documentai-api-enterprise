@@ -271,6 +271,14 @@ class CostEntryUnit(StrEnum):
     PAGES = "pages"
 
 
+class GuardDutyScanStatus(StrEnum):
+    NO_THREATS_FOUND = "NO_THREATS_FOUND"
+    THREATS_FOUND = "THREATS_FOUND"
+    UNSUPPORTED = "UNSUPPORTED"
+    ACCESS_DENIED = "ACCESS_DENIED"
+    FAILED = "FAILED"
+
+
 class S3MetadataKeys:
     USER_PROVIDED_DOCUMENT_CATEGORY = "user-provided-document-category"
     JOB_ID = "job-id"

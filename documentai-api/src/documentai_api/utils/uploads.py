@@ -42,6 +42,18 @@ HEADER_PROBE_BYTES = 4096
 MAX_DETECT_BYTES = UploadLimits.MAX_UPLOAD_SIZE_BYTES + 1
 
 
+@dataclass
+class _PurgeLocation:
+    label: str
+    location: str | None
+    delete_fn: Callable[[str, str], Any]
+    key: str | None = field(default=None)
+
+
+class ImageConversionError(Exception):
+    """Raised when image format conversion fails."""
+
+
 def _detect_ooxml_from_zip(data: bytes) -> str | None:
     """Identify an OOXML document by inspecting the real ZIP members.
 
@@ -81,18 +93,6 @@ def _detect_mime(data: bytes) -> str:
     ):
         return FileValidation.DOCX_MIME
     return filetype.guess_mime(data) or "application/octet-stream"
-
-
-@dataclass
-class _PurgeLocation:
-    label: str
-    location: str | None
-    delete_fn: Callable[[str, str], Any]
-    key: str | None = field(default=None)
-
-
-class ImageConversionError(Exception):
-    """Raised when image format conversion fails."""
 
 
 def purge_document_s3_artifacts(object_key: str, tenant_id: str) -> list[str]:

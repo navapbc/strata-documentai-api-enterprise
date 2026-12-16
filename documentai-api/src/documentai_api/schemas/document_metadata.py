@@ -170,6 +170,11 @@ class DocumentMetadata:
     # otel trace propagation
     TRACEPARENT = "traceparent"
 
+    # guardduty malware scan
+    MALWARE_SCAN_STARTED_AT = "malwareScanStartedAt"
+    MALWARE_SCAN_COMPLETED_AT = "malwareScanCompletedAt"
+    MALWARE_SCAN_STATUS = "malwareScanStatus"
+
     # used to determine if a document should be processed or excluded from
     # processing based on the tenant's configuration
     PROCESSING_PERCENTAGE = "processingPercentage"

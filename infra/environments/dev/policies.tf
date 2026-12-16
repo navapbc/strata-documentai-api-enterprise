@@ -182,6 +182,56 @@ resource "aws_iam_policy" "ddb_purged_file_processor" {
   policy = data.aws_iam_policy_document.ddb_purged_file_processor.json
 }
 
+# guardduty-malware-processor: document_metadata (read + unconditional update) + input/output bucket delete.
+# Worker is named malware-processor; policy name includes guardduty- prefix for IAM clarity.
+data "aws_iam_policy_document" "guardduty_malware_processor" {
+  statement {
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:Query",
+    ]
+    resources = [
+      module.document_metadata.table_arn,
+      "${module.document_metadata.table_arn}/index/*",
+      module.document_batches.table_arn,
+    ]
+  }
+
+  statement {
+    actions = [
+      "kms:Decrypt",
+      "kms:DescribeKey",
+      "kms:GenerateDataKey",
+    ]
+    resources = [
+      module.document_metadata.kms_key_arn,
+      module.document_batches.kms_key_arn,
+      data.aws_kms_alias.s3.target_key_arn,
+    ]
+  }
+
+  statement {
+    actions = ["s3:DeleteObject", "s3:GetObject", "s3:ListBucket"]
+    resources = [
+      module.input_bucket.bucket_arn,
+      "${module.input_bucket.bucket_arn}/*",
+      module.output_bucket.bucket_arn,
+      "${module.output_bucket.bucket_arn}/*",
+    ]
+  }
+
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [module.metrics_queue.queue_arn]
+  }
+}
+
+resource "aws_iam_policy" "guardduty_malware_processor" {
+  name   = "${local.service_name}-guardduty-malware-processor"
+  policy = data.aws_iam_policy_document.guardduty_malware_processor.json
+}
+
 # --- S3 ---
 
 # API Lambda: input and output buckets (full access), metrics bucket (read-only).

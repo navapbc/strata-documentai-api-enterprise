@@ -79,3 +79,21 @@ variable "extra_cors_allowed_origins" {
   description = "Additional CORS origins beyond the managed admin/demo CloudFront URLs (e.g. ['http://localhost:3000'] for local UI dev). Inject at plan/apply via -var or TF_VAR_extra_cors_allowed_origins; the CloudFront origins are always included automatically."
   default     = []
 }
+
+variable "guardduty_enabled" {
+  type        = bool
+  description = "Enable GuardDuty S3 Malware Protection on the input bucket. Set to false if GuardDuty is managed at the org level or not needed in this environment."
+  default     = false
+}
+
+variable "guardduty_create_detector" {
+  type        = bool
+  description = "Create a new GuardDuty detector. Set to false if one already exists in the account (e.g. org-level detector) and GuardDuty will still be enabled."
+  default     = true
+}
+
+variable "guardduty_existing_detector_id" {
+  type        = string
+  description = "Existing GuardDuty detector ID. Only used when guardduty_create_detector = false."
+  default     = null
+}

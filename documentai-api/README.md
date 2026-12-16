@@ -311,7 +311,9 @@ make test args="-m integration"              # Integration (moto) tests
 make test-e2e                                # E2E tests against real AWS (regenerates .env.e2e)
 ```
 
-E2E tests create documents under a dedicated per-worker tenant (`e2e-test-tenant-<worker>`, e.g. `-master` serially or `-gw0` under `-n`), so parallel workers never wipe each other's data. Cleanup (deleting those documents from DynamoDB/S3) is **opt-in** - set `E2E_WIPE_TENANT=1` to enable it; otherwise test data is left in place.
+E2E tests create documents under a dedicated per-worker tenant (`e2e-test-tenant-<worker>`, e.g. `-local` serially or `-gw0` under `-n`), so parallel workers never wipe each other's data. Cleanup (deleting those documents from DynamoDB/S3) is **opt-in** - set `E2E_WIPE_TENANT=1` to enable it; otherwise test data is left in place.
+
+Smoke tests delete their seeded DDB records after each run. Set `E2E_KEEP_RECORDS=1` to skip deletion and leave records in place for post-run inspection.
 
 ## Project Structure
 

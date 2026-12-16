@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote, unquote_plus
 
@@ -9,6 +10,27 @@ from documentai_api.config.env import get_env_config
 from documentai_api.constants.processing import ExtractMethod
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.cache import get_cache
+
+# Disallowed by Bedrock Data Automation's S3 URI validation regex, except
+# backslash and backtick (92, 96), which are banned defensively, not by BDA.
+_BANNED_ORDINALS = frozenset(
+    {
+        34,  # "
+        35,  # #
+        37,  # %
+        60,  # <
+        62,  # >
+        91,  # [
+        92,  # \
+        93,  # ]
+        94,  # ^
+        96,  # `
+        123,  # {
+        124,  # |
+        125,  # }
+        126,  # ~
+    }
+)
 
 
 def parse_s3_uri(s3_uri: str) -> tuple[str, str]:
@@ -110,6 +132,19 @@ def get_bucket_and_key(location_uri: str, tenant_id: str | None, file_name: str)
     return bucket, build_s3_key(prefix, tenant_id or "", file_name)
 
 
+def extract_tenant_id_from_key(object_key: str) -> str | None:
+    """Extract the tenant_id segment from a tenant-scoped S3 object key.
+
+    Expects keys in the form ``{prefix}/{tenant_id}/...`` where tenant_id is
+    always the second segment (index 1). Handles both the standard layout
+    ``{prefix}/{tenant_id}/{filename}`` and the presigned layout
+    ``{prefix}/{tenant_id}/presigned/{filename}``.
+    Returns None if the key has fewer than two segments.
+    """
+    parts = object_key.split("/")
+    return parts[1] if len(parts) >= 3 else None
+
+
 def write_extraction_output(
     tenant_id: str,
     extraction_method: str,
@@ -200,10 +235,17 @@ def _lifecycle_prefix(rule: dict[str, Any]) -> str | None:
     f = rule.get("Filter", {})
     if "And" in f:
         return None
+
     if "Prefix" in f:
         return str(f["Prefix"])
+
     # Legacy top-level Prefix field (pre-2016 lifecycle API)
     return str(rule.get("Prefix", ""))
+
+
+def get_last_modified_at(bucket: str, key: str) -> datetime:
+    """Return the LastModified timestamp of an S3 object."""
+    return s3_service.get_last_modified_at(bucket, key)
 
 
 def object_exists(bucket: str, key: str) -> bool:
@@ -229,28 +271,6 @@ def sanitize_for_s3_metadata(value: str, max_length: int = 512) -> str:
     user metadata is capped at 2 KB.
     """
     return quote(value[:max_length], safe="")
-
-
-# Disallowed by Bedrock Data Automation's S3 URI validation regex, except
-# backslash and backtick (92, 96), which are banned defensively, not by BDA.
-_BANNED_ORDINALS = frozenset(
-    {
-        34,  # "
-        35,  # #
-        37,  # %
-        60,  # <
-        62,  # >
-        91,  # [
-        92,  # \
-        93,  # ]
-        94,  # ^
-        96,  # `
-        123,  # {
-        124,  # |
-        125,  # }
-        126,  # ~
-    }
-)
 
 
 def sanitize_for_s3_key(value: str) -> str:

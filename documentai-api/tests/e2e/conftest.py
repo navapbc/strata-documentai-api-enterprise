@@ -10,14 +10,23 @@ from pathlib import Path
 from typing import Any
 
 import boto3
+import jwt
 import pytest
 import requests
 import xdist  # type: ignore[import-untyped]
 from _pytest.monkeypatch import MonkeyPatch
 
+from documentai_api.config.env import get_env_config
+from documentai_api.constants.features import FeatureFlags
 from documentai_api.logging import get_logger
+from documentai_api.schemas.api_key import ApiKeyRecord
+from documentai_api.schemas.document_metadata import DocumentMetadata
+from documentai_api.services import ddb as ddb_service
+from documentai_api.services import ssm as ssm_service
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.auth import _hash_key, deactivate_api_key, generate_api_key
+from documentai_api.utils.cache import get_cache
+from documentai_api.utils.s3 import parse_s3_uri
 from tests.e2e.http import api_request
 
 E2E_TENANT_BASE = "e2e-test-tenant"
@@ -114,8 +123,6 @@ def env_setup(reset_env: dict[str, str], monkeypatch_session: MonkeyPatch) -> No
     ):
         if v := reset_env.get(k):
             monkeypatch_session.setenv(k, v)
-
-    from documentai_api.config.env import get_env_config
 
     get_env_config.cache_clear()
 
@@ -314,6 +321,17 @@ def jwt_client(_sweep_stale_e2e_users, base_url, reset_env):
 
 
 @pytest.fixture(scope="session")
+def delete_e2e_item_if_configured(reset_env):
+    """DDB delete helper that respects E2E_KEEP_RECORDS for post-run inspection."""
+
+    def _delete(table, key):
+        if not reset_env.get("E2E_KEEP_RECORDS"):
+            table.delete_item(Key=key)
+
+    return _delete
+
+
+@pytest.fixture(scope="session")
 def lambda_client(reset_env):
     """Boto3 Lambda invoke wrapper for direct worker smoke tests.
 
@@ -383,10 +401,9 @@ def _wipe_test_tenant(tenant_id: str) -> None:
         logger.info("e2e wipe skipped - E2E_WIPE_TENANT not set")
         return
 
-    from documentai_api.config.env import get_env_config
-    from documentai_api.schemas.document_metadata import DocumentMetadata
-    from documentai_api.services import ddb as ddb_service
-    from documentai_api.utils.s3 import parse_s3_uri
+    if os.environ.get("E2E_KEEP_RECORDS"):
+        logger.info("e2e wipe skipped - E2E_KEEP_RECORDS set")
+        return
 
     cfg = get_env_config()
     table_name = cfg.documentai_document_metadata_table_name
@@ -461,8 +478,6 @@ def compare_tenant_id() -> str | None:
     if not token:
         return None
 
-    import jwt
-
     claims = jwt.decode(token, options={"verify_signature": False})
     return f"compare-{claims.get('sub', 'unknown')}"
 
@@ -491,11 +506,6 @@ def _ensure_multipage_flagging_enabled(monkeypatch_session):
     after the session. Ensures the 401 multipage test is not sensitive to
     whatever the flag is set to in the target environment.
     """
-    from documentai_api.config.env import get_env_config
-    from documentai_api.constants.features import FeatureFlags
-    from documentai_api.services import ssm as ssm_service
-    from documentai_api.utils.cache import get_cache
-
     get_env_config.cache_clear()
     config = get_env_config()
 
@@ -530,10 +540,6 @@ def _sweep_stale_e2e_keys():
 
     Runs once before any tests. Looks for keys named 'e2e-*' older than 1 hour.
     """
-    from documentai_api.config.env import get_env_config
-    from documentai_api.schemas.api_key import ApiKeyRecord
-    from documentai_api.services import ddb as ddb_service
-
     table_name = get_env_config().api_keys_table_name
     if not table_name:
         return

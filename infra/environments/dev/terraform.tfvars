@@ -8,6 +8,8 @@ bda_region   = "us-east-1"
 
 image_tag = "latest"
 
+guardduty_enabled = true
+
 # CORS origins are derived automatically from the admin/demo CloudFront
 # distributions (see local.cors_allowed_origins in main.tf). These extras cover
 # local UI dev servers (admin :3000, demo :3001) hitting the deployed dev API.
