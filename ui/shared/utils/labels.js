@@ -14,6 +14,7 @@ export const RESPONSE_CODE_LABELS = {
   "105": "Average field confidence below tenant threshold",
   "106": "Password protected document",
   "107": "Fewer pages received than expected",
+  "108": "Malware detected",
   "400": "Multiple documents detected on single page",
   "401": "Pages are not continuations of a single document instance",
   "999": "Internal processing error",

@@ -208,6 +208,7 @@ def test_response_codes():
     assert "message" in codes[0]
     assert all(isinstance(c["code"], str) for c in codes)
     assert all(isinstance(c["message"], str) for c in codes)
+    assert {"code": "108", "message": "Malware detected"} in codes
 
 
 # ==============================================================================

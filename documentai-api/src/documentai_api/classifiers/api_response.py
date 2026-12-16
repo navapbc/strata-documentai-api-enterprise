@@ -34,6 +34,12 @@ _TERMINAL_STATUS_RESPONSES: dict[str, dict[str, Any]] = {
         "responseCode": ResponseCodes.INTERNAL_PROCESSING_ERROR,
         "responseMessage": ResponseCodes.get_message(ResponseCodes.INTERNAL_PROCESSING_ERROR),
     },
+    ProcessStatus.MALWARE_DETECTED.value: {
+        "jobStatus": V1JobStatus.COMPLETED,
+        "message": "Malware detected",
+        "responseCode": ResponseCodes.MALWARE_DETECTED,
+        "responseMessage": ResponseCodes.get_message(ResponseCodes.MALWARE_DETECTED),
+    },
     ProcessStatus.NO_DOCUMENT_DETECTED.value: {
         "jobStatus": V1JobStatus.COMPLETED,
         "message": "Unable to extract meaningful document content",

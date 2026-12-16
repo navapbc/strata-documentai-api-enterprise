@@ -49,6 +49,7 @@ class ProcessStatus(StrEnum):
     DELETED = "deleted"
     EXCLUDED_PER_PRECLASSIFICATION = "excluded_per_preclassification"
     FAILED = "failed"
+    MALWARE_DETECTED = "malware_detected"
     MULTIPLE_DOCUMENTS_IN_MULTIPAGE = "multiple_documents_in_multipage"
     MULTIPLE_DOCUMENTS_ON_SINGLE_PAGE = "multiple_documents_single_page"
     NO_CUSTOM_BLUEPRINT_MATCHED = "no_custom_blueprint_matched"
@@ -73,6 +74,7 @@ class ProcessStatus(StrEnum):
             cls.PROCESSING_EXCLUDED,
             cls.SUCCESS,
             cls.FAILED,
+            cls.MALWARE_DETECTED,
             cls.NO_DOCUMENT_DETECTED,
             cls.NO_CUSTOM_BLUEPRINT_MATCHED,
             cls.TIMED_OUT,
@@ -87,6 +89,7 @@ class ProcessStatus(StrEnum):
             cls.CONVERSION_FAILED,
             cls.DELETED,
             cls.FAILED,
+            cls.MALWARE_DETECTED,
             cls.MULTIPLE_DOCUMENTS_IN_MULTIPAGE,
             cls.MULTIPLE_DOCUMENTS_ON_SINGLE_PAGE,
             cls.NO_CUSTOM_BLUEPRINT_MATCHED,
@@ -269,6 +272,14 @@ class CostEntryUnit(StrEnum):
     IN = "in"
     OUT = "out"
     PAGES = "pages"
+
+
+class GuardDutyScanStatus(StrEnum):
+    NO_THREATS_FOUND = "NO_THREATS_FOUND"
+    THREATS_FOUND = "THREATS_FOUND"
+    UNSUPPORTED = "UNSUPPORTED"
+    ACCESS_DENIED = "ACCESS_DENIED"
+    FAILED = "FAILED"
 
 
 class S3MetadataKeys:

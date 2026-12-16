@@ -121,6 +121,36 @@ def classify_as_success(
     return internal_api_response.__dict__
 
 
+def classify_as_malware_quarantined(
+    object_key: str,
+    batch_id: str | None = None,
+) -> dict[str, Any]:
+    """Mark file as quarantined due to malware detection.
+
+    Unconditional write — bypasses the non-terminal condition used by all other
+    classifiers so a malware finding always wins, even if document-processor has
+    already moved the record to STARTED or further.
+    """
+    internal_api_response: InternalApiResponse = get_internal_api_response(
+        object_key=object_key,
+        response_code=ResponseCodes.MALWARE_DETECTED,
+        matched_document_class=None,
+    )
+    record = UpdateDdbRecord(
+        object_key=object_key,
+        status=ProcessStatus.MALWARE_DETECTED,
+        internal_api_response=internal_api_response,
+        error_message="Malware detected",
+        data=ClassificationData(additional_info="GuardDuty malware scan: THREATS_FOUND"),
+    )
+    # Intentionally no condition_expression — malware overrides any status.
+    update_ddb(record)
+    finalize_v1_response(object_key, record.status, record.data, record.error_message)
+    if batch_id:
+        increment_resolved_count(batch_id)
+    return internal_api_response.__dict__
+
+
 def classify_as_failed(
     object_key: str,
     error_message: str,

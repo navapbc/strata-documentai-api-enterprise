@@ -130,6 +130,16 @@ def _minimal_success_record(s3_bucket: Any, file_name: str) -> dict[str, Any]:
             ResponseCodes.MULTIPLE_DOCUMENTS_IN_MULTIPAGE,
         ),
         (
+            ProcessStatus.MALWARE_DETECTED.value,
+            None,
+            None,
+            False,
+            "completed",
+            "Malware detected",
+            None,
+            ResponseCodes.MALWARE_DETECTED,
+        ),
+        (
             ProcessStatus.PASSWORD_PROTECTED.value,
             None,
             "Unsupported type",

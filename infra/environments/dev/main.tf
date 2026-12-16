@@ -200,6 +200,25 @@ module "output_bucket" {
   }]
 }
 
+# --- GuardDuty S3 Malware Protection ---
+
+module "guardduty" {
+  count  = var.guardduty_enabled ? 1 : 0
+  source = "../../modules/guardduty"
+
+  name_prefix   = local.service_name
+  bucket_name   = module.input_bucket.bucket_name
+  bucket_arn    = module.input_bucket.bucket_arn
+  region        = var.region
+  scan_prefixes = ["${local.input_prefix}/", "preprocessing/"]
+  kms_key_arn   = data.aws_kms_alias.s3.target_key_arn
+
+  malware_processor_lambda_arn = module.workers["malware-processor"].function_arn
+
+  create_detector      = var.guardduty_create_detector
+  existing_detector_id = var.guardduty_existing_detector_id
+}
+
 # --- DynamoDB ---
 
 module "email_notification_recipients" {
@@ -865,6 +884,9 @@ locals {
     "purged-file-processor" = {
       ddb = aws_iam_policy.ddb_purged_file_processor.arn
     }
+    "malware-processor" = {
+      ddb = aws_iam_policy.guardduty_malware_processor.arn
+    }
   }
 }
 
@@ -1030,6 +1052,11 @@ locals {
     "purged-file-processor" = {
       command     = ["documentai_api.jobs.purged_file_processor.handler.handler"]
       description = "Stamps s3InputPurgedAt or s3OutputPurgedAt on the DDB record when S3 lifecycle expires a file"
+      memory_size = 512
+    }
+    "malware-processor" = {
+      command     = ["documentai_api.jobs.malware_processor.handler.handler"]
+      description = "Quarantines files flagged by GuardDuty S3 Malware Protection: deletes from S3 and marks DDB record FAILED"
       memory_size = 512
     }
   }

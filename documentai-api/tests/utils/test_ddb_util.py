@@ -636,6 +636,7 @@ def test_upsert_ddb_metrics_enqueue_policy(
     [
         (ProcessStatus.SUCCESS, True),
         (ProcessStatus.FAILED, True),
+        (ProcessStatus.MALWARE_DETECTED, True),
         (ProcessStatus.PASSWORD_PROTECTED, True),
         (ProcessStatus.NO_DOCUMENT_DETECTED, True),
         (ProcessStatus.STARTED, False),

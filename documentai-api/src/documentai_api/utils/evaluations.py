@@ -62,6 +62,7 @@ class NotEvaluatedReason:
         "Not reached - document bypassed extraction per preclassification."
     )
     STOPPED_INTERNAL_ERROR = "Not reached - an internal processing error occurred."
+    STOPPED_MALWARE_DETECTED = "Not reached - processing stopped because malware was detected."
     STOPPED_NO_DOCUMENT = "Not reached - processing stopped after no document was detected."
     STOPPED_BLURRY = "Not reached - processing stopped after the document was flagged as blurry."
     STOPPED_MULTIPLE_DOCUMENTS = (

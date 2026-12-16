@@ -193,12 +193,14 @@ def _build_evaluations(
         ResponseCodes.PROCESSING_EXCLUDED,
         ResponseCodes.AI_CONSENT_DECLINED,
         ResponseCodes.SKIPPED_PER_PRECLASSIFICATION,
+        ResponseCodes.MALWARE_DETECTED,
         ResponseCodes.INTERNAL_PROCESSING_ERROR,
     ):
         reason = {
             ResponseCodes.PROCESSING_EXCLUDED: NotEvaluatedReason.STOPPED_PROCESSING_EXCLUDED,
             ResponseCodes.AI_CONSENT_DECLINED: NotEvaluatedReason.STOPPED_AI_CONSENT_DECLINED,
             ResponseCodes.SKIPPED_PER_PRECLASSIFICATION: NotEvaluatedReason.STOPPED_SKIPPED_PER_PRECLASSIFICATION,
+            ResponseCodes.MALWARE_DETECTED: NotEvaluatedReason.STOPPED_MALWARE_DETECTED,
             ResponseCodes.INTERNAL_PROCESSING_ERROR: NotEvaluatedReason.STOPPED_INTERNAL_ERROR,
         }.get(response_code, NotEvaluatedReason.STOPPED_INTERNAL_ERROR)
 
