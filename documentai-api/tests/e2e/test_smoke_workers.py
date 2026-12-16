@@ -26,13 +26,13 @@ job without IAM or runtime errors. Requires LAMBDA_FUNCTION_PREFIX in .env.e2e
                                      (bypasses API magic-byte check), seeds DDB record
                                      first to avoid the race, polls until GuardDuty
                                      stamps malwareScanStatus. Asserts THREATS_FOUND
-                                     + FAILED + error message + scan timestamps.
+                                     + MALWARE_DETECTED + error message + scan timestamps.
 
   - malware-processor (seeded)    -> seeds a DDB record + puts raw EICAR at input/,
                                      polls until GuardDuty fires and stamps the result.
                                      Deterministic end-to-end: exercises real detection
                                      and the full quarantine path without going through
-                                     the API. Asserts THREATS_FOUND + FAILED + error
+                                     the API. Asserts THREATS_FOUND + MALWARE_DETECTED + error
                                      message + scan timestamps + object purged.
 
 Run with: make test-smoke (serial) or make test-e2e (parallel, includes smoke).
@@ -57,6 +57,7 @@ from documentai_api.constants.processing import (
 from documentai_api.generated.env_var_names_generated import EnvVarNames
 from documentai_api.schemas.document_batches import DocumentBatches
 from documentai_api.schemas.document_metadata import DocumentMetadata
+from documentai_api.utils.response_codes import ResponseCodes
 from documentai_api.utils.uploads import generate_unique_filename
 from tests.helpers.fixtures.paths import SMALL_HEIC
 
@@ -77,7 +78,36 @@ _EICAR_FILENAME = "eicar.pdf"
 _EICAR_CONTENT_TYPE = "application/pdf"
 
 
-def test_worker_document_reaper(lambda_client, reset_env, delete_e2e_item_if_configured):
+def _seed_metadata_record(
+    metadata_table: Any,
+    file_name: str,
+    smoke_test_ids: Any,
+    overrides: dict[str, Any] | None = None,
+) -> None:
+    """Seed a document_metadata row shaped like one the upload path would create.
+
+    createdAt is the sort key of TenantIdIndex, so a row without it is invisible to tenant
+    queries (and to the tenant wipe). The ttl lets leftovers expire on their own when
+    E2E_KEEP_RECORDS is set. Pass `overrides` (keyed by DocumentMetadata attribute) to
+    replace a default or add fields.
+    """
+    now = datetime.now(UTC)
+    item: dict[str, Any] = {
+        DocumentMetadata.FILE_NAME: file_name,
+        DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
+        DocumentMetadata.TENANT_ID: smoke_test_ids.tenant_id,
+        DocumentMetadata.API_KEY_NAME: f"smoke-{smoke_test_ids.suffix}",
+        DocumentMetadata.AI_CONSENT_FLAG: True,
+        DocumentMetadata.CREATED_AT: now.isoformat(),
+        DocumentMetadata.TIME_TO_LIVE: int((now + timedelta(days=1)).timestamp()),
+    }
+    item.update(overrides or {})
+    metadata_table.put_item(Item=item)
+
+
+def test_worker_document_reaper(
+    lambda_client, reset_env, smoke_test_ids, delete_e2e_item_if_configured
+):
     """Seed a stale document and batch, invoke the reaper, assert both are resolved.
 
     A green test confirms the reaper can query the GSI, mark documents terminal,
@@ -92,13 +122,11 @@ def test_worker_document_reaper(lambda_client, reset_env, delete_e2e_item_if_con
     file_name = f"smoke-reaper/{batch_id}/test.pdf"
     stale_created_at = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
 
-    metadata_table.put_item(
-        Item={
-            DocumentMetadata.FILE_NAME: file_name,
-            DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
-            DocumentMetadata.CREATED_AT: stale_created_at,
-            DocumentMetadata.BATCH_ID: batch_id,
-        }
+    _seed_metadata_record(
+        metadata_table,
+        file_name,
+        smoke_test_ids,
+        {DocumentMetadata.CREATED_AT: stale_created_at, DocumentMetadata.BATCH_ID: batch_id},
     )
     batches_table.put_item(
         Item={
@@ -151,7 +179,9 @@ def test_worker_usage_report(lambda_client):
     lambda_client(_WORKER_USAGE_REPORT, {"month": "current"})
 
 
-def test_worker_purged_file_processor(lambda_client, reset_env, delete_e2e_item_if_configured):
+def test_worker_purged_file_processor(
+    lambda_client, reset_env, smoke_test_ids, delete_e2e_item_if_configured
+):
     """Seed a document_metadata row, invoke with a fake lifecycle event, assert s3InputPurgedAt is stamped.
 
     Also confirms that an event for a key with no matching record creates no stub row.
@@ -167,12 +197,7 @@ def test_worker_purged_file_processor(lambda_client, reset_env, delete_e2e_item_
     input_bucket = input_location.removeprefix("s3://").split("/")[0]
     event_time = "2024-06-01T00:00:00Z"
 
-    metadata_table.put_item(
-        Item={
-            DocumentMetadata.FILE_NAME: file_name,
-            DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
-        }
-    )
+    _seed_metadata_record(metadata_table, file_name, smoke_test_ids)
 
     def _make_event(key: str) -> dict[str, Any]:
         return {
@@ -202,17 +227,27 @@ def test_worker_purged_file_processor(lambda_client, reset_env, delete_e2e_item_
 
 
 def _poll_malware_scan(metadata_table: Any, file_name: str) -> dict[str, Any]:
-    """Poll DDB until malwareScanStatus is stamped or timeout is reached."""
+    """Poll DDB until the quarantine has fully landed or timeout is reached.
+
+    The scan fields are stamped before the record is classified, so wait for the
+    response code too; otherwise the asserts can run in the gap between the two writes.
+    """
     deadline = time.monotonic() + _MALWARE_SCAN_POLL_TIMEOUT
+    ddb_record: dict[str, Any] = {}
     while time.monotonic() < deadline:
         ddb_record = metadata_table.get_item(Key={DocumentMetadata.FILE_NAME: file_name}).get(
             "Item", {}
         )
-        if ddb_record.get(DocumentMetadata.MALWARE_SCAN_STATUS):
+        if (
+            ddb_record.get(DocumentMetadata.MALWARE_SCAN_STATUS)
+            and ddb_record.get(DocumentMetadata.RESPONSE_CODE) == ResponseCodes.MALWARE_DETECTED
+        ):
             return ddb_record
         time.sleep(_MALWARE_SCAN_POLL_INTERVAL)
     pytest.fail(
-        f"malwareScanStatus never stamped for {file_name} within {_MALWARE_SCAN_POLL_TIMEOUT}s"
+        f"quarantine not complete for {file_name} within {_MALWARE_SCAN_POLL_TIMEOUT}s: "
+        f"malwareScanStatus={ddb_record.get(DocumentMetadata.MALWARE_SCAN_STATUS)}, "
+        f"responseCode={ddb_record.get(DocumentMetadata.RESPONSE_CODE)}"
     )
 
 
@@ -221,11 +256,14 @@ def _assert_malware_quarantined(ddb_record: dict[str, Any]) -> None:
     assert (
         ddb_record.get(DocumentMetadata.MALWARE_SCAN_STATUS) == GuardDutyScanStatus.THREATS_FOUND
     ), f"expected THREATS_FOUND, got: {ddb_record.get(DocumentMetadata.MALWARE_SCAN_STATUS)}"
-    assert ddb_record.get(DocumentMetadata.PROCESS_STATUS) == ProcessStatus.FAILED, (
-        f"expected FAILED, got: {ddb_record.get(DocumentMetadata.PROCESS_STATUS)}"
+    assert ddb_record.get(DocumentMetadata.PROCESS_STATUS) == ProcessStatus.MALWARE_DETECTED, (
+        f"expected MALWARE_DETECTED, got: {ddb_record.get(DocumentMetadata.PROCESS_STATUS)}"
     )
     assert ddb_record.get(DocumentMetadata.ERROR_MESSAGE) == "Malware detected", (
         f"unexpected error message: {ddb_record.get(DocumentMetadata.ERROR_MESSAGE)}"
+    )
+    assert ddb_record.get(DocumentMetadata.RESPONSE_CODE) == ResponseCodes.MALWARE_DETECTED, (
+        f"expected {ResponseCodes.MALWARE_DETECTED}, got: {ddb_record.get(DocumentMetadata.RESPONSE_CODE)}"
     )
     assert ddb_record.get(DocumentMetadata.MALWARE_SCAN_STARTED_AT), (
         "malwareScanStartedAt not stamped"
@@ -260,13 +298,7 @@ def test_malware_processor_presigned_upload(
     job_id = data["jobId"]
     file_name = generate_unique_filename(_EICAR_FILENAME, job_id)
 
-    metadata_table.put_item(
-        Item={
-            DocumentMetadata.FILE_NAME: file_name,
-            DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
-            DocumentMetadata.TENANT_ID: smoke_test_ids.tenant_id,
-        }
-    )
+    _seed_metadata_record(metadata_table, file_name, smoke_test_ids)
 
     r = _requests.post(
         data["uploadUrl"],
@@ -306,13 +338,7 @@ def test_malware_processor_seeded_record(reset_env, smoke_test_ids, delete_e2e_i
 
     s3 = boto3.client("s3", region_name=reset_env.get("AWS_REGION", "us-east-1"))
 
-    metadata_table.put_item(
-        Item={
-            DocumentMetadata.FILE_NAME: file_name,
-            DocumentMetadata.PROCESS_STATUS: ProcessStatus.STARTED,
-            DocumentMetadata.TENANT_ID: tenant_id,
-        }
-    )
+    _seed_metadata_record(metadata_table, file_name, smoke_test_ids)
     s3.put_object(Bucket=input_bucket, Key=object_key, Body=_EICAR_RAW, ContentType="text/plain")
 
     try:

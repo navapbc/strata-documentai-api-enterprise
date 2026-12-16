@@ -133,12 +133,12 @@ def classify_as_malware_quarantined(
     """
     internal_api_response: InternalApiResponse = get_internal_api_response(
         object_key=object_key,
-        response_code=ResponseCodes.INTERNAL_PROCESSING_ERROR,
+        response_code=ResponseCodes.MALWARE_DETECTED,
         matched_document_class=None,
     )
     record = UpdateDdbRecord(
         object_key=object_key,
-        status=ProcessStatus.FAILED,
+        status=ProcessStatus.MALWARE_DETECTED,
         internal_api_response=internal_api_response,
         error_message="Malware detected",
         data=ClassificationData(additional_info="GuardDuty malware scan: THREATS_FOUND"),

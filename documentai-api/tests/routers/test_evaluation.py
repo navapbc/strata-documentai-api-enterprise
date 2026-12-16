@@ -118,6 +118,7 @@ def test_evaluation_response_shape(api_client, mocker):
             ResponseCodes.SKIPPED_PER_PRECLASSIFICATION,
             NotEvaluatedReason.STOPPED_SKIPPED_PER_PRECLASSIFICATION,
         ),
+        (ResponseCodes.MALWARE_DETECTED, NotEvaluatedReason.STOPPED_MALWARE_DETECTED),
         (ResponseCodes.INTERNAL_PROCESSING_ERROR, NotEvaluatedReason.STOPPED_INTERNAL_ERROR),
     ],
 )

@@ -184,7 +184,7 @@ def test_classify_as_no_match_writes_method_response_and_falls_through(function,
 
 
 def test_classify_as_malware_quarantined(mocker):
-    """Unconditional FAILED write with error message; batch increment only when batch_id provided."""
+    """Unconditional MALWARE_DETECTED write with error message; batch increment only when batch_id provided."""
     fake_response = InternalApiResponse(
         validation_passed=True,
         document_category=None,
@@ -192,15 +192,19 @@ def test_classify_as_malware_quarantined(mocker):
         response_code="000",
         response_message="ok",
     )
-    mocker.patch(f"{_MODULE}.get_internal_api_response", return_value=fake_response)
+    mock_get_response = mocker.patch(
+        f"{_MODULE}.get_internal_api_response", return_value=fake_response
+    )
     mock_update = mocker.patch(f"{_MODULE}.update_ddb")
     mocker.patch(f"{_MODULE}.finalize_v1_response")
     mock_increment = mocker.patch(f"{_MODULE}.increment_resolved_count")
 
     classification_util.classify_as_malware_quarantined("test-file")
 
+    assert mock_get_response.call_args.kwargs["response_code"] == ResponseCodes.MALWARE_DETECTED
+
     record: UpdateDdbRecord = mock_update.call_args.args[0]
-    assert record.status == ProcessStatus.FAILED
+    assert record.status == ProcessStatus.MALWARE_DETECTED
     assert record.error_message == "Malware detected"
     call_kwargs = mock_update.call_args.kwargs
     assert "condition_expression" not in call_kwargs or call_kwargs["condition_expression"] is None

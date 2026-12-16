@@ -143,8 +143,8 @@ data "aws_iam_policy_document" "guardduty_malware" {
 
   # Statement 2: read-only actions need no condition - they carry no mutation risk.
   statement {
-    sid     = "EventBridgeDescribeManagedRule"
-    actions = ["events:DescribeRule", "events:ListTargetsByRule"]
+    sid       = "EventBridgeDescribeManagedRule"
+    actions   = ["events:DescribeRule", "events:ListTargetsByRule"]
     resources = ["arn:aws:events:${var.region}:${data.aws_caller_identity.current.account_id}:rule/DO-NOT-DELETE-AmazonGuardDutyMalwareProtectionS3*"]
   }
 

@@ -118,6 +118,7 @@ export function mount(root) {
     deleted: [BADGE.NEUTRAL, "Deleted"],
     failed: [BADGE.DANGER, "Failed"],
     conversion_failed: [BADGE.DANGER, "Failed"],
+    malware_detected: [BADGE.DANGER, "Failed"],
     password_protected: [BADGE.DANGER, "Failed"],
     timed_out: [BADGE.DANGER, "Failed"],
     not_implemented: [BADGE.DANGER, "Failed"],
