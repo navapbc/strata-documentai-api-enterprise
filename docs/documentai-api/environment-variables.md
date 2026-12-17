@@ -73,6 +73,16 @@ See [email-notifications.md](email-notifications.md) for setup, IAM, and deliver
 | `ATHENA_WORKGROUP_NAME` | Yes | Athena workgroup used for metrics queries. |
 | `GLUE_DATABASE_NAME` | Yes | Glue database name for the metrics Athena catalog. |
 
+## Malware scanning
+
+See [malware-scanning.md](malware-scanning.md) for how GuardDuty scanning works end-to-end.
+
+The `malware-processor` Lambda shares the core DynamoDB and S3 env vars from the [Document AI core](#document-ai-core) section above. It has no additional env vars of its own. Its IAM policy grants:
+
+- `dynamodb:GetItem`, `UpdateItem`, `Query` on `document_metadata` and `document_batches` (and their KMS keys)
+- `s3:GetObject`, `s3:DeleteObject`, and `s3:ListBucket` on the input and output buckets (to purge artifacts on `THREATS_FOUND`)
+- `sqs:SendMessage` on the metrics queue
+
 ## App runtime
 
 | Variable | Required | Default | Description |

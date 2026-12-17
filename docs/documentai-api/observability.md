@@ -52,11 +52,13 @@ The dashboard is organized into sections:
 
 - Health at a glance - single-value scorecards for documents submitted, API 4xx/5xx, Lambda errors (all functions including API Lambda), DLQ depths, analytics queue depth/age, and processing exclusions (stale records found, documents excluded by sampling)
 - API - request volume, error counts, and p50/p99/integration latency from API Gateway, plus throughput/error rate and duration for the API Lambda itself
-- Pipeline Health - invocation throughput and error rate % for Document Processor and BDA Result Processor
+- Pipeline Health - invocation throughput and error rate % for Document Processor, BDA Result Processor, Form Result Processor, and OCR Mapping Processor
 - Pipeline Latency - p50/p99/max duration for the same pipeline Lambdas
 - Queues - analytics queue depth and age of oldest message
-- Dead Letter Queues - message depth for the Document Processor, BDA Result Processor, and Metrics Processor DLQs
-- Observability Lambdas - throughput and error rate % for Metrics Processor, Metrics Aggregator, Document Reaper, and Usage Report
+- Dead Letter Queues - message depth for the Document Processor, BDA Result Processor, Metrics Processor, OCR Mapping Processor, Presigned Processor, and Purged File Processor DLQs
+- Observability Lambdas - throughput and error rate % for Metrics Processor, Metrics Aggregator, Document Reaper, Usage Report, Usage Digest, and Purged File Processor
+
+> Note: the `malware-processor` Lambda is not included in the dashboard. It is event-driven (EventBridge from GuardDuty) and has no DLQ. Monitor it via Lambda error metrics and CloudWatch Logs.
 
 Widgets are emitted conditionally - if a resource (e.g. a DLQ or the API Gateway) is not configured for an environment, its section is omitted rather than rendering with null dimensions.
 

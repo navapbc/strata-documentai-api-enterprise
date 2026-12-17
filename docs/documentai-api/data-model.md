@@ -36,9 +36,15 @@ in place as it moves through preclassification, BDA extraction, and result
 processing.
 
 - **PK:** `fileName` (S)
-- **GSIs:** `jobId` &middot; `externalDocumentId` &middot; `bdaInvocationId` &middot; `tenantId` + `createdAt` &middot; `processStatus` + `createdAt`
+- **GSIs:** `jobId` &middot; `externalDocumentId` &middot; `bdaInvocationId` &middot; `tenantId` + `createdAt` &middot; `processStatus` + `createdAt` &middot; `batchId`
 - **TTL:** yes (`ttl`)
-- Other fields: `systemDocumentId`, `batchId`, `userProvidedDocumentCategory`, `apiKeyName`, `extractionMethod`, `fieldConfidenceScores`, `isDemo`
+- Selected fields: `systemDocumentId`, `batchId`, `userProvidedDocumentCategory`, `apiKeyName`, `extractionMethod`, `fieldConfidenceScores`, `isDemo`, `isTestRun`, `isStandardForm`, `uploadMethod`, `uploadSource`, `externalDocumentId`, `externalSystemId`, `aiConsentFlag`
+- Preclassification: `preclassificationCategory`, `preclassificationConfidence`, `preclassificationBlueprintMatchedType`, `preclassificationBlueprintMatchCategory`, `preclassificationMatchedStandardFormId`, `preclassificationMissingPages`
+- Blur detection: `isDocumentBlurry`, `isDocumentBlurryReason`, `blurAnalysisFailed`, `wasBlurLlmInvoked`, `ocrAvgWordConfidence`, `documentWordCount`
+- Extraction results: `responseCode`, `errorMessage`, `missingRequiredFieldList`, `requiredFieldList`, `matchedBlueprintName`, `bdaMatchedDocumentClass`, `extractionMethod`, `estimatedCost`
+- Timing: `documentProcessorStartedAt`, `extractionStartedAt`, `extractionCompletedAt`, `totalProcessingTimeSeconds`, `s3InputWrittenAt`, `s3PreprocessingWrittenAt`
+- S3 lifecycle: `s3InputPurgedAt`, `s3OutputPurgedAt` (stamped by `purged-file-processor` when S3 lifecycle expires the objects)
+- GuardDuty malware scan: `malwareScanStartedAt`, `malwareScanStatus`, `malwareScanCompletedAt` (see [malware-scanning.md](malware-scanning.md))
 
 ### `tenants`
 
@@ -46,15 +52,15 @@ One row per tenant. Root of the multi-tenancy model - almost every other table "
 
 - **PK:** `tenantId` (S)
 - **GSIs:** none
-- Fields: `displayName`, `primaryContact`, `isActive`, `extractionConfidenceFloor`, `maxWritesPerDay`, `maxWritesPerMonth`, `createdAt`, `updatedAt`
+- Fields: `displayName`, `primaryContact`, `isActive`, `extractionConfidenceFloor`, `maxWritesPerDay`, `maxWritesPerMonth`, `disabledBlueprintList`, `createdAt`, `updatedAt`
 
 ### `api_keys`
 
 API key credentials for programmatic clients. Keyed by hash, raw key is never stored; scoped to a tenant.
 
 - **PK:** `keyHash` (S)
-- **GSIs:** `tenantId` + `apiKeyName`
-- Fields: `environment`, `isActive`, `expiresAt`, `lastUsed`, `createdBy`, `emailAddress`
+- **GSIs:** `tenantId` + `apiKeyName` (TenantApiKeyNameIndex)
+- Fields: `apiKeyName`, `tenantId`, `environment`, `isActive`, `expiresAt`, `lastUsed`, `createdBy`, `emailAddress`
 
 ### `tenant_request_counts`
 
@@ -70,13 +76,14 @@ Daily write counters per tenant, used to enforce `maxWritesPerDay` /
 ### `audit_events`
 
 Admin-console and API audit trail - who did what, to which resource, when.
-Queryable by tenant, by action, or by actor.
+Queryable by tenant, by action, or by actor. Every event is also written to a reserved `__global__` partition, which backs the super-admin all-events view. Events logged without a tenant are written only there. The two writes are not atomic, so the tenant partition is authoritative.
 
 - **PK:** `tenantId` (S)
 - **SK:** `timestamp#eventId` (S)
 - **GSIs:** `action` + `timestamp#eventId` &middot; `actorEmail` + `timestamp#eventId`
 - **TTL:** yes (`ttl`)
 - Fields: `eventId`, `actorSub`, `actorEmail`, `action`, `targetType`, `targetId`, `metadata`
+- Audited actions: `tenant.create/update/deactivate`, `key.create/revoke`, `user.approve/role.change/tenant.change/delete`, `document_category.create/update/deactivate`, `extraction_rule.update/delete`, `auth.login/logout`, `document.view/view_extracted_data/search/list/preview`
 
 ### `extraction_rules`
 
@@ -106,7 +113,7 @@ batch, with aggregate status.
 - **PK:** `batchId` (S)
 - **GSIs:** `batchStatus` + `createdAt` &middot; `tenantId` + `createdAt`
 - **TTL:** yes (`ttl`)
-- Fields: `totalFiles`, `resolvedCount`, `category`, `apiKeyName`, `errorMessage`, `updatedAt`
+- Fields: `totalFiles`, `resolvedCount`, `category`, `apiKeyName`, `tenantId`, `errorMessage`, `updatedAt`
 
 ### `document_builds`
 
@@ -115,9 +122,20 @@ submission; one item per page under a shared `buildId`.
 
 - **PK:** `buildId` (S)
 - **SK:** `pageNumber` (N)
-- **GSIs:** `tenantId` + `createdAt` &middot; `externalReferenceId`
+- **GSIs:** `tenantId` + `createdAt` &middot; `externalReferenceId` (ExternalReferenceIdIndex)
 - **TTL:** yes (`ttl`)
-- Fields: `originalFileName`, `category`, `s3Path`, `submittedAt`, `externalDocumentId`, `externalSystemId`, `aiConsentFlag`, `isBuildMetadata`, `apiKeyName`, `uploadSource`
+- Fields: `originalFileName`, `category`, `s3Path`, `submittedAt`, `externalDocumentId`, `externalSystemId`, `aiConsentFlag`, `isBuildMetadata`, `apiKeyName`, `tenantId`, `uploadSource`
+
+### `email_notification_recipients`
+
+Recipients for admin notification emails (access-request alerts and the daily usage digest). Managed from the Settings page in the admin console.
+
+- **PK:** `id` (S, UUID)
+- **GSIs:** `email` (EmailIndex)
+- **TTL:** none (hard-delete only)
+- Fields: `email`, `sendAccessRequestNotifications` (bool), `sendUsageReportNotifications` (bool), `createdAt`, `updatedAt`
+
+See [email-notifications.md](email-notifications.md) for how these preferences are used.
 
 ## Notes for building on top the existing model
 

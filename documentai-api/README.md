@@ -17,17 +17,26 @@ The diagram source lives in [`architecture.mmd`](../docs/documentai-api/diagrams
 **Processing Flow:**
 1. Document uploaded via API endpoint, stored in S3, metadata written to DynamoDB
 2. EventBridge triggers Document Processor Lambda, which preclassifies the document and dispatches it to an extraction path (the Dispatch box in the diagram)
-3. **BDA (default):** Document Processor invokes Bedrock Data Automation with tenant-specific blueprint, BDA writes results to the S3 output bucket, and EventBridge triggers BDA Result Processor to extract fields and update DynamoDB
-4. **Identity documents** (only when `textract-identity-enabled`, default off): Document Processor runs Textract AnalyzeID inline, writes the result to the S3 output bucket, then classifies it and updates DynamoDB itself, skipping BDA. If AnalyzeID fails or doesn't handle the document, it falls through to BDA
-5. **OCR / LLM mapping** (only when `ocr-mapping-enabled`, default off, or for [extraction-compare](#extraction-compare) jobs, and only for documents with a matched blueprint type): runs alongside the primary path
-6. Metrics emitted to SQS whenever a record reaches a terminal status (the dotted line in the diagram) → Metrics Processor → S3 (Parquet) → Glue
-7. Document Reaper runs hourly, finds records stuck in non-terminal states, checks BDA status, and resolves them to `timed_out` or `failed`
+3. **Standard forms** (when preclassification matches a known standard form; takes priority over every other path): machine-filled PDFs with AcroForm fields are read inline by the Document Processor. Otherwise it starts an async Textract `StartDocumentAnalysis` job, Textract publishes completion to SNS, and the Form Result Processor reads the blocks, writes the result to the S3 output bucket, then classifies it and updates DynamoDB. BDA and OCR / LLM mapping are skipped
+4. **BDA (default):** Document Processor invokes Bedrock Data Automation with tenant-specific blueprint, BDA writes results to the S3 output bucket, and EventBridge triggers BDA Result Processor to extract fields and update DynamoDB
+5. **Identity documents** (only when `textract-identity-enabled`, default off): Document Processor runs Textract AnalyzeID inline, writes the result to the S3 output bucket, then classifies it and updates DynamoDB itself, skipping BDA. If AnalyzeID fails or doesn't handle the document, it falls through to BDA
+6. **OCR / LLM mapping** (only when `ocr-mapping-enabled`, default off, or for [extraction-compare](#extraction-compare) jobs, and only for documents with a matched blueprint type): runs alongside the primary path
+7. Metrics emitted to SQS whenever a record reaches a terminal status (the dotted line in the diagram) → Metrics Processor → S3 (Parquet) → Glue
+8. Document Reaper runs hourly, finds records stuck in non-terminal states, checks BDA status, and resolves them to `timed_out` or `failed`
 
-The request lifecycle across these components:
+The request lifecycle across these components, from upload to metrics:
 
 ![Request lifecycle diagram](../docs/documentai-api/media/diagrams/request-lifecycle.svg)
 
-The diagram source lives in [`request-lifecycle.mmd`](../docs/documentai-api/diagrams/request-lifecycle.mmd).
+Standard forms (async Textract, completion via SNS) and identity documents (Textract AnalyzeID):
+
+![Textract paths diagram](../docs/documentai-api/media/diagrams/textract-paths.svg)
+
+The BDA path and the OCR / LLM mapping path that runs alongside it:
+
+![BDA and OCR mapping paths diagram](../docs/documentai-api/media/diagrams/bda-and-ocr-paths.svg)
+
+The diagram sources live in [`request-lifecycle.mmd`](../docs/documentai-api/diagrams/request-lifecycle.mmd), [`textract-paths.mmd`](../docs/documentai-api/diagrams/textract-paths.mmd), and [`bda-and-ocr-paths.mmd`](../docs/documentai-api/diagrams/bda-and-ocr-paths.mmd).
 
 For the DynamoDB table structure behind the pipeline, see [data-model.md](../docs/documentai-api/data-model.md).
 
