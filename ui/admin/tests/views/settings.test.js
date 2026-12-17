@@ -17,6 +17,7 @@ const RECIPIENT_B = {
 let SettingsView;
 let mockList, mockCreate, mockUpdate, mockDelete, mockTest, mockToast;
 let mockGetSlack, mockPutSlack, mockDeleteSlack, mockTestSlack;
+let mockGetSchedule, mockPutSchedule;
 
 describe("settings view", () => {
   let root;
@@ -34,6 +35,8 @@ describe("settings view", () => {
     mockPutSlack = vi.fn();
     mockDeleteSlack = vi.fn().mockResolvedValue({ configured: false, webhook_hint: null });
     mockTestSlack = vi.fn().mockResolvedValue({ status: "sent" });
+    mockGetSchedule = vi.fn().mockResolvedValue({ hour: 8, timezone: "America/New_York" });
+    mockPutSchedule = vi.fn();
 
     vi.doMock("../../src/services/settings.js", () => ({
       listRecipients: mockList,
@@ -45,6 +48,8 @@ describe("settings view", () => {
       putSlackConfig: mockPutSlack,
       deleteSlackConfig: mockDeleteSlack,
       testSlackConfig: mockTestSlack,
+      getDigestSchedule: mockGetSchedule,
+      putDigestSchedule: mockPutSchedule,
     }));
     vi.doMock("../../src/components/toast.js", () => mockToast);
 
@@ -605,5 +610,77 @@ describe("settings view", () => {
     SettingsView.mount(root);
     SettingsView.unmount(root);
     expect(root.children.length).toBe(0);
+  });
+  describe("digest send time card", () => {
+    const hour = (r) => r.querySelector("#digest-schedule-hour");
+    const tz = (r) => r.querySelector("#digest-schedule-timezone");
+    const status = (r) => r.querySelector("#digest-schedule-status");
+    const submit = (r) =>
+      r
+        .querySelector("#digest-schedule-form")
+        .dispatchEvent(new Event("submit", { cancelable: true }));
+
+    it("starts locked with a Loading… badge", () => {
+      mockGetSchedule.mockReturnValue(new Promise(() => {}));
+      SettingsView.mount(root);
+      expect(status(root).textContent).toBe("Loading…");
+      expect(hour(root).disabled).toBe(true);
+      expect(root.querySelector("#digest-schedule-form button").disabled).toBe(true);
+    });
+
+    it("offers 24 hours and shows the saved schedule", async () => {
+      SettingsView.mount(root);
+      await flush();
+      expect(hour(root).options.length).toBe(24);
+      expect(hour(root).options[0].textContent).toBe("12 AM");
+      expect(hour(root).options[13].textContent).toBe("1 PM");
+      expect(hour(root).value).toBe("8");
+      expect(tz(root).value).toBe("America/New_York");
+      expect(status(root).textContent).toBe("8 AM Eastern");
+      expect(hour(root).disabled).toBe(false);
+    });
+
+    it("adds a saved time zone that is not in the list", async () => {
+      mockGetSchedule.mockResolvedValue({ hour: 9, timezone: "Europe/London" });
+      SettingsView.mount(root);
+      await flush();
+      expect(tz(root).value).toBe("Europe/London");
+      expect(status(root).textContent).toBe("9 AM Europe/London");
+    });
+
+    it("saves the selected hour and time zone", async () => {
+      mockPutSchedule.mockResolvedValue({ hour: 14, timezone: "America/Chicago" });
+      SettingsView.mount(root);
+      await flush();
+
+      hour(root).value = "14";
+      tz(root).value = "America/Chicago";
+      submit(root);
+      await flush();
+
+      expect(mockPutSchedule).toHaveBeenCalledWith({ hour: 14, timezone: "America/Chicago" });
+      expect(status(root).textContent).toBe("2 PM Central");
+      expect(mockToast.show).toHaveBeenCalledWith("Digest send time saved");
+    });
+
+    it("shows an error toast when saving fails", async () => {
+      mockPutSchedule.mockRejectedValue(new Error("network"));
+      SettingsView.mount(root);
+      await flush();
+      submit(root);
+      await flush();
+      expect(mockToast.show).toHaveBeenCalledWith("Failed to save digest send time", "error");
+      expect(hour(root).disabled).toBe(false);
+    });
+
+    it("shows Unavailable and stays locked when loading fails", async () => {
+      mockGetSchedule.mockRejectedValue(new Error("network"));
+      SettingsView.mount(root);
+      await flush();
+      expect(status(root).textContent).toBe("Unavailable");
+      expect(status(root).classList.contains("badge-danger")).toBe(true);
+      expect(hour(root).disabled).toBe(true);
+      expect(mockToast.show).toHaveBeenCalledWith("Failed to load digest send time", "error");
+    });
   });
 });

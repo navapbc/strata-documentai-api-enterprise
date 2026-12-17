@@ -672,17 +672,54 @@ resource "aws_iam_policy" "cognito_post_confirmation" {
   policy = data.aws_iam_policy_document.cognito_post_confirmation.json
 }
 
-# usage-report: SES send for daily digest.
-data "aws_iam_policy_document" "usage_report_ses" {
+# usage-digest: reads the usage-report files, claims the per-date sent marker, reads
+# the send time from SSM and the recipient list from DDB, and sends through SES.
+data "aws_iam_policy_document" "usage_digest" {
+  # Unconditional: HeadObject on the missing marker returns 404 (not 403) only with
+  # bucket-level ListBucket, and a prefix condition does not apply to HeadObject.
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [module.metrics_bucket.bucket_arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${module.metrics_bucket.bucket_arn}/usage-report/*"]
+  }
+
+  # Marker only: written with If-None-Match before sending, deleted if nothing was delivered
+  statement {
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${module.metrics_bucket.bucket_arn}/usage-report/utc/date=*/digest-sent"]
+  }
+
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${local.ssm_prefix}/usage-digest/*"]
+  }
+
+  statement {
+    actions = ["dynamodb:Scan", "dynamodb:Query", "dynamodb:GetItem", "dynamodb:DescribeTable"]
+    resources = [
+      module.email_notification_recipients.table_arn,
+      "${module.email_notification_recipients.table_arn}/index/*",
+    ]
+  }
+
+  statement {
+    actions   = ["kms:Decrypt", "kms:DescribeKey"]
+    resources = [module.email_notification_recipients.kms_key_arn]
+  }
+
   statement {
     actions   = ["ses:SendEmail"]
     resources = ["arn:aws:ses:${var.region}:${local.account_id}:identity/${local.ses_sender_domain}"]
   }
 }
 
-resource "aws_iam_policy" "usage_report_ses" {
-  name   = "${local.service_name}-usage-report-ses"
-  policy = data.aws_iam_policy_document.usage_report_ses.json
+resource "aws_iam_policy" "usage_digest" {
+  name   = "${local.service_name}-usage-digest"
+  policy = data.aws_iam_policy_document.usage_digest.json
 }
 
 # metrics-processor, document-reaper: CloudWatch and SSM only.

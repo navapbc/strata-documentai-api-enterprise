@@ -35,3 +35,11 @@ export async function deleteSlackConfig() {
 export async function testSlackConfig() {
   return adminClient.request("POST", "/v1/admin/settings/slack-config/test");
 }
+
+export async function getDigestSchedule() {
+  return adminClient.request("GET", "/v1/admin/settings/usage-digest-schedule");
+}
+
+export async function putDigestSchedule(schedule) {
+  return adminClient.request("PUT", "/v1/admin/settings/usage-digest-schedule", schedule);
+}

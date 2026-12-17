@@ -4404,6 +4404,78 @@
         ]
       }
     },
+    "/v1/admin/settings/usage-digest-schedule": {
+      "get": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Get Usage Digest Schedule",
+        "description": "Return the local time the daily usage digest is sent, or the default if none is saved.",
+        "operationId": "get_usage_digest_schedule_v1_admin_settings_usage_digest_schedule_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageDigestSchedule"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin:Users"
+        ],
+        "summary": "Put Usage Digest Schedule",
+        "description": "Save the local hour and time zone the daily usage digest is sent at.",
+        "operationId": "put_usage_digest_schedule_v1_admin_settings_usage_digest_schedule_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageDigestSchedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageDigestSchedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -8431,6 +8503,28 @@
           "mobile"
         ],
         "title": "UploadSource"
+      },
+      "UsageDigestSchedule": {
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hour"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hour",
+          "timezone"
+        ],
+        "title": "UsageDigestSchedule",
+        "description": "Local hour (0-23) in an IANA time zone at which the daily usage digest is sent."
       },
       "UsageStats": {
         "properties": {

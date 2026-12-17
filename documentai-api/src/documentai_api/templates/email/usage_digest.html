@@ -1,107 +1,41 @@
-{% set font = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" -%}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ subject }}</title>
-  <!-- No web font is loaded (no third-party request). Plus Jakarta Sans applies only if installed; otherwise the system stack is used. -->
-</head>
-<body style="margin: 0; padding: 0; background-color: #f5f5f5; font-family: {{ font|safe }};">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f5f5f5;">
-    <tr>
-      <td align="center" style="padding: 32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e5e7eb;">
-          <tr>
-            <td style="height: 6px; line-height: 6px; font-size: 6px; background-color: #005ea2;">&nbsp;</td>
-          </tr>
-          <tr>
-            <td bgcolor="#eff6ff" style="background-color: #eff6ff; padding: 20px 32px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td style="padding-right: 14px; vertical-align: middle;">
-                    <img src="{{ app_base_url.rstrip('/') }}/email-logo.png" width="40" height="40" alt="" style="display: block; border: 0;">
-                  </td>
-                  <td style="vertical-align: middle; font-family: {{ font|safe }}; font-size: 22px; line-height: 1.3; font-weight: 700; color: #005ea2;">
-                    DocumentAI Daily Digest
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 24px 32px 0 32px; font-family: {{ font|safe }}; font-size: 15px; line-height: 1.6; color: #111827;">
-              <p style="margin: 0 0 20px 0; color: #6b7280; font-size: 13px;">{{ date_long }} &nbsp;·&nbsp; UTC</p>
+{% extends "_base.html" %}
+{% block title %}{{ subject }}{% endblock %}
+{% block content %}
+{#- Both tables share fixed numeric column widths so their columns line up. -#}
+{% macro usage_table(first_heading, rows, bold=false) -%}
+{% set cell = "padding: 7px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; color: #1b1b1b;" ~ (" font-weight: 600;" if bold else "") %}
+{% set head = "padding: 7px 0; border-bottom: 1px solid #c9cdd2; font-size: 13px; color: #6b7280;" %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 8px; border-collapse: collapse;">
+  <tr>
+    <td style="{{ head }}">{{ first_heading }}</td>
+    <td width="52" style="{{ head }} text-align: right; padding-left: 12px;">Docs</td>
+    <td width="56" style="{{ head }} text-align: right; padding-left: 12px;">Pages</td>
+    <td width="76" style="{{ head }} text-align: right; padding-left: 12px;">Est. cost</td>
+  </tr>
+  {% for row in rows %}
+  <tr>
+    <td style="{{ cell }} overflow-wrap: anywhere;">{{ row.label }}</td>
+    <td style="{{ cell }} text-align: right; padding-left: 12px;">{{ row.records }}</td>
+    <td style="{{ cell }} text-align: right; padding-left: 12px;">{{ row.pages }}</td>
+    <td style="{{ cell }} text-align: right; padding-left: 12px;">{{ row.cost }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{%- endmacro %}
+<h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 1.3; font-weight: 700; color: #1b1b1b;">{{ heading }}</h1>
 
-              <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.06em;">Activity on {{ date_short }}</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px; background-color: #f9fafb; border: 1px solid #e5e7eb;">
-                <tr>
-                  <td width="34%" style="text-align: center; padding: 14px 16px; font-family: {{ font|safe }};">
-                    <div style="font-size: 24px; line-height: 1.2; font-weight: 700; color: #111827;">{{ yesterday_records }}</div>
-                    <div style="font-size: 12px; color: #6b7280; padding-top: 2px;">documents</div>
-                  </td>
-                  <td width="33%" style="text-align: center; padding: 14px 16px; font-family: {{ font|safe }}; border-left: 1px solid #e5e7eb;">
-                    <div style="font-size: 24px; line-height: 1.2; font-weight: 700; color: #111827;">{{ yesterday_pages }}</div>
-                    <div style="font-size: 12px; color: #6b7280; padding-top: 2px;">pages</div>
-                  </td>
-                  <td width="33%" style="text-align: center; padding: 14px 16px; font-family: {{ font|safe }}; border-left: 1px solid #e5e7eb;">
-                    <div style="font-size: 24px; line-height: 1.2; font-weight: 700; color: #111827;">{{ yesterday_cost }}*</div>
-                    <div style="font-size: 12px; color: #6b7280; padding-top: 2px;">est. cost</div>
-                  </td>
-                </tr>
-              </table>
+{{ usage_table("Summary", summary, bold=true) }}
 
-              <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.06em;">Month to date &middot; {{ month_label }}</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px; background-color: #f9fafb; border: 1px solid #e5e7eb;">
-                <tr>
-                  <td width="50%" style="text-align: center; padding: 14px 16px; font-family: {{ font|safe }};">
-                    <div style="font-size: 24px; line-height: 1.2; font-weight: 700; color: #111827;">{{ mtd_records }}</div>
-                    <div style="font-size: 12px; color: #6b7280; padding-top: 2px;">documents</div>
-                  </td>
-                  <td width="50%" style="text-align: center; padding: 14px 16px; font-family: {{ font|safe }}; border-left: 1px solid #e5e7eb;">
-                    <div style="font-size: 24px; line-height: 1.2; font-weight: 700; color: #111827;">{{ mtd_cost }}*</div>
-                    <div style="font-size: 12px; color: #6b7280; padding-top: 2px;">est. cost</div>
-                  </td>
-                </tr>
-              </table>
+{% if tenants %}
+<div style="height: 16px; line-height: 16px; font-size: 16px;">&nbsp;</div>
+{{ usage_table(tenant_heading, tenants) }}
+{% if more_tenants %}
+<p style="margin: 0 0 8px 0; font-size: 13px; color: #6b7280;">Plus {{ more_tenants }} additional tenant{{ "" if more_tenants == 1 else "s" }}.</p>
+{% endif %}
+{% else %}
+<p style="margin: 8px 0 0 0; font-size: 14px;">{{ no_activity }}</p>
+{% endif %}
 
-              {% if top_tenants %}
-              <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.06em;">Top tenants on {{ date_short }}</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px; border: 1px solid #e5e7eb;">
-                <tr style="background-color: #f9fafb;">
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 12px; font-weight: 700; color: #6b7280; border-bottom: 1px solid #e5e7eb;">Tenant</td>
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 12px; font-weight: 700; color: #6b7280; border-bottom: 1px solid #e5e7eb; text-align: right;">Docs</td>
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 12px; font-weight: 700; color: #6b7280; border-bottom: 1px solid #e5e7eb; text-align: right;">Est. cost*</td>
-                </tr>
-                {% for tenant in top_tenants %}
-                <tr>
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 13px; color: #111827; border-bottom: 1px solid #f3f4f6;">{{ tenant.tenant_id }}</td>
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 13px; color: #111827; border-bottom: 1px solid #f3f4f6; text-align: right;">{{ tenant.total_records }}</td>
-                  <td style="padding: 8px 12px; font-family: {{ font|safe }}; font-size: 13px; color: #111827; border-bottom: 1px solid #f3f4f6; text-align: right;">{{ tenant.cost }}</td>
-                </tr>
-                {% endfor %}
-              </table>
-              {% endif %}
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 0 32px; font-family: {{ font|safe }}; font-size: 12px; line-height: 1.5; color: #6b7280; font-style: italic;">
-              * Costs are estimates based on model pricing at time of processing.
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 32px 0 32px;">
-              <div style="border-top: 1px solid #e5e7eb; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 16px 32px 28px 32px; font-family: {{ font|safe }}; font-size: 13px; line-height: 1.5; color: #6b7280;">
-              You are receiving this because your address is on the DocumentAI usage digest list.
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
+<p style="margin: 16px 0 12px 0; font-size: 14px;">View usage in the admin console at <a href="{{ usage_url }}" style="color: #005ea2;">{{ usage_url }}</a>.</p>
+{% endblock %}
+{% block footer %}{{ footer_reason }}{% endblock %}

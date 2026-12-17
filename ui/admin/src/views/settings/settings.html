@@ -40,6 +40,31 @@
     </table>
   </section>
 
+  <section class="settings-card" aria-labelledby="digest-schedule-card-title">
+    <div class="settings-card-header">
+      <div>
+        <h3 id="digest-schedule-card-title">Daily digest send time</h3>
+        <p class="field-hint">
+          The daily usage email covers the previous day (UTC) and goes out at this local time, once
+          that day's usage report is ready. Changes apply from the next send.
+        </p>
+      </div>
+      <span id="digest-schedule-status" class="badge badge-muted" role="status">Loading…</span>
+    </div>
+
+    <form id="digest-schedule-form" class="digest-schedule-form">
+      <div>
+        <label for="digest-schedule-hour">Time</label>
+        <select id="digest-schedule-hour" disabled></select>
+      </div>
+      <div>
+        <label for="digest-schedule-timezone">Time zone</label>
+        <select id="digest-schedule-timezone" disabled></select>
+      </div>
+      <button type="submit" class="btn-primary" disabled>Save</button>
+    </form>
+  </section>
+
   <section class="settings-card" aria-labelledby="slack-card-title">
     <div class="settings-card-header">
       <div>

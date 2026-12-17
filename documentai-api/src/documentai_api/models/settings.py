@@ -1,4 +1,5 @@
 import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -48,3 +49,20 @@ class SlackConfigResponse(BaseModel):
 
     configured: bool
     webhook_hint: str | None = None
+
+
+class UsageDigestSchedule(BaseModel):
+    """Local hour (0-23) in an IANA time zone at which the daily usage digest is sent."""
+
+    hour: int = Field(ge=0, le=23)
+    timezone: str = Field(max_length=64)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str) -> str:
+        v = v.strip()
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise ValueError(f"Unknown time zone: {v!r}") from e
+        return v

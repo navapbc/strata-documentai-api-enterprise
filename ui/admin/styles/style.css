@@ -4328,6 +4328,21 @@ tr.saved {
   margin-bottom: 12px;
 }
 
+.digest-schedule-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.digest-schedule-form > div {
+  flex: 1 1 140px;
+}
+
+.digest-schedule-form select {
+  width: 100%;
+}
+
 .recipients-table .col-checkbox {
   text-align: center;
 }
