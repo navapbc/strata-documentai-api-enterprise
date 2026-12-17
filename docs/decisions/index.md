@@ -13,6 +13,7 @@ This log lists the architectural decisions for DocumentAI API.
 * [ADR-2026-08-31](2026-08-31-deprecate-wait-endpoints.md) - Deprecate Synchronous /wait Endpoints
 * [ADR-2026-09-29](2026-09-29-ocr-mapping-model-selection.md) - Use Nova Pro, Not Lite/Micro, for OCR Mapping
 * [ADR-2026-11-16](2026-11-16-pdf-classification-compression.md) - Rasterize oversized scan PDFs before Bedrock classification
+* [ADR-2026-12-03](2026-12-03-textract-standard-forms.md) - Use Textract AnalyzeDocument for Fixed-Layout Standard Forms Instead of BDA
 * [ADR-2026-12-04](2026-12-04-text-match-preclassification.md) - Text-match preclassification for standard forms
 * [ADR-2026-12-15](2026-12-15-guardduty-async-malware-scan.md) - Process Documents Immediately; Apply Malware Quarantine Asynchronously
 

@@ -8,17 +8,6 @@ sequenceDiagram
     participant DDB as DynamoDB
     participant EB as EventBridge
     participant DP as Document Processor
-    participant S3out as S3 (output)
-    participant Textract
-    box BDA path
-        participant BDA
-        participant RP as Result Processor
-    end
-    box OCR / LLM mapping
-        participant OCRQ as OCR Mapping Queue
-        participant OCRP as OCR Mapping Processor
-        participant Bedrock as Bedrock (LLM)
-    end
     box Metrics
         participant SQS
         participant MP as Metrics Processor
@@ -33,36 +22,22 @@ sequenceDiagram
     S3in->>EB: ObjectCreated
     EB->>DP: invoke
 
+    rect rgba(230, 150, 30, 0.10)
+        Note over DP,DDB: Standard form (takes priority over every other path)<br/>See textract-paths.mmd
+    end
+
     rect rgba(0, 150, 110, 0.10)
-        Note over DDB,SQS: Primary extraction path<br/>If identity document (textract-identity-enabled)
-        DP->>Textract: AnalyzeID
-        Textract-->>DP: identity fields
-        DP->>S3out: write result
-        DP->>DDB: classify + update status + fields
-        DP->>SQS: emit metrics
-        Note over DDB,SQS: Otherwise (textract-identity-disabled, non-identity documents, or AnalyzeID fell through)
-        DP->>BDA: InvokeDataAutomationAsync
-        BDA->>S3out: write result
-        S3out->>EB: ObjectCreated
-        EB->>RP: invoke
-        RP->>DDB: update status + fields
-        RP->>SQS: emit metrics
+        Note over DP,DDB: Identity document (textract-identity-enabled)<br/>See textract-paths.mmd
+    end
+
+    rect rgba(60, 120, 220, 0.10)
+        Note over DP,DDB: Otherwise: Bedrock Data Automation<br/>See bda-and-ocr-paths.mmd
     end
 
     rect rgba(130, 90, 220, 0.10)
-        Note over DDB,SQS: OCR / LLM mapping path runs alongside the primary path<br/>(ocr-mapping-enabled or is_compare, blueprint type matched)
-        DP->>Textract: AnalyzeDocument (layout)
-        Textract-->>DP: OCR blocks
-        DP->>S3out: write OCR blocks
-        DP->>OCRQ: enqueue request (S3 URI)
-        Note over OCRQ,Bedrock: Asynchronous, after the Document Processor returns
-        OCRQ->>OCRP: invoke
-        OCRP->>S3out: read OCR blocks
-        OCRP->>Bedrock: map fields via LLM
-        Bedrock-->>OCRP: extracted fields
-        OCRP->>S3out: write ocr-mapping result
-        OCRP->>DDB: write ocr-mapping result
+        Note over DP,DDB: OCR / LLM mapping runs alongside the BDA path<br/>(ocr-mapping-enabled or is_compare, blueprint type matched, never for standard forms)<br/>See bda-and-ocr-paths.mmd
     end
 
+    Note over DDB,SQS: Whichever path ran updates DynamoDB with status and fields, then emits metrics
     SQS->>MP: invoke
     MP->>S3m: write Parquet

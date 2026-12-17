@@ -160,7 +160,7 @@ Everything is sized from the text's own height, never from page fractions, so a 
 
 The mark is read from the rendered page: the circle is found at the `circle_position` of the option text (the nearest roughly circular blob of about the text's height) and its dark-pixel density decides. An option counts as marked when it is clearly darker than the lightest circle in its group, so a thin X and a filled dot both read as marked. There are no positions or sizes to calibrate. Textract is not used for this because it mostly misses numbered radios and sometimes reports the wrong status. It needs the uploaded PDF, so for image uploads, or when no circle is found for an option, Textract's `SELECTED` / `NOT_SELECTED` status is used instead.
 
-If more than one option reads as marked, the darkest wins and the value gets a lower confidence score. If no circle is found for an option, it is skipped. For fillable PDFs, the widget states (`/0`, `/1`, or the option text) follow the order the circles are printed, so check which option each one is before mapping it.
+If more than one option reads as marked, the darkest wins and the value gets a lower confidence score. If no circle is found for an option, its Textract selection status is used instead. For fillable PDFs, the widget states (`/0`, `/1`, or the option text) follow the order the circles are printed, so check which option each one is before mapping it.
 
 ## Developer CLI (`form`)
 

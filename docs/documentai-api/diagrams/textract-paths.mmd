@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant DP as Document Processor
+    participant Textract
+    participant S3out as S3 (output)
+    participant DDB as DynamoDB
+    participant SQS
+    box Standard form path
+        participant SNS as SNS (Textract completion)
+        participant FRP as Form Result Processor
+    end
+
+    Note over DP: Invoked from S3 ObjectCreated, see request-lifecycle.mmd
+
+    rect rgba(230, 150, 30, 0.10)
+        Note over DP,SQS: Standard form (takes priority over every other path)<br/>If preclassification matched a known standard form
+        Note over DP,S3out: Machine-filled PDF with AcroForm fields: read in the Document Processor,<br/>write result, classify, and skip the async steps below
+        DP->>Textract: StartDocumentAnalysis (async)
+        Note over DP,FRP: Document Processor returns, Textract runs asynchronously
+        Textract->>SNS: job complete
+        SNS->>FRP: invoke
+        FRP->>Textract: GetDocumentAnalysis
+        Textract-->>FRP: blocks
+        FRP->>S3out: write blocks + result
+        FRP->>DDB: classify + update status + fields
+        FRP->>SQS: emit metrics
+    end
+
+    rect rgba(0, 150, 110, 0.10)
+        Note over DP,SQS: Identity document (textract-identity-enabled)<br/>Synchronous, inside the Document Processor
+        DP->>Textract: AnalyzeID
+        Textract-->>DP: identity fields
+        DP->>S3out: write result
+        DP->>DDB: classify + update status + fields
+        DP->>SQS: emit metrics
+        Note over DP,SQS: If AnalyzeID fell through, the document continues on the BDA path
+    end

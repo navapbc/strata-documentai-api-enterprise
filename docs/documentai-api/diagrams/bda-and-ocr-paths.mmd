@@ -1,0 +1,43 @@
+sequenceDiagram
+    participant DP as Document Processor
+    participant S3out as S3 (output)
+    participant DDB as DynamoDB
+    participant SQS
+    box BDA path
+        participant BDA
+        participant EB as EventBridge
+        participant RP as Result Processor
+    end
+    box OCR / LLM mapping
+        participant Textract
+        participant OCRQ as OCR Mapping Queue
+        participant OCRP as OCR Mapping Processor
+        participant Bedrock as Bedrock (LLM)
+    end
+
+    Note over DP: Invoked from S3 ObjectCreated, see request-lifecycle.mmd
+
+    rect rgba(60, 120, 220, 0.10)
+        Note over DP,SQS: BDA path (not a standard form, and not handled by Textract AnalyzeID)
+        DP->>BDA: InvokeDataAutomationAsync
+        BDA->>S3out: write result
+        S3out->>EB: ObjectCreated
+        EB->>RP: invoke
+        RP->>DDB: update status + fields
+        RP->>SQS: emit metrics
+    end
+
+    rect rgba(130, 90, 220, 0.10)
+        Note over DP,DDB: OCR / LLM mapping path runs alongside the BDA path<br/>(ocr-mapping-enabled or is_compare, blueprint type matched, never for standard forms)
+        DP->>Textract: AnalyzeDocument (layout)
+        Textract-->>DP: OCR blocks
+        DP->>S3out: write OCR blocks
+        DP->>OCRQ: enqueue request (S3 URI)
+        Note over OCRQ,Bedrock: Asynchronous, after the Document Processor returns
+        OCRQ->>OCRP: invoke
+        OCRP->>S3out: read OCR blocks
+        OCRP->>Bedrock: map fields via LLM
+        Bedrock-->>OCRP: extracted fields
+        OCRP->>S3out: write ocr-mapping result
+        OCRP->>DDB: write ocr-mapping result
+    end

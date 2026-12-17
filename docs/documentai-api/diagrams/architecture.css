@@ -1,5 +1,7 @@
-/* Alignment-only edge below the OCR branch of the Dispatch trunk (a trailing junction that keeps the OCR branch level with its node); hide it. */
-#my-svg-L_dispatch-ocr_dispatch-end_0 {
+/* Alignment-only edges below the OCR branch of the Dispatch trunk (three trailing junctions that keep the OCR branch level with its node); hide it. */
+#my-svg-L_dispatch-ocr_dispatch-end_0,
+#my-svg-L_dispatch-end_dispatch-end2_0,
+#my-svg-L_dispatch-end2_dispatch-end3_0 {
   display: none;
 }
 
@@ -8,17 +10,88 @@
   display: none;
 }
 
-/* Metrics feed into SQS (BDA result processor -> Document Processor -> OCR processor -> SQS): dotted, so it does not read as a flow through the Lambdas. */
+/* Metrics feed into SQS (BDA result processor -> Document Processor -> Form Result Processor -> OCR processor -> SQS): dotted, so it does not read as a flow through the Lambdas. */
 #my-svg-L_bda-result-processor_identity-processor_0,
-#my-svg-L_identity-processor_ocr-mapping-processor_0,
+#my-svg-L_identity-processor_form-result-processor_0,
+#my-svg-L_form-result-processor_ocr-mapping-processor_0,
 #my-svg-L_ocr-mapping-processor_sqs_0 {
   stroke-dasharray: 3 7;
 }
 
-/* Trim the Dispatch box after layout: the solver sizes it around the free-floating dispatch-start and the trailing
-   junction, which makes it too wide and tall. Width = trunk +/- padding (165); height puts the bottom level with the OCR box (597).
+/* Trim and nudge the Dispatch box after layout: the solver sizes it around the trailing junctions, which makes it too tall, and
+   starts it level with the Data Extraction box, which touches the Document Processing box. Start 35 lower (y), and the bottom
+   stays level with the OCR box (773 tall); width is the trunk +/- padding (165). The icon and label move with it.
    These are layout coordinates: if nodes move, re-measure rect#my-svg-group-dispatch against rect#my-svg-group-ocr-mapping. */
 #my-svg-group-dispatch {
+  y: -237.5px;
   width: 165px;
-  height: 597px;
+  height: 773px;
+}
+
+#my-svg-group-dispatch + g > g:nth-child(1) {
+  transform: translate(-245.1px, -236.5px);
+}
+
+#my-svg-group-dispatch + g > g:nth-child(2) {
+  transform: translate(-212.1px, -230.5px);
+}
+
+/* Trim the Admin Console box: the admin-spacer junction that pushes the API Layer right makes it too wide (363); 328 leaves a gap before the API Layer box. */
+#my-svg-group-admin {
+  width: 328px;
+}
+
+/* Alignment-only edge that places the Data Retention and Malware Scanning columns under the Admin Console; hide it. */
+#my-svg-L_s3ui_s3-lifecycle_0,
+#my-svg-L_s3-lifecycle_guardduty_0 {
+  display: none;
+}
+
+/* Pull the Malware Scanning column 336 left, next to Data Retention: the solver keeps it far to the right of its alignment edge.
+   Visual only. Services and arrowheads have absolute translate() coordinates, so each is restated (old x - 336); edge lines and the box shift by 336.
+   These are layout coordinates: if nodes move, re-measure rect#my-svg-group-malware and the four malware services. */
+#my-svg-group-malware {
+  x: -1358.9px;
+}
+
+#my-svg-group-malware + g > g:nth-child(1) {
+  transform: translate(-1357.9px, -272.9px);
+}
+
+#my-svg-group-malware + g > g:nth-child(2) {
+  transform: translate(-1324.9px, -265.9px);
+}
+
+#my-svg-service-guardduty {
+  transform: translate(-1249.4px, -231.4px);
+}
+
+#my-svg-service-eventbridge-malware {
+  transform: translate(-1249.4px, -23.3px);
+}
+
+#my-svg-service-malware-processor {
+  transform: translate(-1249.4px, 184.7px);
+}
+
+#my-svg-service-ddb-malware {
+  transform: translate(-1249.4px, 395.6px);
+}
+
+#my-svg-L_guardduty_eventbridge-malware_0,
+#my-svg-L_eventbridge-malware_malware-processor_0,
+#my-svg-L_malware-processor_ddb-malware_0 {
+  transform: translateX(-336px);
+}
+
+#my-svg-L_guardduty_eventbridge-malware_0 + polygon {
+  transform: translate(-1216px, -34.7px);
+}
+
+#my-svg-L_eventbridge-malware_malware-processor_0 + polygon {
+  transform: translate(-1216px, 173.4px);
+}
+
+#my-svg-L_malware-processor_ddb-malware_0 + polygon {
+  transform: translate(-1216px, 384.2px);
 }

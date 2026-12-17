@@ -10,6 +10,8 @@ A processor picks up the job and sends the document to Bedrock Data Automation, 
 
 The whole pipeline runs without any human involvement. A client can upload a document and either wait for the result synchronously or check back later using the job ID.
 
+Uploaded files are also scanned for malware by GuardDuty in parallel with processing. See [malware-scanning.md](malware-scanning.md) for how that works.
+
 For the DynamoDB tables that track documents through this pipeline, see [data-model.md](data-model.md).
 
 ## Blueprints
