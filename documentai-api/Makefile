@@ -56,6 +56,8 @@
 	metrics-agg-last-n-days \
 	usage-report \
 	usage-report-lambda \
+	usage-digest \
+	usage-digest-lambda \
 
 .DEFAULT_GOAL := help
 
@@ -432,22 +434,39 @@ metrics-agg-last-n-days: ## Aggregate metrics for the last N days (DAYS=7 [OVERW
 		"$(shell date +%Y-%m-%d)" \
 		$(if $(OVERWRITE),--overwrite,)
 
-usage-report: _require-jq ## Generate tenant usage report locally (MONTH=current|previous|YYYY-MM [NO_DIGEST=1]); config is read from the deployed Lambda; sends (resends) the digest unless NO_DIGEST=1
+usage-report: _require-jq ## Generate tenant usage report locally (MONTH=current|previous|YYYY-MM); config is read from the deployed Lambda
 	@:$(call check_defined, MONTH, target month, e.g. MONTH=2026-01)
 # The metrics bucket, Glue database/table and Athena workgroup are read from the deployed
 # usage-report Lambda's own environment, so nothing needs to be exported first.
-# The daily digest is sent (and resent even if already sent today) unless NO_DIGEST=1.
 	@$(call find_lambda,usage-report); \
 	set -a; eval "$$($(dump_lambda_env))"; set +a; \
-	$(AWS_RUN_CMD) usage_report "$(MONTH)" $(if $(NO_DIGEST),--no-digest,)
+	$(AWS_RUN_CMD) usage_report "$(MONTH)"
 
-usage-report-lambda: _require-jq ## Invoke the deployed usage-report Lambda (MONTH=current|previous|YYYY-MM, default current); sends the digest if due
+usage-report-lambda: _require-jq ## Invoke the deployed usage-report Lambda (MONTH=current|previous|YYYY-MM, default current)
 	@$(call find_lambda,usage-report); \
 	MONTH_ARG="$(or $(MONTH),current)"; \
 	OUT=$$(mktemp); \
 	echo "Invoking $$FN for $$MONTH_ARG ..."; \
 	ERR=$$(aws lambda invoke $(AWS_PROFILE_ARG) --function-name "$$FN" \
 	  --payload "{\"month\":\"$$MONTH_ARG\"}" --cli-binary-format raw-in-base64-out \
+	  --cli-read-timeout 330 --query FunctionError --output text "$$OUT"); \
+	jq . "$$OUT"; rm -f "$$OUT"; \
+	test "$$ERR" = "None" || (echo "Lambda returned an error ($$ERR)" && exit 1)
+
+usage-digest: _require-jq ## Send yesterday's usage digest locally now, even if already sent ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due); config is read from the deployed Lambda
+# Emails the deployed environment's real digest recipient list.
+	@$(call find_lambda,usage-digest); \
+	set -a; eval "$$($(dump_lambda_env))"; set +a; \
+	$(AWS_RUN_CMD) usage_digest $(if $(RESPECT_SCHEDULE),--respect-schedule,) $(if $(DATE),--date "$(DATE)",)
+
+usage-digest-lambda: _require-jq ## Invoke the deployed usage-digest Lambda; sends yesterday now ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due)
+	@$(call find_lambda,usage-digest); \
+	OUT=$$(mktemp); \
+	PAYLOAD=$$(jq -cn --arg force "$(if $(RESPECT_SCHEDULE),false,true)" --arg date "$(DATE)" \
+	  '{force: $$force} + (if $$date == "" then {} else {date: $$date} end)'); \
+	echo "Invoking $$FN with $$PAYLOAD ..."; \
+	ERR=$$(aws lambda invoke $(AWS_PROFILE_ARG) --function-name "$$FN" \
+	  --payload "$$PAYLOAD" --cli-binary-format raw-in-base64-out \
 	  --cli-read-timeout 330 --query FunctionError --output text "$$OUT"); \
 	jq . "$$OUT"; rm -f "$$OUT"; \
 	test "$$ERR" = "None" || (echo "Lambda returned an error ($$ERR)" && exit 1)

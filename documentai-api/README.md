@@ -238,9 +238,9 @@ Requires AWS access and `DDB_EXPORT_BUCKET_NAME` set in the environment.
 ### Generating Usage Reports
 
 A per-tenant monthly usage report (pages, bytes, Bedrock tokens) is produced by a
-scheduled Lambda (`usage-report`) that runs daily at 06:00 UTC. After writing the report it
-also emails a daily usage digest for the previous day (see
-[email-notifications.md](../docs/documentai-api/email-notifications.md#daily-usage-digest)).
+scheduled Lambda (`usage-report`) that runs daily at 06:00 UTC. The daily usage digest email
+is sent separately by the `usage-digest` Lambda, which reads these files (see
+[Manually sending the daily digest email](#manually-sending-the-daily-digest-email)).
 
 There are two ways to run it on demand against a deployed environment. Both need AWS
 access (set `AWS_PROFILE`) and neither needs any exported variables. `MONTH` is `YYYY-MM`,
@@ -256,16 +256,37 @@ make usage-report-lambda
 
 - **`make usage-report`** reads the bucket, Glue database, table and Athena workgroup from the
   deployed Lambda's own environment, runs the Athena query locally, and writes
-  `usage-report/month=<MONTH>/report.json` to the metrics bucket. It sends the digest by
-  default and **resends it even if it was already sent that day**. Add `NO_DIGEST=1` to skip
-  the email. Backfilling a past month never sends a digest.
-- **`make usage-report-lambda`** behaves exactly like the schedule: the digest is sent only if
-  there was activity yesterday and it has not already been sent (the result shows
-  `digest_status`, for example `skipped_already_sent`). Use it to test what is deployed.
+  `usage-report/month=<MONTH>/report.json` to the metrics bucket.
+- **`make usage-report-lambda`** behaves exactly like the schedule. Use it to test what is
+  deployed.
 
 > **Note:** Running this overwrites the existing report for that month. The report can
 > only cover data still in the raw metrics table - if S3 lifecycle rules have archived
 > or expired older records, those months will be incomplete or empty.
+
+### Manually sending the daily digest email
+
+The `usage-digest` Lambda runs hourly and sends yesterday's digest once the send time set on
+the Settings page has passed (see
+[email-notifications.md](../docs/documentai-api/email-notifications.md#daily-usage-digest)).
+To send it on demand against a deployed environment (needs `AWS_PROFILE`, no exported variables):
+
+```bash
+# Run locally with your checked-out code; sends yesterday's digest now, even if already sent
+make usage-digest
+
+# Invoke the deployed Lambda; same, but runs the deployed code
+make usage-digest-lambda
+
+# Send another completed UTC day (yesterday or earlier)
+make usage-digest-lambda DATE=2026-12-15
+```
+
+Both email the environment's real digest recipient list. "Yesterday" is the previous UTC day,
+and its report isn't written until 06:00 UTC, so in the US evening a run can report
+`skipped_report_pending`; use `DATE=` for the day before. Add `RESPECT_SCHEDULE=1` (without
+`DATE`) to apply the send time and the once-per-day marker like the hourly run does. The result
+shows `digest_status`, for example `sent`, `skipped_not_due` or `skipped_already_sent`.
 
 ## Extraction Compare
 
@@ -368,7 +389,8 @@ src/documentai_api/
 │   ├── ocr_mapping_processor/      # SQS → Textract OCR blocks → LLM field mapping
 │   ├── metrics_aggregator/         # Scheduled → aggregate daily metrics
 │   ├── document_reaper/            # Scheduled → resolve stuck non-terminal records
-│   └── usage_report/               # Scheduled → per-tenant usage report via Athena
+│   ├── usage_report/               # Scheduled → per-tenant usage report via Athena
+│   └── usage_digest/               # Scheduled (hourly) → daily usage digest email
 ├── services/
 │   ├── s3.py                       # S3 client
 │   ├── ddb.py                      # DynamoDB client

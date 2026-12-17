@@ -1,7 +1,8 @@
 """Admin settings router - super-admin only.
 
-Manages runtime-configurable settings stored in SSM Parameter Store (Slack)
-and the notification_recipients DynamoDB table (email notification preferences).
+Manages runtime-configurable settings stored in SSM Parameter Store (Slack, usage
+digest send time) and the notification_recipients DynamoDB table (email notification
+preferences).
 """
 
 from botocore.exceptions import ClientError
@@ -16,10 +17,16 @@ from documentai_api.models.settings import (
     EmailNotificationRecipientResponse,
     SlackConfigRequest,
     SlackConfigResponse,
+    UsageDigestSchedule,
 )
 from documentai_api.schemas.notification_recipients import NotificationRecipientsTable
 from documentai_api.services import ssm as ssm_service
 from documentai_api.utils.auth import verify_jwt_with_super_admin
+from documentai_api.utils.digest_schedule import (
+    get_digest_schedule,
+    put_digest_schedule,
+    schedule_param_name,
+)
 from documentai_api.utils.email import (
     send_recipient_added_email,
     send_recipient_removed_email,
@@ -57,7 +64,9 @@ def _webhook_hint(webhook_url: str) -> str | None:
     return None
 
 
-# --- Notification recipients ---
+##############################################################################
+# Notification recipients
+##############################################################################
 
 
 @router.get("/notification-recipients")
@@ -135,7 +144,9 @@ async def test_notification_recipient(
     return {"status": "sent", "recipient": existing["email"]}
 
 
-# --- Slack config ---
+##############################################################################
+# Slack config
+##############################################################################
 
 
 @router.get("/slack-config")
@@ -207,6 +218,46 @@ async def test_slack_config(claims: SuperAdminClaims) -> dict[str, str]:
             detail="Failed to post to Slack.",
         )
     return {"status": "sent"}
+
+
+##############################################################################
+# Usage digest schedule
+##############################################################################
+
+
+@router.get("/usage-digest-schedule")
+async def get_usage_digest_schedule(claims: SuperAdminClaims) -> UsageDigestSchedule:
+    """Return the local time the daily usage digest is sent, or the default if none is saved."""
+    try:
+        return get_digest_schedule()
+    except Exception as e:
+        logger.error(f"Failed to read usage digest schedule: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to read usage digest schedule.",
+        ) from e
+
+
+@router.put("/usage-digest-schedule")
+async def put_usage_digest_schedule(
+    body: UsageDigestSchedule,
+    claims: SuperAdminClaims,
+) -> UsageDigestSchedule:
+    """Save the local hour and time zone the daily usage digest is sent at."""
+    if not schedule_param_name():
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="SSM_PREFIX is not configured.",
+        )
+    try:
+        put_digest_schedule(body)
+    except Exception as e:
+        logger.error(f"Failed to write usage digest schedule: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save usage digest schedule.",
+        ) from e
+    return body
 
 
 __all__ = ["router"]

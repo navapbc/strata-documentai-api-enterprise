@@ -45,7 +45,10 @@ def send_access_request_confirmation(user_email: str) -> EmailStatus:
             ),
             text_body=(
                 "We received your request to access the DocumentAI admin console. "
-                "An administrator will review your request and you'll be notified when approved."
+                "An administrator will review your request, and you will receive another email "
+                "once your account has been approved.\n\n"
+                "You are receiving this because an access request was submitted for this "
+                "address. If you did not request access, no action is needed."
             ),
         )
         return "sent"
@@ -74,8 +77,11 @@ def send_access_request_admin_notification(user_email: str, admin_email: str) ->
                 admin_users_url=admin_users_url,
             ),
             text_body=(
-                f"{user_email} has requested access to the DocumentAI admin console. "
-                f"Review at {admin_users_url}"
+                f"{user_email} has requested access to the DocumentAI admin console and is "
+                "awaiting approval.\n\n"
+                f"Review the request at {admin_users_url}.\n\n"
+                "You are receiving this because your address is configured as an admin "
+                "notification recipient."
             ),
         )
         return "sent"
@@ -101,10 +107,14 @@ def send_recipient_added_email(recipient: str) -> EmailStatus:
             ),
             text_body=(
                 "Your email address has been added as a notification recipient for the "
-                "DocumentAI admin console. Depending on how an administrator set up your "
-                "address, you may receive a message each time a new user requests access and "
-                "is awaiting administrator approval, and a daily summary of the previous "
-                "day's document processing activity."
+                "DocumentAI admin console. Depending on how an administrator configured your "
+                "address, you may receive:\n"
+                "- A notification each time a new user requests access and is awaiting "
+                "administrator approval\n"
+                "- A daily summary of the previous day's document processing activity\n\n"
+                "You are receiving this because an administrator added your address as a "
+                "notification recipient. If you believe this was done in error, please "
+                "contact your DocumentAI administrator."
             ),
         )
         return "sent"
@@ -130,8 +140,11 @@ def send_recipient_removed_email(recipient: str) -> EmailStatus:
             ),
             text_body=(
                 "Your email address has been removed from the list of notification recipients "
-                "for the DocumentAI admin console. No further access-request notifications or "
-                "daily usage summaries will be sent to this address."
+                "for the DocumentAI admin console. No further access request notifications or "
+                "daily usage summaries will be sent to this address.\n\n"
+                "You are receiving this because an administrator removed your address from "
+                "the notification recipient list. If you believe this was done in error, "
+                "please contact your DocumentAI administrator."
             ),
         )
         return "sent"
@@ -152,8 +165,13 @@ def send_test_notification(recipient: str) -> EmailStatus:
             sender=formataddr((SENDER_DISPLAY_NAME, config.ses_sender)),
             recipient=recipient,
             subject="DocumentAI test notification",
-            html_body="<p>This is a test notification from the DocumentAI admin console.</p>",
-            text_body="This is a test notification from the DocumentAI admin console.",
+            html_body=_render(EmailTemplate.TEST_NOTIFICATION, app_base_url=config.app_base_url),
+            text_body=(
+                "This is a test notification from the DocumentAI admin console. Receipt of "
+                "this message confirms that email delivery to this address is working.\n\n"
+                "You are receiving this because an administrator sent a test notification "
+                "from the DocumentAI admin console."
+            ),
         )
         return "sent"
     except Exception:
@@ -184,7 +202,9 @@ def send_approval_email(username: str) -> EmailStatus:
         html_body = _render(EmailTemplate.USER_APPROVAL, app_base_url=config.app_base_url)
         text_body = (
             "Welcome to DocumentAI. Your admin console account has been approved. "
-            f"You can now sign in at {config.app_base_url}."
+            f"You can now sign in at {config.app_base_url}.\n\n"
+            "You are receiving this because your DocumentAI admin console account was "
+            "approved. If you were not expecting this message, no action is needed."
         )
 
         ses_service.send_email(

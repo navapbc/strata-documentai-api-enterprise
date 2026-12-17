@@ -867,8 +867,9 @@ locals {
     "usage-report" = {
       s3       = aws_iam_policy.s3_metrics_read_write.arn
       pipeline = aws_iam_policy.metrics_aggregator.arn
-      ses      = aws_iam_policy.usage_report_ses.arn
-      ddb      = aws_iam_policy.ddb_access_workers.arn
+    }
+    "usage-digest" = {
+      digest = aws_iam_policy.usage_digest.arn
     }
     "document-reaper" = {
       ddb      = aws_iam_policy.ddb_reaper.arn
@@ -961,6 +962,14 @@ module "monitoring" {
       scheduled                 = true
       invocation_window_seconds = 86400
     }
+    # Hourly like the reaper; most runs exit early (not yet the configured send time).
+    "Usage Digest" = {
+      function_name             = module.workers["usage-digest"].function_name
+      timeout_seconds           = local.worker_timeout_seconds
+      pipeline                  = false
+      scheduled                 = true
+      invocation_window_seconds = 7200
+    }
     "Document Reaper" = {
       function_name             = module.workers["document-reaper"].function_name
       timeout_seconds           = local.worker_timeout_seconds
@@ -1039,6 +1048,11 @@ locals {
       description = "Generates monthly per-tenant usage reports"
       memory_size = 1024
     }
+    "usage-digest" = {
+      command     = ["documentai_api.jobs.usage_digest.handler.handler"]
+      description = "Emails the daily usage digest at the send time set in admin Settings"
+      memory_size = 512
+    }
     "document-reaper" = {
       command     = ["documentai_api.jobs.document_reaper.handler.handler"]
       description = "Resolves documents stuck in PROCESSING by checking BDA job status"
@@ -1105,6 +1119,11 @@ module "workers" {
     "usage-report" = [
       { name = "current-month", schedule_expression = "cron(0 6 * * ? *)", input = { month = "current" } },
       { name = "previous-month", schedule_expression = "cron(0 6 1-5 * ? *)", input = { month = "previous" } },
+    ]
+    # Hourly; the job sends once the configured local send time (SSM, set in admin
+    # Settings) has passed and the 06:00 UTC usage report has written yesterday's files.
+    "usage-digest" = [
+      { name = "hourly", schedule_expression = "cron(5 * * * ? *)" }
     ]
     "document-reaper" = [
       { name = "hourly", schedule_expression = "cron(0 * * * ? *)" }

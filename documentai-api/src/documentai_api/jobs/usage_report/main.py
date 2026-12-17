@@ -22,7 +22,6 @@ from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage
 from documentai_api.logging import get_logger
 from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils.llm_cost import compute_llm_cost
-from documentai_api.utils.usage_digest import send_digest
 
 logger = get_logger(__name__)
 
@@ -339,11 +338,10 @@ def _write_daily_files(bucket: str, daily_data: dict[str, list[dict[str, Any]]])
     return files_written
 
 
-def main(yyyymm: str, digest: bool = True, force_digest: bool = False) -> dict[str, Any]:
+def main(yyyymm: str) -> dict[str, Any]:
     """Generate and write monthly + daily usage reports to S3.
 
-    The daily digest is attempted unless `digest` is false. `force_digest` (manual CLI runs)
-    resends even if yesterday's digest was already sent.
+    The daily digest email is sent separately by the usage_digest job, which reads these files.
     """
     aws_config = get_env_config()
     bucket = aws_config.ddb_export_bucket_name
@@ -369,11 +367,6 @@ def main(yyyymm: str, digest: bool = True, force_digest: bool = False) -> dict[s
     )
     logger.info(f"Usage report written to s3://{bucket}/{s3_key}")
 
-    digest_status = (
-        send_digest(bucket, daily_data, force=force_digest) if digest else "skipped_disabled"
-    )
-    logger.info(f"Usage digest: {digest_status}")
-
     return {
         "statusCode": 200,
         "month": yyyymm,
@@ -382,5 +375,4 @@ def main(yyyymm: str, digest: bool = True, force_digest: bool = False) -> dict[s
         "daily_days": len(daily_data),
         "daily_files": daily_files,
         "output_location": f"s3://{bucket}/{s3_key}",
-        "digest_status": digest_status,
     }

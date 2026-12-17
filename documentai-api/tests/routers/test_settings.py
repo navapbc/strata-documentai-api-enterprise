@@ -441,3 +441,97 @@ def test_slack_delete_returns_500_on_failure(api_client, mocker, slack_param):
 def test_slack_delete_requires_super_admin(api_client, slack_param):
     override_jwt(TENANT_ADMIN_CLAIMS)
     assert api_client.delete(SLACK_URL).status_code == 403
+
+
+##############################################################################
+# Usage digest schedule
+##############################################################################
+
+SCHEDULE_URL = "/v1/admin/settings/usage-digest-schedule"
+SCHEDULE_PARAM = "/docai/dev/usage-digest/schedule"
+
+
+@pytest.fixture
+def ssm_prefix(monkeypatch):
+    monkeypatch.setenv("SSM_PREFIX", "/docai/dev")
+
+
+def _param_not_found() -> ClientError:
+    return ClientError({"Error": {"Code": "ParameterNotFound", "Message": ""}}, "GetParameter")
+
+
+def test_schedule_tenant_admin_cannot_access(api_client, ssm_prefix):
+    override_jwt(TENANT_ADMIN_CLAIMS)
+    assert api_client.get(SCHEDULE_URL).status_code == 403
+
+
+def test_schedule_get_returns_default_when_not_saved(api_client, mocker, ssm_prefix):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mock_get = mocker.patch(
+        "documentai_api.utils.digest_schedule.ssm_service.get_parameter",
+        side_effect=_param_not_found(),
+    )
+
+    response = api_client.get(SCHEDULE_URL)
+
+    assert response.status_code == 200
+    assert response.json() == {"hour": 8, "timezone": "America/New_York"}
+    mock_get.assert_called_once_with(SCHEDULE_PARAM)
+
+
+def test_schedule_get_returns_saved_value(api_client, mocker, ssm_prefix):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.utils.digest_schedule.ssm_service.get_parameter",
+        return_value='{"hour": 9, "timezone": "America/Chicago"}',
+    )
+
+    assert api_client.get(SCHEDULE_URL).json() == {"hour": 9, "timezone": "America/Chicago"}
+
+
+def test_schedule_get_returns_500_on_ssm_error(api_client, mocker, ssm_prefix):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    error = ClientError({"Error": {"Code": "AccessDenied", "Message": ""}}, "GetParameter")
+    mocker.patch(
+        "documentai_api.utils.digest_schedule.ssm_service.get_parameter", side_effect=error
+    )
+
+    assert api_client.get(SCHEDULE_URL).status_code == 500
+
+
+def test_schedule_put_saves_json(api_client, mocker, ssm_prefix):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mock_put = mocker.patch("documentai_api.utils.digest_schedule.ssm_service.put_parameter")
+
+    response = api_client.put(SCHEDULE_URL, json={"hour": 9, "timezone": "America/Los_Angeles"})
+
+    assert response.status_code == 200
+    assert response.json() == {"hour": 9, "timezone": "America/Los_Angeles"}
+    mock_put.assert_called_once_with(SCHEDULE_PARAM, '{"hour":9,"timezone":"America/Los_Angeles"}')
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"hour": 24, "timezone": "America/New_York"},
+        {"hour": -1, "timezone": "America/New_York"},
+        {"hour": 8, "timezone": "Mars/Olympus"},
+        {"hour": 8, "timezone": "../etc/passwd"},
+        {"hour": 8},
+    ],
+)
+def test_schedule_put_rejects_invalid(api_client, mocker, ssm_prefix, body):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mock_put = mocker.patch("documentai_api.utils.digest_schedule.ssm_service.put_parameter")
+
+    assert api_client.put(SCHEDULE_URL, json=body).status_code == 422
+    mock_put.assert_not_called()
+
+
+def test_schedule_put_returns_501_without_ssm_prefix(api_client, monkeypatch):
+    monkeypatch.delenv("SSM_PREFIX", raising=False)
+    override_jwt(SUPER_ADMIN_CLAIMS)
+
+    response = api_client.put(SCHEDULE_URL, json={"hour": 9, "timezone": "UTC"})
+
+    assert response.status_code == 501

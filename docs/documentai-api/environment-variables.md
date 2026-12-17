@@ -54,7 +54,7 @@ See [email-notifications.md](email-notifications.md) for setup, IAM, and deliver
 | `SES_ENABLED` | No | `false` | Enables sending email notifications through Amazon SES. When off, the approve endpoint reports `"skipped"` and sends nothing. |
 | `SES_SENDER` | Yes (if enabled) | - | Sender address, e.g. `noreply@yourdomain.com`. Its domain must be verified in SES. Terraform sets it from the `ses-sender-domain` SSM parameter. Sent as `DocumentAI <address>` (`SENDER_DISPLAY_NAME` in `constants/email.py`). |
 | `APP_BASE_URL` | No | `http://localhost:3000` | Base URL of the admin UI. Used for the sign-in link and the logo URL (`/email-logo.png`) in notification emails. Terraform sets it to the admin UI URL. |
-| `EMAIL_NOTIFICATION_RECIPIENTS_TABLE_NAME` | No | - | Name of the DynamoDB table holding notification recipients and their preferences (access-request notifications, daily usage digest). Read at runtime by the `cognito_post_confirmation` and `usage-report` Lambdas, and read and written by the API for the Settings page. If unset or the table has no matching recipients, no notifications of that type are sent. |
+| `EMAIL_NOTIFICATION_RECIPIENTS_TABLE_NAME` | No | - | Name of the DynamoDB table holding notification recipients and their preferences (access-request notifications, daily usage digest). Read at runtime by the `cognito_post_confirmation` and `usage-digest` Lambdas, and read and written by the API for the Settings page. If unset or the table has no matching recipients, no notifications of that type are sent. |
 
 ## Extraction rules
 

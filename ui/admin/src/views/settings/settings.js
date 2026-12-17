@@ -2,6 +2,7 @@ import * as SettingsService from "../../services/settings.js";
 import { closeModal, openModal, setModalBusy } from "../../components/modal.js";
 import * as Toast from "../../components/toast.js";
 import { tpl } from "../../utils/tpl.js";
+import { createDigestScheduleSection } from "./digest_schedule_section.js";
 import { createRecipientsSection } from "./email_list_section.js";
 import html from "./settings.html";
 
@@ -25,11 +26,17 @@ const _recipients = createRecipientsSection({
   testRecipient: SettingsService.testRecipient,
 });
 
+const _digestSchedule = createDigestScheduleSection({
+  getSchedule: SettingsService.getDigestSchedule,
+  putSchedule: SettingsService.putDigestSchedule,
+});
+
 export function mount(root) {
   _root = root;
   root.replaceChildren(tmpl());
 
   _recipients.mount(root);
+  _digestSchedule.mount(root);
 
   _slackForm = root.querySelector("#slack-config-form");
   _slackWebhookUrl = root.querySelector("#slack-webhook-url");

@@ -1,6 +1,6 @@
 # Email Notifications
 
-The API can be configured to send email notifications via Amazon SES: an account-approval notification and recipient-list change notices sent by the API, two access-request emails sent by the Cognito post-confirmation Lambda, and a daily usage digest sent by the usage-report Lambda.
+The API can be configured to send email notifications via Amazon SES: an account-approval notification and recipient-list change notices sent by the API, two access-request emails sent by the Cognito post-confirmation Lambda, and a daily usage digest sent by the usage-digest Lambda.
 
 **Emails are best-effort** - a failure never blocks the operation that triggered the email notification.
 
@@ -32,21 +32,30 @@ The Settings page can also send a test email to one recipient (`POST /v1/admin/s
 
 ### Daily Usage Digest
 
-The `usage-report` Lambda runs daily at 06:00 UTC and, after writing the usage reports to S3, emails a digest for the previous UTC day to every recipient with **Daily digest** turned on in the `email_notification_recipients` table (managed on the Settings page). The email is rendered from `usage_digest.html` and shows:
+The `usage-digest` Lambda runs hourly (`cron(5 * * * ? *)`) and emails a digest for the previous UTC day to every recipient with **Daily digest** turned on in the `email_notification_recipients` table (managed on the Settings page). It reads the files the `usage-report` Lambda writes at 06:00 UTC, so it needs no Athena access. The email is rendered from `usage_digest.html` and shows:
 
-- Yesterday's documents, pages and estimated cost
-- Month-to-date documents and estimated cost
-- The top five tenants for yesterday
+- A heading with yesterday's date, marked "(UTC)" since the report is built on UTC days
+- A summary table with documents, pages and estimated cost for yesterday ("Dec 15") and for the month to date ("Month to date (Dec 1-15)", summed from the daily totals). On the 1st, when the two would match, only the day row is shown
+- The top five tenants for yesterday in a table with the same columns. When there are more, the table is headed "Top 5 tenants" and followed by "Plus N additional tenants."; otherwise it is headed "Tenant usage". On a day with no activity the table is replaced by "No documents were processed on <date>."
+- A link to the admin console's usage page, with the URL shown
+
+#### Send time
+
+The send time is a local hour and an IANA time zone, set on the Settings page (**Daily digest send time**, `GET`/`PUT /v1/admin/settings/usage-digest-schedule`, super-admin only). It is stored as JSON (`{"hour": 8, "timezone": "America/New_York"}`) in the SSM parameter `{SSM_PREFIX}/usage-digest/schedule`, so changing it needs no deploy. Until one is saved the default is 8 AM Eastern (`UsageDigestDefaults` in `constants/email.py`). A missing or unreadable parameter falls back to the default.
+
+Each hourly run converts the current time to that zone and sends once the local hour has reached the configured hour. Daylight saving time is handled by the zone, so 8 AM Eastern stays 8 AM in summer and winter.
 
 Sending rules:
 
-- **Only on activity.** If yesterday had no documents, no email is sent.
-- **Once per day.** An S3 marker (`usage-report/utc/date=<YYYY-MM-DD>/digest-sent`) is written with a conditional put before sending. Later runs for the same date, such as the `previous-month` rule that also fires on days 1-5, a Lambda retry or a manual invoke, skip with `skipped_already_sent`. If nothing could be delivered the marker is removed so a rerun can retry. After a partial delivery it is kept, to avoid duplicates.
+- **After the report.** If yesterday's report isn't written yet (`skipped_report_pending`), the next hourly run tries again. For send times earlier than 06:05 UTC (for example 1 AM Eastern) the digest goes out on the first run after the report.
+- **Every day, even with no activity.** A quiet day sends zeros, so a missing email always means something is wrong. `usage-report` writes no daily files for a day with no documents, so the digest treats a missing `usage-report/utc/date=<YYYY-MM-DD>/stats.json` as a zero day once the month's `usage-report/month=<YYYY-MM>/report.json` has been rewritten after that day ended; before that it is `skipped_report_pending`.
+- **Once per day.** Before sending, an S3 marker (`usage-report/utc/date=<YYYY-MM-DD>/digest-sent`) is checked and then written with a conditional put. Later runs that day skip with `skipped_already_sent`. If nothing could be delivered, the marker is removed and the next hourly run retries. After a partial delivery it is kept, to avoid duplicates.
+- **Changing the time.** A new send time applies from the next send. Moving it earlier after today's digest was sent does not send it again. Moving it earlier before today's send sends on the next hourly run.
 - **Per-recipient.** One recipient failing does not stop the others.
 
-The Lambda's result reports `digest_status`: `sent`, `skipped_no_activity`, `skipped_already_sent`, `skipped_not_configured` (SES disabled or no recipients), or `failed`. A digest problem never fails the report job.
+The Lambda's result reports `digest_status`: `sent`, `skipped_not_due`, `skipped_report_pending`, `skipped_already_sent`, `skipped_not_configured` (SES disabled or no recipients), or `failed`. Unexpected errors (for example SSM or S3 access) fail the invocation so they show up in Lambda error metrics.
 
-To run the report and digest by hand, see [Generating Usage Reports](../../documentai-api/README.md#generating-usage-reports).
+To send the digest manually, see [Manually sending the daily digest email](../../documentai-api/README.md#manually-sending-the-daily-digest-email).
 
 ## How Approval Emails Work
 
@@ -112,21 +121,24 @@ Three Lambda roles need grants for sending email, all managed in Terraform.
 - `ses:SendEmail` on the sender domain identity
 - `cognito-idp:AdminGetUser` (to look up the approved user's email address)
 - Read, write and delete on the `email_notification_recipients` table and its KMS key (the Settings page manages recipients)
+- `ssm:GetParameter` and `ssm:PutParameter` under `{SSM_PREFIX}/` (the shared `pipeline_api` policy; used for the digest send time)
 
 **`cognito_post_confirmation` Lambda role:**
 
 - `ses:SendEmail` on the sender domain identity
 - `dynamodb:GetItem`, `Query` and `Scan` on the `email_notification_recipients` table and its indexes, plus `kms:Decrypt`, `DescribeKey` and `GenerateDataKey` on the table's key
 
-**`usage-report` Lambda role:**
+**`usage-digest` Lambda role** (one policy, `usage_digest`):
 
-- `ses:SendEmail` on the sender domain identity (the `usage_report_ses` policy)
-- Read access to the `email_notification_recipients` table and its KMS key (the shared `ddb_access_workers` policy)
-- S3 read and write on the metrics bucket (already required for the report, and used for the digest marker)
+- `ses:SendEmail` on the sender domain identity
+- `dynamodb:Scan`, `Query`, `GetItem` and `DescribeTable` on the `email_notification_recipients` table and its indexes, plus `kms:Decrypt` and `DescribeKey` on the table's key
+- `ssm:GetParameter` on `{SSM_PREFIX}/usage-digest/*` (the send time)
+- `s3:GetObject` on `usage-report/*` in the metrics bucket, and `s3:ListBucket` on the bucket (to list yesterday's tenant files, and so a missing marker returns 404 rather than 403)
+- `s3:PutObject` and `s3:DeleteObject` on the `usage-report/utc/date=*/digest-sent` markers only
 
 ## Adding a New Email Template
 
-1\. Add a template to `src/documentai_api/templates/email/` (Jinja2 HTML)  
+1\. Add a template to `src/documentai_api/templates/email/` that extends `_base.html` and fills the `title`, `content` and `footer` blocks. The base holds the logo header, layout and footer rule, so every email looks the same. Keep styles inline; many mail clients ignore `<style>` blocks.  
 2\. Register the template name in `constants/email.py` under `EmailTemplate`  
 3\. Add a sender function in `utils/email.py` following the same pattern as `send_approval_email` - look up the recipient, render the template, call `ses_service.send_email`, return `EmailStatus`  
 
@@ -143,7 +155,7 @@ SES_SENDER=noreply@yourdomain.com
 
 In sandbox mode, the recipient address must also be verified. To check the template without sending anything, render it with Jinja2 and open the output in a browser.
 
-To preview the digest against real data, run `make usage-report MONTH=current` from `documentai-api/`. It uses the deployed environment's settings, so it emails the real digest recipient list (and resends if the digest was already sent that day). Add `NO_DIGEST=1` to skip the email.
+To preview the digest against real data, run `make usage-digest` from `documentai-api/`. It uses the deployed environment's settings, so it emails the real digest recipient list (and resends if the digest was already sent that day).
 
 The access-request emails are sent by a Cognito trigger, which only runs in AWS. Locally they are covered by unit tests (`tests/jobs/test_cognito_post_confirmation_job.py`).
 
@@ -153,7 +165,7 @@ The access-request emails are sent by a Cognito trigger, which only runs in AWS.
 - **DKIM:** enable Easy DKIM on the sending domain. A custom MAIL FROM domain lets SPF align with the From address as well.
 - **DMARC:** publish a `_dmarc` TXT record for the sending domain (start with `p=none`). Without a policy, Gmail reports DMARC as failing and is more likely to file new-domain mail as spam.
 - **Reputation:** a new sending domain with no history can land in spam at first even when authentication passes.
-- **Failures are logged, not raised.** If users report no email, search the API Lambda logs for `Failed to send approval email`. For access-request emails, search the `cognito-post-confirmation` Lambda's logs for `Failed to send access request confirmation` or `Failed to send access request admin notification`. SES errors such as an unverified recipient (sandbox) or an invalid sender (for example, stray whitespace in the domain) appear in that entry's stack trace. SES sending statistics in the console can lag by several minutes, and SES does not keep message content.
+- **Failures are logged, not raised.** If users report no email, search the API Lambda logs for `Failed to send approval email`. For the digest, check the `usage-digest` Lambda's result (`digest_status`) and search its logs for `Usage digest:`. For access-request emails, search the `cognito-post-confirmation` Lambda's logs for `Failed to send access request confirmation` or `Failed to send access request admin notification`. SES errors such as an unverified recipient (sandbox) or an invalid sender (for example, stray whitespace in the domain) appear in that entry's stack trace. SES sending statistics in the console can lag by several minutes, and SES does not keep message content.
 
 ## Security
 
