@@ -17,6 +17,7 @@ Click the **Presentation Mode** toggle in the main login screen. The state is st
 | Surface | Real value | Presentation mode value |
 |---|---|---|
 | Sidebar user email | `user@example.com` | `"Presentation Mode"` |
+| Home page email | `user@example.com` | `"Presentation Mode"` |
 | Document watermark | real session email | `user@example.com` |
 | Tenant IDs (usage table, audit log, tenant list, API keys) | `acme-corp` | deterministic fake e.g. `labor-workforce` |
 | User emails (users table, audit actor list) | `jane@acme.com` | deterministic fake e.g. `j.smith@demo-agency.gov` |

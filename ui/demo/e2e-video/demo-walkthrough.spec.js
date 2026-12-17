@@ -77,6 +77,23 @@ test("demo walkthrough: login -> upload -> extraction with bounding boxes", asyn
     return route.fulfill(json({ ...HISTORY, documents: docs }));
   });
 
+  // PNG/PDF/JPEG uploads go through a presigned S3 POST (see services/documents.js),
+  // so the generic POST handler above never sees them. Registered after it, so it
+  // takes precedence. Same mock as e2e-trailer/trailer-demo.spec.js.
+  await page.route("**/v1/demo/documents/presigned-url", (route) =>
+    route.fulfill(
+      json({
+        uploadUrl: "https://s3.demo.local/upload",
+        fields: { key: `uploads/${JOB_ID}` },
+        jobId: JOB_ID,
+      }),
+    ),
+  );
+  await page.route("https://s3.demo.local/**", (route) => {
+    uploaded = true;
+    return route.fulfill({ status: 204, body: "" });
+  });
+
   // === 1. Login ===========================================================
   const payload = btoa(JSON.stringify({ "cognito:groups": [], email: "demo@example.com" }));
   await page.goto("/");
@@ -117,7 +134,7 @@ test("demo walkthrough: login -> upload -> extraction with bounding boxes", asyn
   await expect(page.locator("#demo-elapsed")).toBeVisible();
 
   // === 5. Results + bounding-box overlay ===================================
-  await expect(page.locator("#demo-results table")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#demo-results .extracted-data-table")).toBeVisible({ timeout: 30_000 });
   await expectBboxOverlay(page, expect, "#demo-preview-panel .bbox-overlay rect");
   await page.waitForTimeout(1200);
 

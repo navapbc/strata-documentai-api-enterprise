@@ -230,11 +230,22 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
   top: var(--banner-height);
   height: calc(100vh - var(--banner-height));
   overflow: hidden;
+  transition: width 0.2s ease;
+  /* Above .content-header (10) so rail flyouts and tooltips aren't covered; below .modal (100) */
+  z-index: 50;
 }
 
 .sidebar-header {
   padding: 1.25rem 1rem;
   border-bottom: 1px solid #2a2a4a;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sidebar-header-text {
+  min-width: 0;
 }
 
 .sidebar-header h1 {
@@ -258,12 +269,6 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
   padding: 0.5rem 0;
   scrollbar-width: thin;
   scrollbar-color: #f5f5f5 transparent;
-}
-
-.nav-home-link {
-  padding: 0.625rem 1rem;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
 }
 
 .sidebar-footer {
@@ -295,6 +300,21 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
   overflow-y: auto;
 }
 
+.nav-section-header,
+.sidebar-icon-btn {
+  /* buttons don't inherit the body font by default; without this the Home/Settings
+     tooltips render in the system font while flyout titles use Plus Jakarta Sans */
+  font-family: inherit;
+}
+
+/* Buttons center their text by default; a label that wraps (Processed Documents)
+   must stay left-aligned next to the icon */
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
 .nav-section-header {
   width: 100%;
   text-align: left;
@@ -305,6 +325,9 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
   font-weight: 600;
   letter-spacing: 0.01em;
   border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .nav-section-header:hover {
@@ -312,14 +335,30 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
   color: white;
 }
 
-.nav-section-header.active {
+/* "open" = the sub menu is expanded; "active" = this header is itself the current view
+   (Home/Settings). Kept separate so only one thing reads as "where I am". */
+.nav-section-header.open {
   color: white;
 }
 
-.nav-arrow {
-  display: inline-block;
-  width: 1em;
-  font-size: 0.7rem;
+.nav-section-header[data-view].active {
+  background: #2a2a4a;
+  color: #5ba3f5;
+}
+
+.nav-section-header::after {
+  content: "\25B8";
+  margin-left: auto;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.nav-section-header.open::after {
+  content: "\25BE";
+}
+
+.nav-section-header:only-child::after {
+  display: none;
 }
 
 .nav-section-body {
@@ -490,6 +529,11 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
 
 .content-view {
   width: 100%;
+}
+
+/* Home is a full-page dashboard with its own heading */
+.layout:has(.main-content--home) .content-header {
+  display: none;
 }
 
 .content-header {
@@ -1108,7 +1152,7 @@ td {
 .toast {
   position: fixed;
   top: 1.5rem;
-  left: calc(240px + (100% - 240px) / 2);
+  left: calc(var(--sidebar-width) + (100% - var(--sidebar-width)) / 2);
   transform: translateX(-50%) translateY(-10px);
   background: #16a34a;
   color: white;
@@ -2534,6 +2578,207 @@ tr.saved {
 
 .sidebar-close {
   display: none;
+}
+
+.nav-item-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Icon-only sidebar buttons: collapse toggle (header) and log out (rail footer) */
+.sidebar-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #888;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.sidebar-icon-btn:hover {
+  color: white;
+  background: #2a2a4a;
+}
+
+/* Heavier than the 1.5 default so the chevron holds up against the bold title */
+.sidebar-collapse-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 3.25;
+  transition: transform 0.2s ease;
+}
+
+/* Pull the chevron out to the header's right padding edge (the button's own
+   padding otherwise leaves it floating ~0.5rem inside) */
+.sidebar:not(.sidebar--collapsed) .sidebar-collapse-btn {
+  margin-right: -0.75rem;
+}
+
+.sidebar-collapse-btn[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+}
+
+/* Log out icon only appears in the rail; the full button is used when expanded */
+.sidebar-logout-icon {
+  display: none;
+}
+
+/* Collapsed icon-rail state */
+.layout.sidebar-collapsed {
+  --sidebar-width: 3rem;
+}
+
+.sidebar--collapsed {
+  width: 3rem;
+  overflow: visible !important;
+}
+
+/* Hide text-only elements when collapsed */
+.sidebar--collapsed .sidebar-header-text,
+.sidebar--collapsed .sidebar-build-date,
+.sidebar--collapsed .sidebar-logout-full,
+.sidebar--collapsed .nav-label {
+  display: none;
+}
+
+.sidebar--collapsed .nav-item-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sidebar--collapsed .nav-section-header::after {
+  display: none;
+}
+
+/* Tooltip on collapsed icon hover (items without a flyout, plus the icon buttons).
+   Styled like the flyout card so Home/Settings match the sections with sub menus. */
+.sidebar--collapsed .nav-section-header[data-view][data-tooltip]:hover::after,
+.sidebar--collapsed .sidebar-icon-btn[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  display: block;
+  position: absolute;
+  left: 100%;
+  top: 0;
+  background: #1a1a2e;
+  border: 1px solid #2a2a4a;
+  border-radius: 0 6px 6px 0;
+  color: #ccc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  padding: 0.4rem 1rem;
+  pointer-events: none;
+  z-index: 200;
+}
+
+/* Icon buttons are shorter than a nav row, so center their tooltip vertically */
+.sidebar--collapsed .sidebar-icon-btn[data-tooltip]:hover::after {
+  left: calc(100% + 0.5rem);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 6px;
+}
+
+/* Center icons in collapsed header and section headers */
+.sidebar--collapsed .sidebar-header {
+  padding: 0.75rem 0;
+  justify-content: center;
+}
+
+.sidebar--collapsed .nav-section-header {
+  display: flex;
+  justify-content: center;
+  padding: 0.625rem 0;
+  /* the left border is the current-item bar; the matching right one keeps icons centered */
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+}
+
+/* Current location only (not merely-open sections), in the same colors as the
+   expanded sidebar's active item */
+.sidebar--collapsed .nav-section:has(.nav-item.active) .nav-section-header,
+.sidebar--collapsed .nav-section-header[data-view].active {
+  background: #2a2a4a;
+  color: #5ba3f5;
+  border-left-color: #5ba3f5;
+}
+
+.sidebar--collapsed .nav-section-header.open:not(:hover) {
+  color: #ccc;
+}
+
+.sidebar--collapsed .sidebar-footer {
+  padding: 0.75rem 0;
+  display: flex;
+  justify-content: center;
+}
+
+.sidebar--collapsed .sidebar-logout-icon {
+  display: inline-flex;
+}
+
+/* overflow-y: auto would clip the tooltips and flyouts that extend past the rail */
+.sidebar--collapsed .sidebar-nav,
+.sidebar--collapsed .nav-section {
+  overflow: visible;
+}
+
+/* Flyout: reuse .nav-section-body, pop it out to the right on hover */
+.sidebar--collapsed .nav-section {
+  position: relative;
+}
+
+.sidebar--collapsed .nav-section-body {
+  display: block !important;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  left: 100%;
+  top: 0;
+  min-width: 180px;
+  background: #1a1a2e;
+  border: 1px solid #2a2a4a;
+  border-radius: 0 6px 6px 0;
+  padding: 0.25rem 0;
+  z-index: 100;
+  transition: opacity 0.1s ease;
+}
+
+.sidebar--collapsed .nav-section:hover .nav-section-body {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Section label at top of flyout */
+.sidebar--collapsed .nav-section-body::before {
+  content: attr(data-label);
+  display: block;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #ccc;
+  border-bottom: 1px solid #2a2a4a;
+  margin-bottom: 0.25rem;
+}
+
+/* Flyout nav items: reset the indent used in expanded mode */
+.sidebar--collapsed .nav-section-body .nav-item {
+  padding-left: 1rem;
 }
 
 /* Styled file input */
@@ -4220,16 +4465,19 @@ tr.saved {
   color: #565c65;
 }
 
+/* Grid, not flex-wrap: every card gets the same column width, including a card
+   that wraps onto a row by itself. 1fr columns (not a 560px max) so the column count
+   comes from the 480px minimum; the container cap keeps cards at 560px or less. */
 .settings-cards {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr));
+  max-width: 1136px; /* 2 x 560px + gap */
   gap: 16px;
   margin-bottom: 16px;
 }
 
 .settings-card {
-  flex: 1 1 480px;
-  max-width: 560px;
+  max-width: 560px; /* a lone single-column card shouldn't stretch the recipients table */
   margin-bottom: 0;
   padding: 20px;
   background: #fff;
@@ -4391,4 +4639,9 @@ tr.saved {
     padding-left: 6px;
     padding-right: 6px;
   }
+}
+
+/* Tenant only applies to the tenant-admin role */
+#assign-role-form:not(:has(#assign-role option[value="tenant-admin"]:checked)) #assign-tenant-row {
+  display: none;
 }

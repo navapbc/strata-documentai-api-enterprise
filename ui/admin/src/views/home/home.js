@@ -1,4 +1,5 @@
 import * as Session from "../../../../shared/utils/session.js";
+import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
 import * as Icons from "../../icons/icons.js";
 import { tpl } from "../../utils/tpl.js";
 import NAV_SECTIONS from "../../config/nav.js";
@@ -9,12 +10,11 @@ const tmpl = tpl(html);
 export function mount(root) {
   root.replaceChildren(tmpl());
   root.classList.add("main-content--home");
-  document.querySelector(".content-header")?.classList.add("hidden");
 
   const session = Session.get();
   const emailEl = root.querySelector("#home-email");
   if (emailEl) {
-    emailEl.textContent = session?.email || "";
+    emailEl.textContent = isPresentationMode() ? "Presentation Mode" : session?.email || "";
   }
 
   const isSuper = Session.isSuperAdmin();
@@ -57,5 +57,4 @@ export function mount(root) {
 export function unmount(root) {
   root.replaceChildren();
   root.classList.remove("main-content--home");
-  document.querySelector(".content-header")?.classList.remove("hidden");
 }

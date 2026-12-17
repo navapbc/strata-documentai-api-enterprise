@@ -12,59 +12,101 @@
   </div>
   <aside class="sidebar">
     <div class="sidebar-header">
-      <h1>DocumentAI Enterprise Console</h1>
-      <span id="user-email"></span>
+      <div class="sidebar-header-text">
+        <h1>DocumentAI Enterprise Console</h1>
+        <span id="user-email"></span>
+      </div>
+      <button
+        id="sidebar-collapse-btn"
+        class="sidebar-icon-btn sidebar-collapse-btn"
+        aria-label="Collapse sidebar"
+        aria-expanded="true"
+        data-tooltip="Expand sidebar"
+      ></button>
     </div>
 
     <nav class="sidebar-nav">
-      <a class="nav-item nav-home-link" data-view="home" data-title="Home"><span>Home</span></a>
+      <div class="nav-section" id="nav-section-home">
+        <button class="nav-section-header" data-view="home" data-title="Home" data-tooltip="Home">
+          <span class="nav-label">Home</span>
+        </button>
+      </div>
 
       <div class="nav-section" id="nav-section-console-access">
-        <button class="nav-section-header" data-section="console-access">
-          <span class="nav-arrow">▸</span> Console Access
+        <button
+          class="nav-section-header"
+          data-section="console-access"
+          data-tooltip="Console Access"
+        >
+          <span class="nav-label">Console Access</span>
         </button>
-        <div class="nav-section-body hidden" id="section-console-access"></div>
+        <div
+          class="nav-section-body hidden"
+          id="section-console-access"
+          data-label="Console Access"
+        ></div>
       </div>
 
       <div class="nav-section" id="nav-section-management">
-        <button class="nav-section-header" data-section="management">
-          <span class="nav-arrow">▸</span> API Management
+        <button class="nav-section-header" data-section="management" data-tooltip="API Management">
+          <span class="nav-label">API Management</span>
         </button>
-        <div class="nav-section-body hidden" id="section-management"></div>
+        <div
+          class="nav-section-body hidden"
+          id="section-management"
+          data-label="API Management"
+        ></div>
       </div>
 
       <div class="nav-section" id="nav-section-docs">
-        <button class="nav-section-header" data-section="docs">
-          <span class="nav-arrow">▸</span> Processed Documents
+        <button class="nav-section-header" data-section="docs" data-tooltip="Processed Documents">
+          <span class="nav-label">Processed Documents</span>
         </button>
-        <div class="nav-section-body hidden" id="section-docs"></div>
+        <div
+          class="nav-section-body hidden"
+          id="section-docs"
+          data-label="Processed Documents"
+        ></div>
       </div>
 
       <div class="nav-section" id="nav-section-qa-tools">
-        <button class="nav-section-header" data-section="qa-tools">
-          <span class="nav-arrow">▸</span> QA Tools
+        <button class="nav-section-header" data-section="qa-tools" data-tooltip="QA Tools">
+          <span class="nav-label">QA Tools</span>
         </button>
-        <div class="nav-section-body hidden" id="section-qa-tools"></div>
+        <div class="nav-section-body hidden" id="section-qa-tools" data-label="QA Tools"></div>
       </div>
 
       <div class="nav-section" id="nav-section-reporting">
-        <button class="nav-section-header" data-section="reporting">
-          <span class="nav-arrow">▸</span> Reporting
+        <button class="nav-section-header" data-section="reporting" data-tooltip="Reporting">
+          <span class="nav-label">Reporting</span>
         </button>
-        <div class="nav-section-body hidden" id="section-reporting"></div>
+        <div class="nav-section-body hidden" id="section-reporting" data-label="Reporting"></div>
       </div>
 
-      <a
-        class="nav-item nav-home-link super-admin-only hidden"
-        data-view="settings"
-        data-title="Settings"
-        ><span>Settings</span></a
+      <div
+        class="nav-section nav-section-settings super-admin-only hidden"
+        id="nav-section-settings"
       >
+        <button
+          class="nav-section-header super-admin-only"
+          data-view="settings"
+          data-title="Settings"
+          data-tooltip="Settings"
+        >
+          <span class="nav-label">Settings</span>
+        </button>
+      </div>
     </nav>
 
     <div class="sidebar-footer">
       <p id="build-date" class="sidebar-build-date"></p>
-      <button id="logout-btn" class="btn-secondary btn-block">Log Out</button>
+      <button id="logout-btn" class="btn-secondary btn-block sidebar-logout-full">Log Out</button>
+      <button
+        id="sidebar-logout-icon-btn"
+        class="sidebar-icon-btn sidebar-logout-icon"
+        aria-label="Log Out"
+        data-tooltip="Log Out"
+      ></button>
     </div>
   </aside>
 

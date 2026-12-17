@@ -57,7 +57,6 @@ export function mount(root) {
   _statusFilter.addEventListener("change", applyFilters);
   _assignRoleCancel.addEventListener("click", closeAssignModal);
   _assignForm.addEventListener("submit", handleAssignRole);
-  _assignRoleSelect.addEventListener("change", toggleTenantRow);
   _deleteCancel.addEventListener("click", closeDeleteModal);
   _deleteConfirm.addEventListener("click", handleDeleteUser);
 
@@ -173,18 +172,12 @@ async function openAssignModal(user) {
   if (user.groups?.length > 0) {
     _assignRoleSelect.value = user.groups[0];
   }
-  toggleTenantRow();
   openModal(_assignModal);
 }
 
 function closeAssignModal() {
   closeModal(_assignModal);
   _pendingUsername = null;
-}
-
-function toggleTenantRow() {
-  const row = _root.querySelector("#assign-tenant-row");
-  row.style.display = _assignRoleSelect.value === "tenant-admin" ? "" : "none";
 }
 
 async function handleAssignRole(e) {
