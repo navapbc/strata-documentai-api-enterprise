@@ -8,7 +8,7 @@ const NAV_SECTIONS = [
   {
     id: "console-access",
     label: "Console Access",
-    icon: "lock",
+    icon: "users",
     description: "Configure who can sign in and review their activity",
     items: [
       { view: "users", label: "Manage Users", superAdmin: true },
@@ -18,7 +18,7 @@ const NAV_SECTIONS = [
   {
     id: "management",
     label: "API Management",
-    icon: "stack",
+    icon: "key",
     description: "Manage tenants, keys, blueprints, categories, and extraction rules",
     items: [
       { view: "tenants", label: "Manage Tenants", superAdmin: true },
@@ -41,7 +41,7 @@ const NAV_SECTIONS = [
   {
     id: "qa-tools",
     label: "QA Tools",
-    icon: "documents",
+    icon: "beaker",
     description: "Test extraction against live documents",
     items: [{ view: "extraction-test-runner", label: "Extraction Test Runner" }],
   },
