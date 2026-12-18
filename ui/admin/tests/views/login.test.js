@@ -93,9 +93,11 @@ describe("login view", () => {
       verifySoftwareToken: vi.fn().mockResolvedValue(token),
       forgotPassword: vi.fn().mockResolvedValue({}),
       confirmForgotPassword: vi.fn().mockResolvedValue({}),
+      initiateOtpSignIn: vi.fn().mockResolvedValue({ session: "otp-sess-1" }),
+      respondToOtpChallenge: vi.fn(),
       configure: vi.fn(),
     };
-    vi.doMock("../../src/services/auth.js", () => Auth);
+    vi.doMock("../../../shared/services/auth.js", () => Auth);
 
     mockSession = {
       save: vi.fn(),
@@ -117,6 +119,16 @@ describe("login view", () => {
   });
 
   // --- Sign In ---
+
+  it("hides the one-time code option unless otpEnabled", () => {
+    LoginView.mount(root);
+    expect(root.querySelector("#otp-sign-in-section").classList.contains("hidden")).toBe(true);
+  });
+
+  it("shows the one-time code option when otpEnabled", () => {
+    LoginView.mount(root, { otpEnabled: true });
+    expect(root.querySelector("#otp-sign-in-section").classList.contains("hidden")).toBe(false);
+  });
 
   it("successful sign-in saves session and calls onLogin", async () => {
     Auth.signIn.mockResolvedValue(token);
@@ -385,7 +397,162 @@ describe("login view", () => {
     expect(root.children.length).toBe(0);
   });
 
+  // --- OTP sign-in ---
+
+  async function goToOtpVerify(root) {
+    LoginView.mount(root, { otpEnabled: true });
+    root.querySelector("#show-otp-sign-in").click();
+    root.querySelector("#otp-email").value = TEST_EMAIL;
+    root
+      .querySelector("#otp-request-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+  }
+
+  function submitOtp(root, code) {
+    root.querySelector("#otp-code").value = code;
+    root.querySelector("#otp-verify-form").dispatchEvent(new Event("submit", { cancelable: true }));
+  }
+
+  it("one-time code option carries the sign-in email across", () => {
+    LoginView.mount(root, { otpEnabled: true });
+    root.querySelector("#sign-in-email").value = TEST_EMAIL;
+    root.querySelector("#show-otp-sign-in").click();
+    expect(root.querySelector("#otp-email").value).toBe(TEST_EMAIL);
+  });
+
+  it("one-time code option leaves its email alone when sign-in email is blank", () => {
+    LoginView.mount(root, { otpEnabled: true });
+    root.querySelector("#otp-email").value = "typed@example.com";
+    root.querySelector("#show-otp-sign-in").click();
+    expect(root.querySelector("#otp-email").value).toBe("typed@example.com");
+  });
+
+  it.each([
+    "",
+    "example@example",
+    "example@example.com123",
+    "example@example.c",
+    "not-an-email",
+    "a b@example.com",
+    "a@@example.com",
+  ])("OTP request rejects %j without calling Cognito", async (value) => {
+    LoginView.mount(root, { otpEnabled: true });
+    root.querySelector("#show-otp-sign-in").click();
+    root.querySelector("#otp-email").value = value;
+    root
+      .querySelector("#otp-request-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+
+    expect(Auth.initiateOtpSignIn).not.toHaveBeenCalled();
+    expect(root.querySelector("#otp-request-error").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#otp-request-card").classList.contains("hidden")).toBe(false);
+  });
+
+  it.each(["user@example.com", "first.last+tag@sub.example.org", "user@example.xn--p1ai"])(
+    "OTP request accepts %j",
+    async (value) => {
+      LoginView.mount(root, { otpEnabled: true });
+      root.querySelector("#show-otp-sign-in").click();
+      root.querySelector("#otp-email").value = value;
+      root
+        .querySelector("#otp-request-form")
+        .dispatchEvent(new Event("submit", { cancelable: true }));
+      await flush();
+      expect(Auth.initiateOtpSignIn).toHaveBeenCalledWith(value);
+    },
+  );
+
+  it("OTP request shows the verify card", async () => {
+    await goToOtpVerify(root);
+    expect(Auth.initiateOtpSignIn).toHaveBeenCalledWith(TEST_EMAIL);
+    expect(root.querySelector("#otp-verify-card").classList.contains("hidden")).toBe(false);
+  });
+
+  it("wrong OTP code shows attempts remaining, clears the field and reuses the new session", async () => {
+    Auth.respondToOtpChallenge
+      .mockResolvedValueOnce({ session: "otp-sess-2", challenge: "CUSTOM_CHALLENGE" })
+      .mockResolvedValueOnce({ session: "otp-sess-3", challenge: "CUSTOM_CHALLENGE" });
+    await goToOtpVerify(root);
+
+    submitOtp(root, "000000");
+    await flush();
+    const error = root.querySelector("#otp-verify-error");
+    expect(error.textContent).toBe("Invalid code. 2 attempts remaining.");
+    expect(root.querySelector("#otp-code").value).toBe("");
+
+    submitOtp(root, "111111");
+    await flush();
+    expect(Auth.respondToOtpChallenge).toHaveBeenLastCalledWith("otp-sess-2", "111111", TEST_EMAIL);
+    expect(error.textContent).toBe("Invalid code. 1 attempt remaining.");
+  });
+
+  it("use a different email returns to the request card and starts a fresh session", async () => {
+    Auth.respondToOtpChallenge.mockResolvedValueOnce({
+      session: "otp-sess-2",
+      challenge: "CUSTOM_CHALLENGE",
+    });
+    await goToOtpVerify(root);
+    submitOtp(root, "000000");
+    await flush();
+
+    root.querySelector("#otp-use-different-email").click();
+
+    expect(root.querySelector("#otp-verify-card").classList.contains("hidden")).toBe(true);
+    expect(root.querySelector("#otp-request-card").classList.contains("hidden")).toBe(false);
+    expect(root.querySelector("#otp-email").value).toBe(TEST_EMAIL);
+    expect(root.querySelector("#otp-verify-error").classList.contains("hidden")).toBe(true);
+
+    // a new request starts a fresh attempt count
+    Auth.respondToOtpChallenge.mockResolvedValueOnce({
+      session: "otp-sess-3",
+      challenge: "CUSTOM_CHALLENGE",
+    });
+    root
+      .querySelector("#otp-request-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+    submitOtp(root, "111111");
+    await flush();
+    expect(root.querySelector("#otp-verify-error").textContent).toBe(
+      "Invalid code. 2 attempts remaining.",
+    );
+  });
+
+  it("correct OTP code saves the session and calls onLogin", async () => {
+    Auth.respondToOtpChallenge.mockResolvedValue(token);
+    const onLogin = vi.fn();
+    LoginView.onLoginSuccess(onLogin);
+    await goToOtpVerify(root);
+
+    submitOtp(root, "123456");
+    await flush();
+
+    expect(mockSession.save).toHaveBeenCalledWith(expect.objectContaining({ email: TEST_EMAIL }));
+    expect(onLogin).toHaveBeenCalled();
+  });
+
   // --- Forgot Password ---
+
+  it("forgot-password rejects a malformed email without calling Cognito", async () => {
+    LoginView.mount(root);
+    goToForgot(root);
+    submitForgot(root, "example@example");
+    await flush();
+
+    expect(Auth.forgotPassword).not.toHaveBeenCalled();
+    expect(root.querySelector("#forgot-password-error").textContent).toBe(
+      "Enter a valid email address",
+    );
+  });
+
+  it("forgot-password link carries the sign-in email across", () => {
+    LoginView.mount(root);
+    root.querySelector("#sign-in-email").value = TEST_EMAIL;
+    goToForgot(root);
+    expect(root.querySelector("#forgot-email").value).toBe(TEST_EMAIL);
+  });
 
   it("forgot-password link shows forgot card", () => {
     LoginView.mount(root);

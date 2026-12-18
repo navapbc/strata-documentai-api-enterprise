@@ -18,6 +18,11 @@ output "user_pool_domain" {
   value       = local.google_enabled ? nonsensitive(aws_cognito_user_pool_domain.this[0].domain) : null
 }
 
+output "otp_enabled" {
+  description = "Whether passwordless email OTP sign-in is enabled."
+  value       = local.otp_enabled
+}
+
 output "google_enabled" {
   description = "Whether Google SSO is configured."
   value       = nonsensitive(local.google_enabled)

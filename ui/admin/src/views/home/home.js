@@ -14,7 +14,11 @@ export function mount(root) {
   const session = Session.get();
   const emailEl = root.querySelector("#home-email");
   if (emailEl) {
-    emailEl.textContent = isPresentationMode() ? "Presentation Mode" : session?.email || "";
+    if (isPresentationMode()) {
+      emailEl.parentElement.textContent = "Welcome back!";
+    } else {
+      emailEl.textContent = session?.email || "";
+    }
   }
 
   const isSuper = Session.isSuperAdmin();

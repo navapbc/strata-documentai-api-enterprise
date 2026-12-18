@@ -51,11 +51,18 @@ variable "google_allowed_domains" {
   default     = []
 }
 
+variable "otp_enabled" {
+  type        = bool
+  description = "Enable passwordless OTP email sign-in via Cognito custom auth."
+  default     = true
+}
+
 variable "otel_enabled" {
   type        = bool
   description = "Enable OpenTelemetry tracing. Set to true and provide otel_exporter_otlp_endpoint to activate."
   default     = true
 }
+
 variable "otel_service_name" {
   type        = string
   description = "OTEL service name reported in traces."

@@ -13,5 +13,8 @@
   },
   "cognito_google_enabled": {
     "value": false
+  },
+  "cognito_otp_enabled": {
+    "value": false
   }
 }

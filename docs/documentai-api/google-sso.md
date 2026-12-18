@@ -119,6 +119,8 @@ With an empty list (the default), all Google accounts are accepted.
 
 Google SSO users bypass the TOTP MFA flow. Cognito does not trigger MFA challenges for federated sign-ins - Google's own security (2FA on the Google account) is relied upon instead.
 
+The optional email code sign-in (see [Authorization](authorization.md#email-code-sign-in-otp)) also skips TOTP.
+
 If your security policy requires MFA for all admin access, options:
 
 1. **Accept Google's MFA** - Google accounts with 2-step verification enabled provide equivalent protection. This is the most common approach.

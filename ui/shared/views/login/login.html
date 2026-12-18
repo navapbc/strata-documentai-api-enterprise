@@ -1,0 +1,327 @@
+<header class="login-header">
+  <div class="login-header-inner">
+    <strong id="login-app-name"></strong>
+  </div>
+</header>
+<main class="login-layout">
+  <div class="login-panel-left">
+    <div id="sign-in-card" class="login-form-container">
+      <h1>Sign in</h1>
+      <p class="form-intro" id="login-intro"></p>
+      <div id="login-tabs" class="login-tab-bar hidden">
+        <button type="button" class="login-tab active" data-tab="google">
+          Sign in with Google
+        </button>
+        <button type="button" class="login-tab" data-tab="password">
+          Password
+        </button>
+      </div>
+      <div id="login-tab-google" class="login-tab-panel hidden">
+        <p class="form-intro">
+          Use your Google account to sign in. No password required.
+        </p>
+        <button type="button" id="google-sso-btn" class="btn-outline btn-block">
+          Sign in with Google
+        </button>
+        <p class="login-sso-hint">
+          You'll be redirected to Google to authenticate, then brought back
+          here.
+        </p>
+      </div>
+      <div id="login-tab-password" class="login-tab-panel">
+        <p class="required-indicator">
+          <abbr title="required" class="req">*</abbr> indicates a required
+          field.
+        </p>
+        <form id="sign-in-form" novalidate>
+          <label for="sign-in-email"
+            >Email address <abbr title="required" class="req">*</abbr></label
+          >
+          <input type="email" id="sign-in-email" required />
+          <label for="sign-in-password"
+            >Password <abbr title="required" class="req">*</abbr></label
+          >
+          <input type="password" id="sign-in-password" required />
+          <button
+            type="button"
+            class="show-password"
+            data-target="sign-in-password"
+          >
+            Show password
+          </button>
+          <button type="submit" class="btn-primary btn-block">Sign in</button>
+          <p id="sign-in-error" class="error hidden"></p>
+        </form>
+        <div id="otp-sign-in-section" class="hidden">
+          <div class="login-divider"><span>or</span></div>
+          <button
+            type="button"
+            id="show-otp-sign-in"
+            class="btn-outline btn-block"
+          >
+            Send me a one-time code
+          </button>
+        </div>
+        <p class="form-footer-link">
+          <a href="#" id="show-forgot-password">Forgot password?</a>
+        </p>
+        <p class="form-footer-link" id="sign-in-create-account-link"></p>
+      </div>
+      <div
+        class="presentation-mode-row presentation-mode-row--footer hidden"
+        id="presentation-mode-row"
+      >
+        <span class="presentation-mode-label">Hide sensitive data</span>
+        <label class="toggle-switch">
+          <input
+            type="checkbox"
+            id="presentation-mode-checkbox"
+            aria-label="Hide sensitive data"
+          />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+    </div>
+
+    <div id="forgot-password-card" class="login-form-container hidden">
+      <h1>Reset password</h1>
+      <p class="form-intro">
+        Enter your email and we'll send a verification code.
+      </p>
+      <form id="forgot-password-form" novalidate>
+        <label for="forgot-email"
+          >Email address <abbr title="required" class="req">*</abbr></label
+        >
+        <input type="email" id="forgot-email" required />
+        <button type="submit" class="btn-primary btn-block">Send code</button>
+        <p id="forgot-password-error" class="error hidden"></p>
+      </form>
+      <p class="form-footer-link">
+        <a href="#" id="forgot-back-to-sign-in">Back to sign in</a>
+      </p>
+    </div>
+
+    <div id="reset-password-card" class="login-form-container hidden">
+      <h1>Enter new password</h1>
+      <p class="form-intro">Check your email for the verification code.</p>
+      <form id="reset-password-form" novalidate>
+        <label for="reset-code"
+          >Verification code <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="text"
+          id="reset-code"
+          placeholder="123456"
+          required
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+        />
+        <label for="reset-new-password">
+          New password <abbr title="required" class="req">*</abbr>
+          <span class="field-hint-inline">Must be at least 12 characters.</span>
+        </label>
+        <input
+          type="password"
+          id="reset-new-password"
+          required
+          minlength="12"
+        />
+        <button
+          type="button"
+          class="show-password"
+          data-target="reset-new-password"
+        >
+          Show password
+        </button>
+        <label for="reset-confirm-password"
+          >Re-type password <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="password"
+          id="reset-confirm-password"
+          required
+          minlength="12"
+        />
+        <button type="submit" class="btn-primary btn-block">
+          Reset password
+        </button>
+        <p id="reset-password-error" class="error hidden"></p>
+      </form>
+    </div>
+
+    <div id="sign-up-card" class="login-form-container hidden">
+      <h1>Create account</h1>
+      <p class="form-intro" id="sign-up-intro"></p>
+      <p class="required-indicator">
+        <abbr title="required" class="req">*</abbr> indicates a required field.
+      </p>
+      <form id="sign-up-form" novalidate>
+        <label for="sign-up-email"
+          >Email address <abbr title="required" class="req">*</abbr></label
+        >
+        <input type="email" id="sign-up-email" required />
+        <label for="sign-up-password">
+          Create password <abbr title="required" class="req">*</abbr>
+          <span class="field-hint-inline">Must be at least 12 characters.</span>
+        </label>
+        <input type="password" id="sign-up-password" required minlength="12" />
+        <button
+          type="button"
+          class="show-password"
+          data-target="sign-up-password"
+        >
+          Show password
+        </button>
+        <label for="sign-up-password-confirm"
+          >Re-type password <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="password"
+          id="sign-up-password-confirm"
+          required
+          minlength="12"
+        />
+        <button type="submit" class="btn-primary btn-block">
+          Create account
+        </button>
+        <p id="sign-up-error" class="error hidden"></p>
+      </form>
+      <p class="form-footer-link">
+        Already have an account? <a href="#" id="show-sign-in">Sign in</a>.
+      </p>
+    </div>
+
+    <div id="confirm-card" class="login-form-container hidden">
+      <h1>Check your email</h1>
+      <p class="confirm-instructions">
+        We sent a verification code to
+        <strong id="confirm-email-display"></strong>
+      </p>
+      <form id="confirm-form" novalidate>
+        <label for="confirm-code"
+          >Verification code <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="text"
+          id="confirm-code"
+          placeholder="123456"
+          required
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+        />
+        <button type="submit" class="btn-primary btn-block">Confirm</button>
+        <p id="confirm-error" class="error hidden"></p>
+      </form>
+    </div>
+
+    <div id="otp-request-card" class="login-form-container hidden">
+      <h1>Sign in with email code</h1>
+      <p class="form-intro">
+        Enter the email address on your account and we'll send a one-time
+        sign-in code. If you signed up with Google, use the Google tab instead.
+      </p>
+      <form id="otp-request-form" novalidate>
+        <label for="otp-email"
+          >Email address <abbr title="required" class="req">*</abbr></label
+        >
+        <input type="email" id="otp-email" required />
+        <button type="submit" class="btn-primary btn-block">Send code</button>
+        <p id="otp-request-error" class="error hidden"></p>
+      </form>
+      <p class="form-footer-link">
+        <a href="#" id="otp-back-to-sign-in">Back to sign in</a>
+      </p>
+    </div>
+
+    <div id="otp-verify-card" class="login-form-container hidden">
+      <h1>Check your email</h1>
+      <p class="confirm-instructions">
+        If an account exists for <strong id="otp-email-display"></strong>, we
+        sent a sign-in code.
+      </p>
+      <form id="otp-verify-form" novalidate>
+        <label for="otp-code"
+          >Sign-in code <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="text"
+          id="otp-code"
+          placeholder="123456"
+          required
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+        <button type="submit" class="btn-primary btn-block">Sign in</button>
+        <p id="otp-verify-error" class="error hidden"></p>
+      </form>
+      <p class="form-footer-link">
+        <a href="#" id="otp-use-different-email">Use a different email</a>
+      </p>
+    </div>
+
+    <div id="mfa-card" class="login-form-container hidden">
+      <h1>Two-factor authentication</h1>
+      <p class="form-intro">
+        Enter the 6-digit code from your authenticator app.
+      </p>
+      <form id="mfa-form" novalidate>
+        <label for="mfa-code"
+          >Authentication code
+          <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="text"
+          id="mfa-code"
+          placeholder="123456"
+          required
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+        <button type="submit" class="btn-primary btn-block">Verify</button>
+        <p id="mfa-error" class="error hidden"></p>
+      </form>
+    </div>
+
+    <div id="mfa-setup-card" class="login-form-container hidden">
+      <h1>Set up two-factor authentication</h1>
+      <p class="form-intro">
+        Scan this code with your authenticator app (Google Authenticator,
+        1Password, etc.).
+      </p>
+      <div class="mfa-setup-secret">
+        <canvas id="mfa-qr-canvas"></canvas>
+        <p>Or enter this key manually:</p>
+        <code id="mfa-secret-code"></code>
+      </div>
+      <form id="mfa-setup-form" novalidate>
+        <label for="mfa-setup-code"
+          >Verification code <abbr title="required" class="req">*</abbr></label
+        >
+        <input
+          type="text"
+          id="mfa-setup-code"
+          placeholder="123456"
+          required
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+        <button type="submit" class="btn-primary btn-block">
+          Verify &amp; activate
+        </button>
+        <button
+          type="button"
+          id="mfa-setup-cancel"
+          class="btn-secondary btn-block"
+        >
+          Cancel
+        </button>
+        <p id="mfa-setup-error" class="error hidden"></p>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-panel-right" id="login-panel-right"></div>
+</main>

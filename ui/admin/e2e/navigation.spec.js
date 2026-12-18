@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { showPasswordSignIn } from "../../shared/e2e/helpers/login.js";
 
 // Helper: inject a fake session so we bypass login
 async function loginAsAdmin(page) {
@@ -108,6 +109,7 @@ test.describe("Navigation", () => {
 
   test("logout clears session and shows login", async ({ page }) => {
     await page.click("#logout-btn");
+    await showPasswordSignIn(page);
     await expect(page.locator("#sign-in-form")).toBeVisible();
   });
 });

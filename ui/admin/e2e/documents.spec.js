@@ -49,7 +49,7 @@ test.describe("Recent Documents", () => {
     await navigateToDocuments(page, "documents");
     const select = page.locator("#document-status-filter");
     await expect(select).toBeVisible();
-    await expect(select.locator("option")).toHaveCount(11);
+    await expect(select.locator("option")).toHaveCount(12);
   });
 
   // The separate preview/detail panels (#document-preview-panel,
@@ -94,7 +94,7 @@ test.describe.skip("Search Documents", () => {
     await navigateToDocuments(page, "document-search");
     const select = page.locator("#document-status-filter");
     await expect(select).toBeVisible();
-    await expect(select.locator("option")).toHaveCount(11);
+    await expect(select.locator("option")).toHaveCount(12);
   });
 
   test("preview panel shows empty state", async ({ page }) => {

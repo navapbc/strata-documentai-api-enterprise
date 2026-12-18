@@ -62,6 +62,7 @@ let CONFIG = {
   cognitoClientId: "",
   cognitoDomain: null,
   googleEnabled: false,
+  otpEnabled: false,
 };
 
 async function loadConfig() {
@@ -73,6 +74,7 @@ async function loadConfig() {
     CONFIG.cognitoClientId = outputs.cognito_client_id?.value || "";
     CONFIG.cognitoDomain = outputs.cognito_domain?.value || null;
     CONFIG.googleEnabled = outputs.cognito_google_enabled?.value === true;
+    CONFIG.otpEnabled = outputs.cognito_otp_enabled?.value === true;
   } catch {
     CONFIG.apiUrl = "http://localhost:8000";
   }
@@ -106,6 +108,7 @@ const VIEWS = {
 function showLogin() {
   LoginView.mount(app, {
     googleEnabled: CONFIG.googleEnabled,
+    otpEnabled: CONFIG.otpEnabled,
     cognitoDomain: CONFIG.cognitoDomain,
     cognitoClientId: CONFIG.cognitoClientId,
     redirectUri: window.location.origin + "/callback",
@@ -220,7 +223,7 @@ function showDashboard(session) {
   }
 
   // Connected info
-  const connectedAs = isPresentationMode() ? "Presentation Mode" : session.email;
+  const connectedAs = isPresentationMode() ? "Sensitive data hidden" : session.email;
   app.querySelector("#user-email").textContent = connectedAs;
   const mobileEmail = app.querySelector("#mobile-menu-email");
   if (mobileEmail) {

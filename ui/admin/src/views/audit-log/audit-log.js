@@ -129,7 +129,7 @@ async function loadActors() {
   if (isPresentationMode()) {
     _actorFilter.disabled = true;
     _actorFilter.innerHTML =
-      '<option value="">Actor filter unavailable in presentation mode</option>';
+      '<option value="">Actor filter unavailable when sensitive data is hidden</option>';
     return;
   }
   try {

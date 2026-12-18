@@ -38,7 +38,7 @@ The plaintext key is shown once at creation and never stored. Only a hash is kep
 
 The platform supports two authentication methods:
 
-**JWT (admin console users)** - users sign in through Cognito with email/password and TOTP MFA (or Google SSO if configured). The resulting token carries the user's role and tenant assignment. Admin console sessions use this method.
+**JWT (admin console users)** - users sign in through Cognito with email/password and TOTP MFA (or Google SSO or an emailed one-time code, if configured). The resulting token carries the user's role and tenant assignment. Admin console sessions use this method.
 
 **API key (programmatic clients)** - passed as a header on each request. The platform looks up the key hash, checks it's active and not expired, and resolves the tenant from the key record. No session, no token refresh.
 

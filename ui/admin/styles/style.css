@@ -729,7 +729,7 @@ form button[type="submit"]:not(.btn-primary):not(.btn-secondary):not(.btn-outlin
 
 .badge-danger {
   background: #fef2f2;
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .badge-warning {
@@ -4454,6 +4454,85 @@ tr.saved {
   }
 }
 
+.login-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.25rem;
+}
+
+.login-heading-row h1 {
+  margin: 0;
+}
+
+.presentation-mode-row--footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  gap: 0.5rem;
+}
+
+/* The toggle is a <label>, so undo the login-form label margins/display */
+.login-form-container .presentation-mode-row--footer .toggle-switch {
+  display: inline-block;
+  margin: 0;
+}
+
+.presentation-mode-row--footer .presentation-mode-label {
+  margin-top: 0;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #565c65;
+  padding: 0;
+}
+
+.login-tab-bar {
+  display: flex;
+  border-bottom: 1px solid #dfe1e2;
+  margin-bottom: 1.5rem;
+}
+
+.login-tab {
+  flex: 1;
+  padding: 0.625rem 0.5rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  font-weight: 500;
+  color: #565c65;
+  cursor: pointer;
+}
+
+.login-tab:hover {
+  color: #1b1b1b;
+}
+
+.login-tab.active {
+  color: #005ea2;
+  border-bottom-color: #005ea2;
+}
+
+.login-tab-panel {
+  display: block;
+}
+
+.login-tab-panel.hidden {
+  display: none !important;
+}
+
+.login-sso-hint {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: #565c65;
+  text-align: center;
+  line-height: 1.4;
+}
+
 /* --- Settings view --- */
 
 .settings-group-label {
@@ -4644,4 +4723,16 @@ tr.saved {
 /* Tenant only applies to the tenant-admin role */
 #assign-role-form:not(:has(#assign-role option[value="tenant-admin"]:checked)) #assign-tenant-row {
   display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
