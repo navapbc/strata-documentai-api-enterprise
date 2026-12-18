@@ -1,4 +1,4 @@
-"""Static data for presentation mode masking."""
+"""Static data for masking sensitive data."""
 
 DEMO_TENANTS = [
     # Federal Government Departments

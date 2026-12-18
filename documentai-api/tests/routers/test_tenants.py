@@ -357,43 +357,47 @@ def test_request_counts_daily_sorted_by_date(
 
 
 # =============================================================================
-# Presentation mode masking
+# Hide sensitive data masking
 # =============================================================================
 
 
-def test_list_tenants_presentation_mode_masks_display_name(api_client, tenants_table):
+def test_list_tenants_hide_sensitive_data_masks_display_name(api_client, tenants_table):
     api_client.post(URL, json={"tenant_id": "t1", "display_name": "Acme Corp"})
-    response = api_client.get(URL, headers={"X-Presentation-Mode": "true"})
+    response = api_client.get(URL, headers={"X-Hide-Sensitive-Data": "true"})
     assert response.status_code == 200
     assert response.json()["tenants"][0]["displayName"] != "Acme Corp"
 
 
-def test_list_tenants_no_presentation_mode_preserves_display_name(api_client, tenants_table):
+def test_list_tenants_no_hide_sensitive_data_preserves_display_name(api_client, tenants_table):
     api_client.post(URL, json={"tenant_id": "t1", "display_name": "Acme Corp"})
     response = api_client.get(URL)
     assert response.status_code == 200
     assert response.json()["tenants"][0]["displayName"] == "Acme Corp"
 
 
-def test_get_tenant_presentation_mode_masks_display_name(api_client, tenants_table):
+def test_get_tenant_hide_sensitive_data_masks_display_name(api_client, tenants_table):
     api_client.post(URL, json={"tenant_id": "t1", "display_name": "Acme Corp"})
-    response = api_client.get(f"{URL}/t1", headers={"X-Presentation-Mode": "true"})
+    response = api_client.get(f"{URL}/t1", headers={"X-Hide-Sensitive-Data": "true"})
     assert response.status_code == 200
     assert response.json()["displayName"] != "Acme Corp"
 
 
-def test_get_tenant_presentation_mode_masks_primary_contact(api_client, tenants_table):
+def test_get_tenant_hide_sensitive_data_masks_primary_contact(api_client, tenants_table):
     api_client.post(
         URL,
         json={"tenant_id": "t1", "display_name": "Acme Corp", "primary_contact": "real@acme.com"},
     )
-    response = api_client.get(f"{URL}/t1", headers={"X-Presentation-Mode": "true"})
+    response = api_client.get(f"{URL}/t1", headers={"X-Hide-Sensitive-Data": "true"})
     assert response.status_code == 200
     assert response.json()["primaryContact"] != "real@acme.com"
 
 
 def test_demo_masking_is_deterministic(api_client, tenants_table):
     api_client.post(URL, json={"tenant_id": "t1", "display_name": "Acme Corp"})
-    r1 = api_client.get(f"{URL}/t1", headers={"X-Presentation-Mode": "true"}).json()["displayName"]
-    r2 = api_client.get(f"{URL}/t1", headers={"X-Presentation-Mode": "true"}).json()["displayName"]
+    r1 = api_client.get(f"{URL}/t1", headers={"X-Hide-Sensitive-Data": "true"}).json()[
+        "displayName"
+    ]
+    r2 = api_client.get(f"{URL}/t1", headers={"X-Hide-Sensitive-Data": "true"}).json()[
+        "displayName"
+    ]
     assert r1 == r2

@@ -1,5 +1,5 @@
 export const STORAGE_KEY = "documentai_console_session";
-export const PRESENTATION_MODE_KEY = "presentation_mode";
+export const HIDE_SENSITIVE_DATA_KEY = "hide_sensitive_data";
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 
 let _inactivityTimer = null;

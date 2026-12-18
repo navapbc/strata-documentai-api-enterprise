@@ -270,7 +270,7 @@ describe("tenants view", () => {
   });
 });
 
-describe("tenants view - presentation mode", () => {
+describe("tenants view - hide sensitive data", () => {
   let root, TenantsView;
 
   function flush() {
@@ -279,7 +279,7 @@ describe("tenants view - presentation mode", () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    sessionStorage.setItem("presentation_mode", "true");
+    sessionStorage.setItem("hide_sensitive_data", "true");
 
     vi.doMock("../../src/services/tenants.js", () => ({
       list: vi.fn().mockResolvedValue({ tenants: [buildTenant()] }),
@@ -316,13 +316,13 @@ describe("tenants view - presentation mode", () => {
     sessionStorage.clear();
   });
 
-  it("hides edit button in tenant rows when presentation mode is active", async () => {
+  it("hides edit button in tenant rows when hide sensitive data is active", async () => {
     TenantsView.mount(root);
     await flush();
     expect(root.querySelector(".btn-icon")).toBeNull();
   });
 
-  it("hides deactivate button in tenant rows when presentation mode is active", async () => {
+  it("hides deactivate button in tenant rows when hide sensitive data is active", async () => {
     TenantsView.mount(root);
     await flush();
     expect(root.querySelector(".btn-icon-danger")).toBeNull();

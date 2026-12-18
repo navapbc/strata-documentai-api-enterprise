@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { STORAGE_KEY, PRESENTATION_MODE_KEY } from "../../../shared/utils/session.js";
+import { STORAGE_KEY, HIDE_SENSITIVE_DATA_KEY } from "../../../shared/utils/session.js";
 import { buildToken } from "../factories.js";
 
 let LoginView, Auth, mockSession, token;
@@ -104,7 +104,7 @@ describe("login view", () => {
       clear: vi.fn(),
       get: vi.fn(),
       STORAGE_KEY,
-      PRESENTATION_MODE_KEY,
+      HIDE_SENSITIVE_DATA_KEY,
     };
     vi.doMock("../../../shared/utils/session.js", () => mockSession);
     vi.doMock("qrcode", () => ({ default: { toCanvas: vi.fn().mockResolvedValue(undefined) } }));

@@ -7,7 +7,7 @@ import * as Toast from "../../components/toast.js";
 import { h, iconBtn } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
 import { TableView } from "../../components/table-view.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import html from "./users.html";
 
 const tmpl = tpl(html);
@@ -125,7 +125,7 @@ function renderRow(user) {
     groups.length > 0
       ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
       : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Pending");
-  const presented = isPresentationMode();
+  const presented = isHideSensitiveData();
   const roleBtn = !presented ? iconBtn("edit", "Assign Role") : null;
   const deleteBtn = !presented ? iconBtn("discard", "Delete", "btn-icon-danger") : null;
   const tr = h(

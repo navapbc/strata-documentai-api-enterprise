@@ -54,13 +54,13 @@ export function registerTenants(page, tenants, byId = {}) {
 /**
  * Sets a super-admin session in sessionStorage and navigates to "/".
  *
- * When presentationMode is true, the login page is shown first so the checkbox
+ * When hideSensitiveData is true, the login page is shown first so the checkbox
  * tick is visible in the recording before the session is injected.
  *
  * @param {import('@playwright/test').Page} page
- * @param {{ presentationMode?: boolean }} [opts]
+ * @param {{ hideSensitiveData?: boolean }} [opts]
  */
-export async function loginAs(page, { presentationMode = false } = {}) {
+export async function loginAs(page, { hideSensitiveData = false } = {}) {
   const payload = btoa(
     JSON.stringify({
       "cognito:groups": ["super-admin"],
@@ -73,8 +73,8 @@ export async function loginAs(page, { presentationMode = false } = {}) {
   await showPasswordSignIn(page);
   await page.locator("#sign-in-email").fill("admin@example.com");
   await page.locator("#sign-in-password").fill("••••••••••••");
-  if (presentationMode) {
-    await page.locator("#presentation-mode-checkbox + .toggle-track").click();
+  if (hideSensitiveData) {
+    await page.locator("#hide-sensitive-data-checkbox + .toggle-track").click();
   }
   await page.evaluate(
     ([p, pm]) => {
@@ -89,12 +89,12 @@ export async function loginAs(page, { presentationMode = false } = {}) {
         }),
       );
       if (pm) {
-        sessionStorage.setItem("presentation_mode", "true");
+        sessionStorage.setItem("hide_sensitive_data", "true");
       } else {
-        sessionStorage.removeItem("presentation_mode");
+        sessionStorage.removeItem("hide_sensitive_data");
       }
     },
-    [payload, presentationMode],
+    [payload, hideSensitiveData],
   );
   await page.goto("/");
 }

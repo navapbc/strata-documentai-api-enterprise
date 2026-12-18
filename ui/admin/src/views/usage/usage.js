@@ -4,7 +4,7 @@ import * as Toast from "../../components/toast.js";
 import { tpl } from "../../utils/tpl.js";
 import { h } from "../../utils/dom.js";
 import { formatFileSize } from "../../utils/helpers.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import html from "./usage.html";
 
 const tmpl = tpl(html);
@@ -106,7 +106,7 @@ function renderTable() {
   }
 
   _empty.classList.add("hidden");
-  if (!isPresentationMode()) {
+  if (!isHideSensitiveData()) {
     _downloadBtn.disabled = false;
     _downloadBtn.classList.remove("hidden");
   }
@@ -153,7 +153,9 @@ function renderTable() {
     { role: "rowgroup" },
     ..._currentData.map((row) => {
       const displayRow =
-        isPresentationMode() && row.maskedTenantId ? { ...row, tenantId: row.maskedTenantId } : row;
+        isHideSensitiveData() && row.maskedTenantId
+          ? { ...row, tenantId: row.maskedTenantId }
+          : row;
       return h(
         "tr",
         { role: "row", className: row.partial ? "partial-row" : "" },

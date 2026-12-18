@@ -43,7 +43,7 @@ describe("document-search view", () => {
     }));
     vi.doMock("../../../shared/utils/session.js", () => ({
       getEmail: () => "admin@test.com",
-      PRESENTATION_MODE_KEY: "presentation_mode",
+      HIDE_SENSITIVE_DATA_KEY: "hide_sensitive_data",
     }));
     vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
 

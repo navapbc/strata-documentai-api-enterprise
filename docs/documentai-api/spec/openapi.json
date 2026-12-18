@@ -4666,7 +4666,7 @@
         },
         "type": "object",
         "title": "ApiKeyItem",
-        "description": "API key response item.\n\nWhen presentation mode is active, `created_by` and `email_address` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
+        "description": "API key response item.\n\nWhen the `X-Hide-Sensitive-Data: true` header is sent, `created_by` and `email_address` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
       },
       "ApproveRequest": {
         "properties": {
@@ -4836,7 +4836,7 @@
           "timestamp"
         ],
         "title": "AuditEventItem",
-        "description": "Audit event item.\n\nWhen presentation mode is active, `actor_email` is masked and `masked_tenant_id`\nis populated. The real `tenant_id` is always returned so that frontend filter\ncalls continue to work - `masked_tenant_id` is for display only."
+        "description": "Audit event item.\n\nWhen the `X-Hide-Sensitive-Data: true` header is sent, `actor_email` is masked and `masked_tenant_id`\nis populated. The real `tenant_id` is always returned so that frontend filter\ncalls continue to work - `masked_tenant_id` is for display only."
       },
       "AuditLogResponse": {
         "properties": {
@@ -6004,7 +6004,7 @@
           "username"
         ],
         "title": "CognitoUserItem",
-        "description": "User response item.\n\nWhen presentation mode is active, `email` and `username` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
+        "description": "User response item.\n\nWhen the `X-Hide-Sensitive-Data: true` header is sent, `email` and `username` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
       },
       "CompareDuration": {
         "properties": {
@@ -6685,7 +6685,7 @@
           "displayName"
         ],
         "title": "DocumentCategoryItem",
-        "description": "Document category response item.\n\nWhen presentation mode is active, `masked_tenant_id` is populated. The real\n`tenant_id` is always returned so that frontend filter calls continue to work -\n`masked_tenant_id` is for display only."
+        "description": "Document category response item.\n\nWhen the `X-Hide-Sensitive-Data: true` header is sent, `masked_tenant_id` is populated. The real\n`tenant_id` is always returned so that frontend filter calls continue to work -\n`masked_tenant_id` is for display only."
       },
       "DocumentDetail": {
         "properties": {
@@ -8222,7 +8222,7 @@
           "displayName"
         ],
         "title": "TenantItem",
-        "description": "Tenant response item.\n\nWhen presentation mode is active, `display_name` and `primary_contact` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
+        "description": "Tenant response item.\n\nWhen the `X-Hide-Sensitive-Data: true` header is sent, `display_name` and `primary_contact` are masked and\n`masked_tenant_id` is populated. The real `tenant_id` is always returned so that\nfrontend filter calls continue to work - `masked_tenant_id` is for display only."
       },
       "TenantRequestCountItem": {
         "properties": {

@@ -27,7 +27,7 @@ export function mount(root, config = {}) {
     loginIntro: "Sign in to upload and test document extraction.",
     signUpIntro: "Get started with a demo account.",
     createAccountText: "New here?",
-    showPresentationMode: false,
+    showHideSensitiveData: false,
     QRCode,
     marketingPanel: buildMarketingPanel(),
   });

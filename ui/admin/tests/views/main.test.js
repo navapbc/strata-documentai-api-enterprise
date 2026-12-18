@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { STORAGE_KEY, PRESENTATION_MODE_KEY } from "../../../shared/utils/session.js";
+import { STORAGE_KEY, HIDE_SENSITIVE_DATA_KEY } from "../../../shared/utils/session.js";
 
 function flush() {
   return new Promise((r) => setTimeout(r, 0));
@@ -41,7 +41,7 @@ describe("main.js router", () => {
       isSuperAdmin: vi.fn(() => false),
       onExpire: vi.fn(),
       STORAGE_KEY,
-      PRESENTATION_MODE_KEY,
+      HIDE_SENSITIVE_DATA_KEY,
     }));
     vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
     vi.doMock("../../src/state/tenant-context.js", () => ({
@@ -216,7 +216,7 @@ describe("main.js router", () => {
   });
 });
 
-describe("main.js - presentation mode nav", () => {
+describe("main.js - hide sensitive data nav", () => {
   beforeEach(async () => {
     vi.resetModules();
 
@@ -241,7 +241,7 @@ describe("main.js - presentation mode nav", () => {
       isSuperAdmin: vi.fn(() => false),
       onExpire: vi.fn(),
       STORAGE_KEY,
-      PRESENTATION_MODE_KEY,
+      HIDE_SENSITIVE_DATA_KEY,
     }));
     vi.doMock("../../src/components/toast.js", () => ({ show: vi.fn() }));
     vi.doMock("../../src/state/tenant-context.js", () => ({
@@ -282,7 +282,7 @@ describe("main.js - presentation mode nav", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows QA Tools nav section without presentation mode", async () => {
+  it("shows QA Tools nav section without hide sensitive data", async () => {
     await import("../../src/main.js");
     await flush();
     expect(document.querySelector("#nav-section-qa-tools").classList.contains("hidden")).toBe(
@@ -290,8 +290,8 @@ describe("main.js - presentation mode nav", () => {
     );
   });
 
-  it("hides QA Tools nav section in presentation mode", async () => {
-    sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+  it("hides QA Tools nav section in hide sensitive data", async () => {
+    sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     await import("../../src/main.js");
     await flush();
     expect(document.querySelector("#nav-section-qa-tools").classList.contains("hidden")).toBe(true);

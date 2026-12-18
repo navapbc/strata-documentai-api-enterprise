@@ -628,16 +628,16 @@ def test_get_document_not_found_logs_search_only(api_client, ddb_doc_metadata_ta
 
 
 ##############################################################################
-# Presentation mode
+# Hide sensitive data
 ##############################################################################
 
 
-def test_list_presentation_mode_masks_tenant_id(api_client, seeded_docs):
+def test_list_hide_sensitive_data_masks_tenant_id(api_client, seeded_docs):
     override_jwt(SUPER_ADMIN_CLAIMS)
     response = api_client.get(
         DOCUMENTS_URL,
         params={"tenant_id": TENANT_ADMIN_ID},
-        headers={"X-Presentation-Mode": "true"},
+        headers={"X-Hide-Sensitive-Data": "true"},
     )
     assert response.status_code == 200
     docs = response.json()["documents"]
@@ -645,18 +645,18 @@ def test_list_presentation_mode_masks_tenant_id(api_client, seeded_docs):
     assert all(d["maskedTenantId"] != TENANT_ADMIN_ID for d in docs)
 
 
-def test_list_no_presentation_mode_omits_masked_tenant_id(api_client, seeded_docs):
+def test_list_no_hide_sensitive_data_omits_masked_tenant_id(api_client, seeded_docs):
     override_jwt(SUPER_ADMIN_CLAIMS)
     response = api_client.get(DOCUMENTS_URL, params={"tenant_id": TENANT_ADMIN_ID})
     assert response.status_code == 200
     assert all(d["maskedTenantId"] is None for d in response.json()["documents"])
 
 
-def test_detail_presentation_mode_masks_tenant_id(api_client, seeded_docs):
+def test_detail_hide_sensitive_data_masks_tenant_id(api_client, seeded_docs):
     override_jwt(SUPER_ADMIN_CLAIMS)
     response = api_client.get(
         f"{DOCUMENTS_URL}/test-job-id-1",
-        headers={"X-Presentation-Mode": "true"},
+        headers={"X-Hide-Sensitive-Data": "true"},
     )
     assert response.status_code == 200
     data = response.json()
@@ -664,7 +664,7 @@ def test_detail_presentation_mode_masks_tenant_id(api_client, seeded_docs):
     assert data["maskedTenantId"] != TENANT_ADMIN_ID
 
 
-def test_detail_no_presentation_mode_omits_masked_tenant_id(api_client, seeded_docs):
+def test_detail_no_hide_sensitive_data_omits_masked_tenant_id(api_client, seeded_docs):
     override_jwt(SUPER_ADMIN_CLAIMS)
     response = api_client.get(f"{DOCUMENTS_URL}/test-job-id-1")
     assert response.status_code == 200

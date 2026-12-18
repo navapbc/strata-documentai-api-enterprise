@@ -453,16 +453,16 @@ def test_categories_super_admin_requires_tenant_id_all_methods(
 
 
 ##############################################################################
-# Presentation mode
+# Hide sensitive data
 ##############################################################################
 
 
-def test_categories_presentation_mode_masks_tenant_id(api_client, seed_category):
+def test_categories_hide_sensitive_data_masks_tenant_id(api_client, seed_category):
     override_jwt(make_claims(groups=[SUPER_ADMIN]))
     response = api_client.get(
         CATEGORIES_URL,
         params={"tenant_id": TENANT_ID},
-        headers={"X-Presentation-Mode": "true"},
+        headers={"X-Hide-Sensitive-Data": "true"},
     )
     assert response.status_code == 200
     categories = response.json()["categories"]
@@ -470,7 +470,7 @@ def test_categories_presentation_mode_masks_tenant_id(api_client, seed_category)
     assert all(c["maskedTenantId"] != TENANT_ID for c in categories)
 
 
-def test_categories_no_presentation_mode_omits_masked_tenant_id(api_client, seed_category):
+def test_categories_no_hide_sensitive_data_omits_masked_tenant_id(api_client, seed_category):
     override_jwt(make_claims(groups=[SUPER_ADMIN]))
     response = api_client.get(CATEGORIES_URL, params={"tenant_id": TENANT_ID})
     assert response.status_code == 200

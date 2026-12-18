@@ -6,7 +6,7 @@ import * as Toast from "../../components/toast.js";
 import { h, iconBtn } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
 import { TableView } from "../../components/table-view.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import html from "./tenants.html";
 
 const tmpl = tpl(html);
@@ -41,7 +41,7 @@ export function mount(root) {
     _showInactive,
     document.createTextNode(" Show inactive"),
   );
-  Helpers.setViewActions(label, ...(isPresentationMode() ? [] : [_createBtn]));
+  Helpers.setViewActions(label, ...(isHideSensitiveData() ? [] : [_createBtn]));
 
   _tableView = new TableView(
     root.querySelector("#tenants-table"),
@@ -101,7 +101,7 @@ function renderRow(t) {
   const statusEl = t.isActive
     ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
     : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Inactive");
-  const presented = isPresentationMode();
+  const presented = isHideSensitiveData();
   const editBtn = !presented ? iconBtn("edit", "Edit") : null;
   const actionsWrapper = h("div", { className: "row-actions" }, ...(editBtn ? [editBtn] : []));
   if (t.isActive && !presented) {
@@ -213,7 +213,7 @@ async function handleSubmit(e) {
 
 function openDeleteModal(tenant) {
   _pendingDeleteId = tenant.tenantId;
-  const displayId = isPresentationMode() ? (tenant.maskedTenantId ?? "[masked]") : tenant.tenantId;
+  const displayId = isHideSensitiveData() ? (tenant.maskedTenantId ?? "[masked]") : tenant.tenantId;
   _deleteName.textContent = tenant.displayName || displayId;
   _deleteError.classList.add("hidden");
   openModal(_deleteModal);

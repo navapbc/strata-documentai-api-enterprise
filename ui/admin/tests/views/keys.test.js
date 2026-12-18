@@ -216,7 +216,7 @@ describe("keys view", () => {
   });
 });
 
-describe("keys view - presentation mode", () => {
+describe("keys view - hide sensitive data", () => {
   let root, KeysView;
 
   function flush() {
@@ -225,7 +225,7 @@ describe("keys view - presentation mode", () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    sessionStorage.setItem("presentation_mode", "true");
+    sessionStorage.setItem("hide_sensitive_data", "true");
 
     vi.doMock("../../src/services/keys.js", () => ({
       list: vi.fn().mockResolvedValue({ keys: [buildApiKey({ isActive: true })] }),
@@ -266,7 +266,7 @@ describe("keys view - presentation mode", () => {
     sessionStorage.clear();
   });
 
-  it("hides revoke button in key rows when presentation mode is active", async () => {
+  it("hides revoke button in key rows when hide sensitive data is active", async () => {
     KeysView.mount(root);
     await flush();
     expect(root.querySelector(".btn-icon-danger")).toBeNull();

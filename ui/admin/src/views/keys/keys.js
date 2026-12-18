@@ -1,7 +1,7 @@
 import * as Helpers from "../../utils/helpers.js";
 import * as KeysService from "../../services/keys.js";
 import * as TenantContext from "../../state/tenant-context.js";
-import { isPresentationMode, MASKED_VALUE } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData, MASKED_VALUE } from "../../../../shared/utils/hide-sensitive-data.js";
 import { openModal, closeModal } from "../../components/modal.js";
 import { h, iconBtn } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
@@ -34,7 +34,7 @@ export function mount(root) {
     _showInactiveToggle,
     document.createTextNode(" Show revoked"),
   );
-  Helpers.setViewActions(label, ...(isPresentationMode() ? [] : [_createKeyBtn]));
+  Helpers.setViewActions(label, ...(isHideSensitiveData() ? [] : [_createKeyBtn]));
 
   _tableView = new TableView(
     root.querySelector("#keys-table"),
@@ -172,7 +172,7 @@ function copyKey() {
 
 function renderRow(key) {
   const isActive = key.isActive !== false;
-  const presented = isPresentationMode();
+  const presented = isHideSensitiveData();
   const actionEl = isActive && !presented ? iconBtn("discard", "Revoke", "btn-icon-danger") : null;
   const tr = h(
     "tr",
