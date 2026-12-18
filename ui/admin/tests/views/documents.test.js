@@ -67,7 +67,7 @@ describe("documents view", () => {
     }));
     vi.doMock("../../../shared/utils/session.js", () => ({
       getEmail: () => "admin@test.com",
-      PRESENTATION_MODE_KEY: "presentation_mode",
+      HIDE_SENSITIVE_DATA_KEY: "hide_sensitive_data",
     }));
 
     // jsdom has no ResizeObserver; the PDF preview observes its panel for refit.
@@ -320,11 +320,11 @@ describe("documents view", () => {
   });
 });
 
-describe("documents view - presentation mode", () => {
+describe("documents view - hide sensitive data", () => {
   let root;
 
   beforeEach(async () => {
-    sessionStorage.setItem("presentation_mode", "true");
+    sessionStorage.setItem("hide_sensitive_data", "true");
     mockGetTenantId.mockReturnValue("tenant-a");
     mockList.mockResolvedValue({ documents: [doc({ jobId: "j-1" })] });
     mockGet.mockResolvedValue({

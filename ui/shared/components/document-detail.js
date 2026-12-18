@@ -6,7 +6,7 @@
 
 import { esc, formatFileSize } from "../utils/helpers.js";
 import { formatDateTime } from "../utils/dates.js";
-import { MASKED_VALUE } from "../utils/presentation-mode.js";
+import { MASKED_VALUE } from "../utils/hide-sensitive-data.js";
 import {
   EXTRACTION_METHOD_LABELS,
   OPERATION_LABELS,
@@ -52,7 +52,7 @@ export function renderDetailSection(title, fields) {
  * @param {Object} doc - DocumentDetail API response
  * @param {object} [opts]
  * @param {boolean} [opts.showTenant=true] - include the Tenant section
- * @param {boolean} [opts.presented=false] - mask tenant / class (presentation mode)
+ * @param {boolean} [opts.presented=false] - mask tenant / class (sensitive data hidden)
  * @returns {string[]} HTML strings, one per section ("" for empty sections)
  */
 export function renderDocumentDetailSections(

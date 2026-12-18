@@ -655,9 +655,9 @@ def resolve_tenant_from_context(
     return auth.tenant_id
 
 
-def is_presentation_mode(request: Request) -> bool:
-    """FastAPI dependency that returns True when the request carries X-Presentation-Mode: true."""
-    return request.headers.get("X-Presentation-Mode") == "true"
+def is_hide_sensitive_data(request: Request) -> bool:
+    """FastAPI dependency that returns True when the request carries X-Hide-Sensitive-Data: true."""
+    return request.headers.get("X-Hide-Sensitive-Data") == "true"
 
 
 async def verify_jwt_with_role(

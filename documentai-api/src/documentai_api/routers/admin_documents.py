@@ -6,7 +6,7 @@ from typing import Any
 from boto3.dynamodb.conditions import Attr, ConditionBase
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from documentai_api.annotations import AdminClaims, IsPresentationMode, PageLimit
+from documentai_api.annotations import AdminClaims, IsHideSensitiveData, PageLimit
 from documentai_api.classifiers.api_response import extract_field_values
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.api import ApiVisualizationTag
@@ -36,9 +36,9 @@ from documentai_api.utils.ddb import assert_uploaded_file_exists
 from documentai_api.utils.document_metadata_table import DocumentMetadataTable
 from documentai_api.utils.jwt_auth import assert_tenant_scope, tenant_scope
 from documentai_api.utils.pagination import decode_cursor, encode_cursor
-from documentai_api.utils.presentation_mask import mask_tenant
 from documentai_api.utils.response_builder import nest_fields
 from documentai_api.utils.s3 import get_bucket_and_key
+from documentai_api.utils.sensitive_data_mask import mask_tenant
 
 logger = get_logger(__name__)
 
@@ -51,7 +51,9 @@ router = APIRouter(
 _table = DocumentMetadataTable()
 
 
-def _record_to_item(record: dict[str, Any], is_presentation_mode: bool = False) -> DocumentListItem:
+def _record_to_item(
+    record: dict[str, Any], is_hide_sensitive_data: bool = False
+) -> DocumentListItem:
     """Convert a DDB record to a list item."""
     tenant_id = record.get(DocumentMetadata.TENANT_ID, "")
     return DocumentListItem(
@@ -64,7 +66,9 @@ def _record_to_item(record: dict[str, Any], is_presentation_mode: bool = False) 
         matched_blueprint=record.get(DocumentMetadata.BDA_MATCHED_BLUEPRINT_NAME, ""),
         created_at=record.get(DocumentMetadata.CREATED_AT, ""),
         processed_date=record.get(DocumentMetadata.PROCESSED_DATE, ""),
-        masked_tenant_id=mask_tenant(tenant_id).id if is_presentation_mode and tenant_id else None,
+        masked_tenant_id=mask_tenant(tenant_id).id
+        if is_hide_sensitive_data and tenant_id
+        else None,
         response_code=record.get(DocumentMetadata.RESPONSE_CODE),
         matched_document_class=record.get(DocumentMetadata.BDA_MATCHED_DOCUMENT_CLASS),
     )
@@ -74,7 +78,7 @@ def _record_to_detail(
     record: dict[str, Any],
     include_extracted_data: bool = False,
     include_bounding_box: bool = False,
-    is_presentation_mode: bool = False,
+    is_hide_sensitive_data: bool = False,
     include_cost: bool = False,
 ) -> DocumentDetail:
     """Convert a DDB record to a full detail response."""
@@ -99,7 +103,9 @@ def _record_to_detail(
         file_name=record.get(DocumentMetadata.ORIGINAL_FILE_NAME, ""),
         tenant_id=tenant_id,
         api_key_name=record.get(DocumentMetadata.API_KEY_NAME, ""),
-        masked_tenant_id=mask_tenant(tenant_id).id if is_presentation_mode and tenant_id else None,
+        masked_tenant_id=mask_tenant(tenant_id).id
+        if is_hide_sensitive_data and tenant_id
+        else None,
         process_status=record.get(DocumentMetadata.PROCESS_STATUS, ""),
         document_category=record.get(DocumentMetadata.USER_PROVIDED_DOCUMENT_CATEGORY, ""),
         matched_blueprint=record.get(DocumentMetadata.BDA_MATCHED_BLUEPRINT_NAME, ""),
@@ -265,7 +271,7 @@ def _parse_extracted_data(record: dict[str, Any]) -> dict[str, Any] | None:
 @router.get("")
 async def list_documents(
     claims: AdminClaims,
-    is_presentation_mode: IsPresentationMode = False,
+    is_hide_sensitive_data: IsHideSensitiveData = False,
     tenant_id: str | None = None,
     status_filter: str | None = None,
     is_demo: bool | None = None,
@@ -322,7 +328,7 @@ async def list_documents(
             start_key=exclusive_start_key,
         )
 
-        documents = [_record_to_item(item, is_presentation_mode) for item in documents_raw]
+        documents = [_record_to_item(item, is_hide_sensitive_data) for item in documents_raw]
         next_cursor = encode_cursor(last_key) if last_key else None
 
         log_event(
@@ -352,7 +358,7 @@ async def list_documents(
 async def get_document(
     job_id: str,
     claims: AdminClaims,
-    is_presentation_mode: IsPresentationMode = False,
+    is_hide_sensitive_data: IsHideSensitiveData = False,
     include_extracted_data: bool = False,
     include_bounding_box: bool = False,
 ) -> DocumentDetail:
@@ -378,7 +384,7 @@ async def get_document(
             record,
             include_extracted_data,
             include_bounding_box,
-            is_presentation_mode,
+            is_hide_sensitive_data,
             include_cost=True,
         )
 

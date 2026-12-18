@@ -1,7 +1,7 @@
 import * as Auth from "../../services/auth.js";
 import { COGNITO_REGION } from "../../services/auth.js";
 import * as Session from "../../utils/session.js";
-import { PRESENTATION_MODE_KEY } from "../../utils/session.js";
+import { HIDE_SENSITIVE_DATA_KEY } from "../../utils/session.js";
 import { tpl } from "../../utils/tpl.js";
 import html from "./login.html";
 
@@ -31,7 +31,7 @@ export function onLoginSuccess(callback) {
  * @param {string}  config.signUpIntro           - Intro text on create account card
  * @param {string}  config.createAccountText     - Footer link text, e.g. "New here?"
  * @param {Element} config.marketingPanel        - DOM node to inject into the right panel (optional)
- * @param {boolean} config.showPresentationMode  - Show the hide-sensitive-data toggle
+ * @param {boolean} config.showHideSensitiveData  - Show the hide-sensitive-data toggle
  * @param {object}  config.QRCode               - qrcode library (pass QRCode from app wrapper)
  * @param {boolean} config.googleEnabled
  * @param {boolean} config.otpEnabled           - Show the email one-time-code sign-in option
@@ -43,8 +43,8 @@ export function mount(root, config = {}) {
   _root = root;
   _config = config;
 
-  if (config.showPresentationMode) {
-    sessionStorage.removeItem(PRESENTATION_MODE_KEY);
+  if (config.showHideSensitiveData) {
+    sessionStorage.removeItem(HIDE_SENSITIVE_DATA_KEY);
   }
 
   root.replaceChildren(tmpl());
@@ -72,9 +72,9 @@ export function mount(root, config = {}) {
     root.querySelector("#login-panel-right").appendChild(config.marketingPanel);
   }
 
-  // Presentation mode toggle
-  if (config.showPresentationMode) {
-    root.querySelector("#presentation-mode-row").classList.remove("hidden");
+  // Hide sensitive data toggle
+  if (config.showHideSensitiveData) {
+    root.querySelector("#hide-sensitive-data-row").classList.remove("hidden");
   }
 
   // Email one-time-code sign-in
@@ -247,10 +247,10 @@ export function unmount(root) {
   _otpAttempts = 0;
 }
 
-function isPresentationModeChecked() {
+function isHideSensitiveDataChecked() {
   return (
-    _config?.showPresentationMode &&
-    _root?.querySelector("#presentation-mode-checkbox")?.checked
+    _config?.showHideSensitiveData &&
+    _root?.querySelector("#hide-sensitive-data-checkbox")?.checked
   );
 }
 
@@ -263,8 +263,8 @@ async function handleGoogleSignIn() {
 
   sessionStorage.setItem("oauth_code_verifier", verifier);
   sessionStorage.setItem("oauth_state", state);
-  if (isPresentationModeChecked()) {
-    sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+  if (isHideSensitiveDataChecked()) {
+    sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
   }
 
   const url =
@@ -372,8 +372,8 @@ async function handleSignIn(e) {
       return;
     }
 
-    if (isPresentationModeChecked()) {
-      sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+    if (isHideSensitiveDataChecked()) {
+      sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     }
     Session.save({
       accessToken: result.accessToken,
@@ -477,8 +477,8 @@ async function handleConfirm(e) {
       return;
     }
 
-    if (isPresentationModeChecked()) {
-      sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+    if (isHideSensitiveDataChecked()) {
+      sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     }
     Session.save({
       accessToken: result.accessToken,
@@ -540,8 +540,8 @@ async function handleMfaVerify(e) {
       code,
       _pendingEmail,
     );
-    if (isPresentationModeChecked()) {
-      sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+    if (isHideSensitiveDataChecked()) {
+      sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     }
     Session.save({ ...tokens, email: _pendingEmail });
     if (_onLogin) {
@@ -575,8 +575,8 @@ async function handleMfaSetupVerify(e) {
       code,
       _pendingEmail,
     );
-    if (isPresentationModeChecked()) {
-      sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+    if (isHideSensitiveDataChecked()) {
+      sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     }
     Session.save({ ...tokens, email: _pendingEmail });
     if (_onLogin) {
@@ -665,8 +665,8 @@ async function handleOtpVerify(e) {
       codeInput.focus();
       return;
     }
-    if (isPresentationModeChecked()) {
-      sessionStorage.setItem(PRESENTATION_MODE_KEY, "true");
+    if (isHideSensitiveDataChecked()) {
+      sessionStorage.setItem(HIDE_SENSITIVE_DATA_KEY, "true");
     }
     Session.save({ ...result, email: _pendingEmail });
     if (_onLogin) {

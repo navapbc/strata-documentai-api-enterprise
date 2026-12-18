@@ -1,5 +1,5 @@
 import * as Session from "../../../../shared/utils/session.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import * as Icons from "../../icons/icons.js";
 import { tpl } from "../../utils/tpl.js";
 import NAV_SECTIONS from "../../config/nav.js";
@@ -14,7 +14,7 @@ export function mount(root) {
   const session = Session.get();
   const emailEl = root.querySelector("#home-email");
   if (emailEl) {
-    if (isPresentationMode()) {
+    if (isHideSensitiveData()) {
       emailEl.parentElement.textContent = "Welcome back!";
     } else {
       emailEl.textContent = session?.email || "";

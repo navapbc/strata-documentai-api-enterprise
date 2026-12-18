@@ -2,7 +2,7 @@
 
 
 
-The **Hide sensitive data** option (internally "presentation mode") is a screen-sharing safety feature for the admin console. When active, tenant IDs, user emails, and other identifying values are replaced with deterministic fake names so that real customer data is never visible during demos or recorded walkthroughs.
+The **Hide sensitive data** option is a screen-sharing safety feature for the admin console. When active, tenant IDs, user emails, and other identifying values are replaced with deterministic fake names so that real customer data is never visible during demos or recorded walkthroughs.
 
 ## See it in action
 
@@ -10,7 +10,7 @@ The **Hide sensitive data** option (internally "presentation mode") is a screen-
 
 ## Turning it on
 
-Click the **Hide sensitive data** toggle in the main login screen. The state is stored in `sessionStorage` under the key `presentation_mode` and is cleared automatically when the browser tab is closed.
+Click the **Hide sensitive data** toggle in the main login screen. The state is stored in `sessionStorage` under the key `hide_sensitive_data` and is cleared automatically when the browser tab is closed.
 
 ## What gets masked
 
@@ -29,11 +29,11 @@ Masked values are **deterministic** - the same real value always maps to the sam
 
 ### Frontend
 
-`isPresentationMode()` in `ui/shared/utils/presentation-mode.js` reads `sessionStorage` and is the client-side source of truth. Views call it at render time to decide whether to display real or masked values.
+`isHideSensitiveData()` in `ui/shared/utils/hide-sensitive-data.js` reads `sessionStorage` and is the client-side source of truth. Views call it at render time to decide whether to display real or masked values.
 
 ### API
 
-The API always returns real IDs. For fields that need masking, a parallel `masked_*` field is populated when the request carries the `X-Presentation-Mode: true` header (injected by the HTTP service when `isPresentationMode()` is true):
+The API always returns real IDs. For fields that need masking, a parallel `masked_*` field is populated when the request carries the `X-Hide-Sensitive-Data: true` header (injected by the HTTP service when `isHideSensitiveData()` is true):
 
 - `masked_tenant_id` on `TenantUsage`, `AuditEventItem`, `TenantItem`, `ApiKeyItem`, `UserItem`, `DocumentCategoryItem`
 - masked `actor_email` / `username` / `email` on `AuditEventItem` and `UserItem`
@@ -42,7 +42,7 @@ The UI swaps in the `masked_*` value for display while keeping the real value fo
 
 ### Masking algorithm
 
-`presentation_mask.py` uses a sha256-based hash to map each real value to a fixed index into a list of demo names (`DEMO_TENANTS`, `DEMO_FIRST_NAMES`, etc. in `config/presentation_mask.py`). The hash is deterministic across requests but not reversible.
+`sensitive_data_mask.py` uses a sha256-based hash to map each real value to a fixed index into a list of demo names (`DEMO_TENANTS`, `DEMO_FIRST_NAMES`, etc. in `config/sensitive_data_mask.py`). The hash is deterministic across requests but not reversible.
 
 ## Limitations
 

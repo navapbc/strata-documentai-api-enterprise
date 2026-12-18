@@ -475,18 +475,18 @@ td {
   text-align: center;
   line-height: 1.4;
 }
-.presentation-mode-row--footer {
+.hide-sensitive-data-row--footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   margin-top: 1.5rem;
   gap: 0.5rem;
 }
-.login-form-container .presentation-mode-row--footer .toggle-switch {
+.login-form-container .hide-sensitive-data-row--footer .toggle-switch {
   display: inline-block;
   margin: 0;
 }
-.presentation-mode-row--footer .presentation-mode-label {
+.hide-sensitive-data-row--footer .hide-sensitive-data-label {
   margin-top: 0;
   font-size: 0.8rem;
   font-weight: 400;

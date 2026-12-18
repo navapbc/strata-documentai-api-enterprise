@@ -1,12 +1,12 @@
-"""Tests for utils/presentation_mask.py."""
+"""Tests for utils/sensitive_data_mask.py."""
 
-from documentai_api.config.presentation_mask import (
+from documentai_api.config.sensitive_data_mask import (
     DEMO_EMAIL_DOMAINS,
     DEMO_FIRST_NAMES,
     DEMO_LAST_NAMES,
     DEMO_TENANTS,
 )
-from documentai_api.utils.presentation_mask import (
+from documentai_api.utils.sensitive_data_mask import (
     MaskedTenant,
     MaskedUser,
     _hash,

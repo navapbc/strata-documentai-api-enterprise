@@ -82,7 +82,7 @@ app.add_middleware(
         "API-Key",
         "Authorization",
         "X-Trace-ID",
-        "X-Presentation-Mode",
+        "X-Hide-Sensitive-Data",
     ],
     expose_headers=["X-Trace-ID"],
 )

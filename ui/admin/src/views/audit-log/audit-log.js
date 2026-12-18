@@ -2,7 +2,7 @@ import * as AuditLogService from "../../services/audit-log.js";
 import * as TenantContext from "../../state/tenant-context.js";
 import * as Helpers from "../../utils/helpers.js";
 import { localDateToUtcStart, localDateToUtcEnd } from "../../utils/helpers.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import * as Session from "../../../../shared/utils/session.js";
 const PAGE_SIZE = 50;
 import { h } from "../../utils/dom.js";
@@ -123,10 +123,10 @@ async function loadActions() {
 }
 
 async function loadActors() {
-  // TODO: In presentation mode, actor_email is masked so filtering by it returns no results.
+  // TODO: When sensitive data is hidden, actor_email is masked so filtering by it returns no results.
   // A future fix should add a DynamoDB GSI on actor_sub and filter by that instead.
-  // For now, disable the actor filter entirely in presentation mode.
-  if (isPresentationMode()) {
+  // For now, disable the actor filter entirely when sensitive data is hidden.
+  if (isHideSensitiveData()) {
     _actorFilter.disabled = true;
     _actorFilter.innerHTML =
       '<option value="">Actor filter unavailable when sensitive data is hidden</option>';
@@ -237,7 +237,7 @@ function render(events) {
   }
   _table.classList.remove("hidden");
   _noEvents.classList.add("hidden");
-  const presented = isPresentationMode();
+  const presented = isHideSensitiveData();
   const rowOffset = (_pageNum - 1) * PAGE_SIZE;
   for (const [i, ev] of events.entries()) {
     const hasDetail =

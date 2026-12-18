@@ -5,8 +5,8 @@
  * Only one content view is in the DOM at a time.
  */
 import * as Session from "../../shared/utils/session.js";
-import { PRESENTATION_MODE_KEY } from "../../shared/utils/session.js";
-import { isPresentationMode } from "../../shared/utils/presentation-mode.js";
+import { HIDE_SENSITIVE_DATA_KEY } from "../../shared/utils/session.js";
+import { isHideSensitiveData } from "../../shared/utils/hide-sensitive-data.js";
 import * as Toast from "./components/toast.js";
 import * as TenantContext from "./state/tenant-context.js";
 import * as CollapsibleFilterBar from "./components/collapsible-filter-bar.js";
@@ -214,8 +214,8 @@ function showDashboard(session) {
     }
   });
 
-  // Presentation mode banner + restrictions
-  if (sessionStorage.getItem(PRESENTATION_MODE_KEY) === "true") {
+  // Hide sensitive data banner + restrictions
+  if (sessionStorage.getItem(HIDE_SENSITIVE_DATA_KEY) === "true") {
     app.querySelector(".info-banner")?.classList.remove("hidden");
     app.querySelector(".layout")?.classList.add("info-banner-offset");
     app.querySelector("#nav-section-qa-tools")?.classList.add("hidden");
@@ -223,7 +223,7 @@ function showDashboard(session) {
   }
 
   // Connected info
-  const connectedAs = isPresentationMode() ? "Sensitive data hidden" : session.email;
+  const connectedAs = isHideSensitiveData() ? "Sensitive data hidden" : session.email;
   app.querySelector("#user-email").textContent = connectedAs;
   const mobileEmail = app.querySelector("#mobile-menu-email");
   if (mobileEmail) {

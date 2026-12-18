@@ -54,7 +54,7 @@ export function mount(root, config = {}) {
     loginIntro: "Welcome back.",
     signUpIntro: "Get started with an account.",
     createAccountText: "New to DocumentAI?",
-    showPresentationMode: true,
+    showHideSensitiveData: true,
     QRCode,
     marketingPanel: buildMarketingPanel(),
   });

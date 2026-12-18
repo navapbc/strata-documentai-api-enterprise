@@ -1561,7 +1561,7 @@ td {
 }
 
 /* Login-form buttons (scoped so dashboard buttons keep their base size) */
-.presentation-mode-row {
+.hide-sensitive-data-row {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1572,7 +1572,7 @@ td {
   color: #3d4551;
 }
 
-.presentation-mode-label {
+.hide-sensitive-data-label {
   margin-top: 0.5rem;
 }
 
@@ -4465,7 +4465,7 @@ tr.saved {
   margin: 0;
 }
 
-.presentation-mode-row--footer {
+.hide-sensitive-data-row--footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -4474,12 +4474,12 @@ tr.saved {
 }
 
 /* The toggle is a <label>, so undo the login-form label margins/display */
-.login-form-container .presentation-mode-row--footer .toggle-switch {
+.login-form-container .hide-sensitive-data-row--footer .toggle-switch {
   display: inline-block;
   margin: 0;
 }
 
-.presentation-mode-row--footer .presentation-mode-label {
+.hide-sensitive-data-row--footer .hide-sensitive-data-label {
   margin-top: 0;
   font-size: 0.8rem;
   font-weight: 400;

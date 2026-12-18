@@ -15,7 +15,7 @@ import { RESPONSE_CODE_LABELS } from "../../../shared/utils/labels.js";
 import * as Session from "../../../shared/utils/session.js";
 import { relativeTime } from "../../../shared/utils/dates.js";
 import * as pdfjsLib from "pdfjs-dist";
-import { isPresentationMode } from "../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../shared/utils/hide-sensitive-data.js";
 import { h } from "../utils/dom.js";
 import { tpl } from "../utils/tpl.js";
 import {
@@ -263,7 +263,7 @@ export function mount(root) {
       renderPreview(previewPanel, {
         url: resp.url,
         contentType,
-        watermarkEmail: isPresentationMode() ? "user@example.com" : Session.getEmail() || "",
+        watermarkEmail: isHideSensitiveData() ? "user@example.com" : Session.getEmail() || "",
         pdfjsLib,
         onRotate: () => previewPanel._bboxRerender?.(),
         onRender: () => {
@@ -285,7 +285,7 @@ export function mount(root) {
   function renderDetail(doc) {
     const sections = renderDocumentDetailSections(doc, {
       showTenant: true,
-      presented: isPresentationMode(),
+      presented: isHideSensitiveData(),
     });
     sections.push(
       renderExtractedData(doc.fields, { revealed: true, maskable: false }) ||

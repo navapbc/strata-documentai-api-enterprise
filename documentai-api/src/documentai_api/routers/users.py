@@ -13,7 +13,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from documentai_api.annotations import IsPresentationMode, SuperAdminClaims
+from documentai_api.annotations import IsHideSensitiveData, SuperAdminClaims
 from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.logging import get_logger
 from documentai_api.models.user import ListUsersResponse
@@ -24,7 +24,7 @@ from documentai_api.utils.audit_log import log_event
 from documentai_api.utils.auth import verify_jwt_with_super_admin
 from documentai_api.utils.email import EmailStatus, send_approval_email
 from documentai_api.utils.jwt_auth import SUPER_ADMIN, TENANT_ADMIN
-from documentai_api.utils.presentation_mask import mask_tenant, mask_user
+from documentai_api.utils.sensitive_data_mask import mask_tenant, mask_user
 
 logger = get_logger(__name__)
 
@@ -73,7 +73,7 @@ class ApproveResponse(BaseModel):
 
 @router.get("")
 async def list_users(
-    claims: SuperAdminClaims, is_presentation_mode: IsPresentationMode
+    claims: SuperAdminClaims, is_hide_sensitive_data: IsHideSensitiveData
 ) -> ListUsersResponse:
     """List every user in the pool with their group + tenant assignment."""
     try:
@@ -85,7 +85,7 @@ async def list_users(
             detail="Failed to list users",
         ) from e
 
-    if is_presentation_mode:
+    if is_hide_sensitive_data:
         for u in users:
             masked = mask_user(u.username)
             u.username = masked.email

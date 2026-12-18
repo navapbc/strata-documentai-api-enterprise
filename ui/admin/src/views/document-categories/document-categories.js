@@ -6,7 +6,7 @@ import { openModal, closeModal } from "../../components/modal.js";
 import { h, iconBtn } from "../../utils/dom.js";
 import { tpl } from "../../utils/tpl.js";
 import { TableView } from "../../components/table-view.js";
-import { isPresentationMode } from "../../../../shared/utils/presentation-mode.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 import html from "./document-categories.html";
 
 const tmpl = tpl(html);
@@ -37,7 +37,7 @@ export function mount(root) {
 
   _createBtn = h("button", { className: "btn-primary" }, "Create Category");
   _refreshBtn = h("button", { className: "btn-secondary" }, "Refresh");
-  Helpers.setViewActions(...(isPresentationMode() ? [] : [_createBtn]), _refreshBtn);
+  Helpers.setViewActions(...(isHideSensitiveData() ? [] : [_createBtn]), _refreshBtn);
 
   _tableView = new TableView(
     root.querySelector("#categories-table"),
@@ -161,7 +161,7 @@ function renderRow(cat) {
   const statusEl = cat.isActive
     ? h("span", { className: `badge ${Helpers.BADGE.SUCCESS}` }, "Active")
     : h("span", { className: `badge ${Helpers.BADGE.NEUTRAL}` }, "Inactive");
-  const presented = isPresentationMode();
+  const presented = isHideSensitiveData();
   const editBtn = !presented ? iconBtn("edit", "Edit") : null;
   const actionsWrapper = h("div", { className: "row-actions" }, ...(editBtn ? [editBtn] : []));
   if (cat.isActive && !presented) {

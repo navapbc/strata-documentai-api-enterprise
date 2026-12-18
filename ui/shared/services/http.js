@@ -1,4 +1,4 @@
-import { PRESENTATION_MODE_KEY, STORAGE_KEY } from "../utils/session.js";
+import { HIDE_SENSITIVE_DATA_KEY, STORAGE_KEY } from "../utils/session.js";
 
 let _refreshing = null;
 
@@ -101,8 +101,8 @@ export function setApiKey(key) {
 
 export const adminClient = createClient(() => {
   const headers = { Authorization: `Bearer ${_jwt}` };
-  if (sessionStorage.getItem(PRESENTATION_MODE_KEY) === "true") {
-    headers["X-Presentation-Mode"] = "true";
+  if (sessionStorage.getItem(HIDE_SENSITIVE_DATA_KEY) === "true") {
+    headers["X-Hide-Sensitive-Data"] = "true";
   }
   return headers;
 });

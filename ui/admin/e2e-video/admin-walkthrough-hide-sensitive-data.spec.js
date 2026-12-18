@@ -5,12 +5,12 @@ import { registerConfig, registerTenants, loginAs } from "../../shared/e2e/helpe
 // ---------------------------------------------------------------------------
 // Scripted demo video: Hide sensitive data toggle.
 //
-// Flow: login page -> tick presentation mode checkbox -> login -> Usage (masked)
+// Flow: login page -> tick Hide sensitive data checkbox -> login -> Usage (masked)
 //
 // All network dependencies are mocked - runs offline, no credentials needed.
 // ---------------------------------------------------------------------------
 
-test("presentation mode walkthrough", async ({ page }) => {
+test("hide sensitive data walkthrough", async ({ page }) => {
   const json = (body) => ({
     status: 200,
     contentType: "application/json",
@@ -32,8 +32,8 @@ test("presentation mode walkthrough", async ({ page }) => {
   };
 
   // === 1. Tick hide sensitive data on login page, then log in ====================
-  await test.step("Enable presentation mode and log in", async () => {
-    await loginAs(page, { presentationMode: true });
+  await test.step("Enable Hide sensitive data and log in", async () => {
+    await loginAs(page, { hideSensitiveData: true });
     await expect(page.locator("#view-title")).toHaveText("Home");
   });
 

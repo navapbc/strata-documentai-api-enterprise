@@ -61,12 +61,12 @@ const USAGE_DATA = {
   tenants: [{ tenantId: "test-tenant-id", maskedTenantId: "m-1", totalRecords: 5 }],
 };
 
-async function mountUsageView({ presentationMode }) {
+async function mountUsageView({ hideSensitiveData }) {
   vi.resetModules();
-  if (presentationMode) {
-    sessionStorage.setItem("presentation_mode", "true");
+  if (hideSensitiveData) {
+    sessionStorage.setItem("hide_sensitive_data", "true");
   } else {
-    sessionStorage.removeItem("presentation_mode");
+    sessionStorage.removeItem("hide_sensitive_data");
   }
   vi.doMock("../../src/services/usage.js", () => ({
     get: vi.fn().mockResolvedValue(USAGE_DATA),
@@ -92,15 +92,15 @@ describe("usage view - download button visibility", () => {
     sessionStorage.clear();
   });
 
-  it("is visible and enabled without presentation mode", async () => {
-    const root = await mountUsageView({ presentationMode: false });
+  it("is visible and enabled without hide sensitive data", async () => {
+    const root = await mountUsageView({ hideSensitiveData: false });
     const btn = root.querySelector("#usage-download-btn");
     expect(btn.classList.contains("hidden")).toBe(false);
     expect(btn.disabled).toBe(false);
   });
 
-  it("is hidden and disabled with presentation mode", async () => {
-    const root = await mountUsageView({ presentationMode: true });
+  it("is hidden and disabled with hide sensitive data", async () => {
+    const root = await mountUsageView({ hideSensitiveData: true });
     const btn = root.querySelector("#usage-download-btn");
     expect(btn.classList.contains("hidden")).toBe(true);
     expect(btn.disabled).toBe(true);
