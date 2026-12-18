@@ -1,23 +1,23 @@
-# Presentation Mode
+# Hide Sensitive Data
 
 
 
-Presentation mode is a screen-sharing safety feature for the admin console. When active, tenant IDs, user emails, and other identifying values are replaced with deterministic fake names so that real customer data is never visible during demos or recorded walkthroughs.
+The **Hide sensitive data** option (internally "presentation mode") is a screen-sharing safety feature for the admin console. When active, tenant IDs, user emails, and other identifying values are replaced with deterministic fake names so that real customer data is never visible during demos or recorded walkthroughs.
 
 ## See it in action
 
-![Presentation mode toggle - real tenant IDs replaced with masked names](media/walkthroughs/admin-walkthrough-presentation-mode.gif)
+![Hide sensitive data toggle - real tenant IDs replaced with masked names](media/walkthroughs/admin-walkthrough-hide-sensitive-data.gif)
 
-## Activating presentation mode
+## Turning it on
 
-Click the **Presentation Mode** toggle in the main login screen. The state is stored in `sessionStorage` under the key `presentation_mode` and is cleared automatically when the browser tab is closed.
+Click the **Hide sensitive data** toggle in the main login screen. The state is stored in `sessionStorage` under the key `presentation_mode` and is cleared automatically when the browser tab is closed.
 
 ## What gets masked
 
-| Surface | Real value | Presentation mode value |
+| Surface | Real value | Hidden value |
 |---|---|---|
-| Sidebar user email | `user@example.com` | `"Presentation Mode"` |
-| Home page email | `user@example.com` | `"Presentation Mode"` |
+| Sidebar user email | `user@example.com` | `"Sensitive data hidden"` |
+| Home page heading | `Welcome back, user@example.com!` | `Welcome back!` |
 | Document watermark | real session email | `user@example.com` |
 | Tenant IDs (usage table, audit log, tenant list, API keys) | `acme-corp` | deterministic fake e.g. `labor-workforce` |
 | User emails (users table, audit actor list) | `jane@acme.com` | deterministic fake e.g. `j.smith@demo-agency.gov` |
@@ -46,6 +46,6 @@ The UI swaps in the `masked_*` value for display while keeping the real value fo
 
 ## Limitations
 
-- **Not a security control.** Real IDs are still present in API responses and visible in browser developer tools. Presentation mode only prevents accidental on-screen exposure.
-- **Audit actor filter is disabled** in presentation mode because the filter works by matching `actor_email`, which is masked. A future fix would add a DynamoDB GSI on `actor_sub` and filter by that instead (see TODO in `audit-log.js`).
+- **Not a security control.** Real IDs are still present in API responses and visible in browser developer tools. This option only prevents accidental on-screen exposure.
+- **Audit actor filter is disabled** when sensitive data is hidden because the filter works by matching `actor_email`, which is masked. A future fix would add a DynamoDB GSI on `actor_sub` and filter by that instead (see TODO in `audit-log.js`).
 - **`__global__` tenant** is never masked. It represents system-level events not scoped to any tenant and renders as `"-"` in the UI.

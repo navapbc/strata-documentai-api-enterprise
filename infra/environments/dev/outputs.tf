@@ -100,6 +100,10 @@ output "cognito_google_enabled" {
   value = nonsensitive(module.identity_provider.google_enabled)
 }
 
+output "cognito_otp_enabled" {
+  value = module.identity_provider.otp_enabled
+}
+
 output "lambda_function_prefix" {
   value = local.service_name
 }

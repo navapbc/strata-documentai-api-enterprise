@@ -32,8 +32,8 @@ describe("demo login - Google SSO", () => {
     const root = document.getElementById("app");
     LoginView.mount(root, {});
 
-    const btn = root.querySelector("#google-sso-btn");
-    expect(btn.classList.contains("hidden")).toBe(true);
+    const tabs = root.querySelector("#login-tabs");
+    expect(tabs.classList.contains("hidden")).toBe(true);
   });
 
   it("shows Google SSO button when googleEnabled and cognitoDomain set", () => {
@@ -45,11 +45,11 @@ describe("demo login - Google SSO", () => {
       redirectUri: "http://localhost:3000/callback",
     });
 
-    const btn = root.querySelector("#google-sso-btn");
-    expect(btn.classList.contains("hidden")).toBe(false);
+    const tabs = root.querySelector("#login-tabs");
+    expect(tabs.classList.contains("hidden")).toBe(false);
 
-    const divider = root.querySelector("#login-divider");
-    expect(divider.classList.contains("hidden")).toBe(false);
+    const googlePanel = root.querySelector("#login-tab-google");
+    expect(googlePanel.classList.contains("hidden")).toBe(false);
   });
 
   it("redirects to Cognito authorize endpoint on Google button click", async () => {

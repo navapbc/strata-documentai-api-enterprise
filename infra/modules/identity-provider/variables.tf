@@ -130,3 +130,32 @@ variable "post_confirmation_enabled" {
   default     = false
 }
 
+variable "otp_enabled" {
+  type        = bool
+  description = "When true, deploys the custom auth Lambda trio for passwordless OTP email sign-in."
+  default     = false
+}
+
+variable "otp_ses_sender" {
+  type        = string
+  description = "From address used by the OTP create-challenge Lambda to send one-time codes. Required when otp_enabled is true."
+  default     = null
+
+  validation {
+    condition     = !var.otp_enabled || var.otp_ses_sender != null
+    error_message = "otp_ses_sender is required when otp_enabled is true."
+  }
+}
+
+variable "otp_ses_region" {
+  type        = string
+  description = "AWS region for the SES client in the OTP create-challenge Lambda."
+  default     = "us-east-1"
+}
+
+variable "otp_ses_identity_arn" {
+  type        = string
+  description = "SES identity ARN to scope the OTP Lambda's ses:SendEmail permission. Defaults to domain_identity_arn when null, then falls back to \"*\"."
+  default     = null
+}
+

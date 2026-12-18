@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { showPasswordSignIn } from "../../shared/e2e/helpers/login.js";
 
 test.describe("MFA flow", () => {
   test("MFA card elements exist in login template", async ({ page }) => {
@@ -12,6 +13,7 @@ test.describe("MFA flow", () => {
 
   test("sign-up flow shows confirm card", async ({ page }) => {
     await page.goto("/");
+    await showPasswordSignIn(page);
     await page.click("#show-sign-up");
     await expect(page.locator("#sign-up-card")).toBeVisible();
     await expect(page.locator("#sign-up-email")).toBeVisible();
@@ -21,6 +23,7 @@ test.describe("MFA flow", () => {
 
   test("password toggle works", async ({ page }) => {
     await page.goto("/");
+    await showPasswordSignIn(page);
     const input = page.locator("#sign-in-password");
     const toggle = page.locator('.show-password[data-target="sign-in-password"]');
 

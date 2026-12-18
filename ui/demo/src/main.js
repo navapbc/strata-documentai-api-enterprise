@@ -12,6 +12,7 @@ let CONFIG = {
   cognitoClientId: "",
   cognitoDomain: null,
   googleEnabled: false,
+  otpEnabled: false,
 };
 
 async function loadConfig() {
@@ -23,6 +24,7 @@ async function loadConfig() {
     CONFIG.cognitoClientId = outputs.cognito_client_id?.value || "";
     CONFIG.cognitoDomain = outputs.cognito_domain?.value || null;
     CONFIG.googleEnabled = outputs.cognito_google_enabled?.value === true;
+    CONFIG.otpEnabled = outputs.cognito_otp_enabled?.value === true;
   } catch {
     CONFIG.apiUrl = "http://localhost:8000";
   }
@@ -33,6 +35,7 @@ const app = document.getElementById("app");
 function showLogin() {
   LoginView.mount(app, {
     googleEnabled: CONFIG.googleEnabled,
+    otpEnabled: CONFIG.otpEnabled,
     cognitoDomain: CONFIG.cognitoDomain,
     cognitoClientId: CONFIG.cognitoClientId,
     redirectUri: window.location.origin + "/callback",

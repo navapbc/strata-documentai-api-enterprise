@@ -150,6 +150,35 @@ export async function signOut(accessToken) {
   });
 }
 
+export async function initiateOtpSignIn(email) {
+  const result = await cognitoFetch("InitiateAuth", {
+    AuthFlow: "CUSTOM_AUTH",
+    ClientId: _clientId,
+    AuthParameters: { USERNAME: email },
+  });
+  return { session: result.Session };
+}
+
+export async function respondToOtpChallenge(session, otp, email) {
+  const result = await cognitoFetch("RespondToAuthChallenge", {
+    ClientId: _clientId,
+    ChallengeName: "CUSTOM_CHALLENGE",
+    Session: session,
+    ChallengeResponses: { USERNAME: email, ANSWER: otp },
+  });
+
+  if (result.ChallengeName) {
+    return { session: result.Session, challenge: result.ChallengeName };
+  }
+
+  return {
+    accessToken: result.AuthenticationResult.AccessToken,
+    idToken: result.AuthenticationResult.IdToken,
+    refreshToken: result.AuthenticationResult.RefreshToken,
+    expiresIn: result.AuthenticationResult.ExpiresIn,
+  };
+}
+
 export async function forgotPassword(email) {
   return cognitoFetch("ForgotPassword", {
     ClientId: _clientId,

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { showPasswordSignIn } from "../../shared/e2e/helpers/login.js";
 
 async function loginAsAdmin(page) {
   // Mock all API calls so views don't trigger a 401 → reload
@@ -71,6 +72,7 @@ test.beforeEach(async ({ page }) => {
 
 test("sign-in card has no accessibility violations", async ({ page }) => {
   await page.goto("/");
+  await showPasswordSignIn(page);
   await expect(page.locator("#sign-in-card")).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
@@ -78,6 +80,7 @@ test("sign-in card has no accessibility violations", async ({ page }) => {
 
 test("sign-up card has no accessibility violations", async ({ page }) => {
   await page.goto("/");
+  await showPasswordSignIn(page);
   await page.click("#show-sign-up");
   await expect(page.locator("#sign-up-card")).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
@@ -86,6 +89,7 @@ test("sign-up card has no accessibility violations", async ({ page }) => {
 
 test("forgot password card has no accessibility violations", async ({ page }) => {
   await page.goto("/");
+  await showPasswordSignIn(page);
   await page.click("#show-forgot-password");
   await expect(page.locator("#forgot-password-card")).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
@@ -94,6 +98,7 @@ test("forgot password card has no accessibility violations", async ({ page }) =>
 
 test("MFA card has no accessibility violations", async ({ page }) => {
   await page.goto("/");
+  await showPasswordSignIn(page);
   await page.fill("#sign-in-email", "admin@example.com");
   await page.fill("#sign-in-password", "AdminPassword123!");
   await page.click('#sign-in-form button[type="submit"]');

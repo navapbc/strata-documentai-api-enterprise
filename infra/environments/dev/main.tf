@@ -558,6 +558,11 @@ module "identity_provider" {
   post_confirmation_enabled     = local.ses_enabled == "true"
   post_confirmation_lambda_arn  = module.cognito_post_confirmation.function_arn
   post_confirmation_lambda_name = module.cognito_post_confirmation.function_name
+
+  otp_enabled          = var.otp_enabled
+  otp_ses_sender       = "noreply@${local.ses_sender_domain}"
+  otp_ses_region       = var.region
+  otp_ses_identity_arn = "arn:aws:ses:${var.region}:${local.account_id}:identity/${local.ses_sender_domain}"
 }
 
 # --- Secrets ---

@@ -3,3 +3,4 @@
 *.tfstate.backup
 *.tfplan
 .terraform.lock.hcl
+.build/

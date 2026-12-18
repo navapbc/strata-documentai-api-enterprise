@@ -24,6 +24,8 @@ function json(body) {
 /**
  * Mocks config.json with dummy Cognito config (no Google SSO).
  */
+import { showPasswordSignIn } from "./login.js";
+
 export function registerConfig(page) {
   page.route("**/config.json", (route) => route.fulfill(json(CONFIG_RESPONSE)));
 }
@@ -68,6 +70,7 @@ export async function loginAs(page, { presentationMode = false } = {}) {
   await page.goto("/");
   await page.evaluate(() => sessionStorage.clear());
   await page.goto("/");
+  await showPasswordSignIn(page);
   await page.locator("#sign-in-email").fill("admin@example.com");
   await page.locator("#sign-in-password").fill("••••••••••••");
   if (presentationMode) {

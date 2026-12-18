@@ -1,4 +1,18 @@
 /**
+ * When Google SSO is enabled the login page opens on the Google tab and the
+ * password form is hidden. Switch to the Password tab (no-op without SSO).
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+export async function showPasswordSignIn(page) {
+  await page.locator("#sign-in-card").waitFor({ state: "visible" });
+  const tab = page.locator('.login-tab[data-tab="password"]');
+  if (await tab.isVisible()) {
+    await tab.click();
+  }
+}
+
+/**
  * Mock Cognito routes and perform login + MFA.
  *
  * @param {import('@playwright/test').Page} page
@@ -49,6 +63,7 @@ export async function loginWithMfa(
   });
 
   await expect(page.locator("#sign-in-card")).toBeVisible();
+  await showPasswordSignIn(page);
   await page.fill("#sign-in-email", email);
   await page.fill("#sign-in-password", password);
   await page.waitForTimeout(600);

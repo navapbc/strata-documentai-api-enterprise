@@ -3,7 +3,7 @@ import { TENANTS, USAGE_RESP } from "../../shared/e2e/fixtures/recording/admin-d
 import { registerConfig, registerTenants, loginAs } from "../../shared/e2e/helpers/routes.js";
 
 // ---------------------------------------------------------------------------
-// Scripted demo video: Presentation Mode toggle.
+// Scripted demo video: Hide sensitive data toggle.
 //
 // Flow: login page -> tick presentation mode checkbox -> login -> Usage (masked)
 //
@@ -31,7 +31,7 @@ test("presentation mode walkthrough", async ({ page }) => {
     await expect(page.locator(".usage-table")).toBeVisible({ timeout: 10000 });
   };
 
-  // === 1. Tick presentation mode on login page, then log in ====================
+  // === 1. Tick hide sensitive data on login page, then log in ====================
   await test.step("Enable presentation mode and log in", async () => {
     await loginAs(page, { presentationMode: true });
     await expect(page.locator("#view-title")).toHaveText("Home");
