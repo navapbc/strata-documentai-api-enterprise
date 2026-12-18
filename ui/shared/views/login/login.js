@@ -122,32 +122,25 @@ export function mount(root, config = {}) {
 
   root.querySelector("#show-sign-up")?.addEventListener("click", (e) => {
     e.preventDefault();
-    root.querySelector("#sign-in-card").classList.add("hidden");
-    root.querySelector("#sign-up-card").classList.remove("hidden");
+    showCard(root, "#sign-up-card");
   });
 
   root.querySelector("#show-sign-in").addEventListener("click", (e) => {
     e.preventDefault();
-    root.querySelector("#sign-up-card").classList.add("hidden");
-    root.querySelector("#confirm-card").classList.add("hidden");
-    root.querySelector("#forgot-password-card").classList.add("hidden");
-    root.querySelector("#reset-password-card").classList.add("hidden");
-    root.querySelector("#sign-in-card").classList.remove("hidden");
+    showCard(root, "#sign-in-card");
   });
 
   root.querySelector("#show-forgot-password").addEventListener("click", (e) => {
     e.preventDefault();
     carryEmail(root, "#forgot-email");
-    root.querySelector("#sign-in-card").classList.add("hidden");
-    root.querySelector("#forgot-password-card").classList.remove("hidden");
+    showCard(root, "#forgot-password-card");
   });
 
   root
     .querySelector("#forgot-back-to-sign-in")
     .addEventListener("click", (e) => {
       e.preventDefault();
-      root.querySelector("#forgot-password-card").classList.add("hidden");
-      root.querySelector("#sign-in-card").classList.remove("hidden");
+      showCard(root, "#sign-in-card");
     });
 
   root
@@ -159,13 +152,11 @@ export function mount(root, config = {}) {
 
   root.querySelector("#show-otp-sign-in").addEventListener("click", () => {
     carryEmail(root, "#otp-email");
-    root.querySelector("#sign-in-card").classList.add("hidden");
-    root.querySelector("#otp-request-card").classList.remove("hidden");
+    showCard(root, "#otp-request-card");
   });
   root.querySelector("#otp-back-to-sign-in").addEventListener("click", (e) => {
     e.preventDefault();
-    root.querySelector("#otp-request-card").classList.add("hidden");
-    root.querySelector("#sign-in-card").classList.remove("hidden");
+    showCard(root, "#sign-in-card");
   });
   root
     .querySelector("#otp-use-different-email")
@@ -175,9 +166,7 @@ export function mount(root, config = {}) {
       _otpAttempts = 0;
       root.querySelector("#otp-code").value = "";
       root.querySelector("#otp-verify-error").classList.add("hidden");
-      root.querySelector("#otp-verify-card").classList.add("hidden");
-      root.querySelector("#otp-request-card").classList.remove("hidden");
-      root.querySelector("#otp-email").focus();
+      showCard(root, "#otp-request-card", { focus: "#otp-email" });
     });
   root
     .querySelector("#otp-request-form")
@@ -197,6 +186,36 @@ export function mount(root, config = {}) {
       btn.textContent = showing ? "Show password" : "Hide password";
     });
   });
+}
+
+const CARD_IDS = [
+  "#sign-in-card",
+  "#sign-up-card",
+  "#confirm-card",
+  "#mfa-card",
+  "#mfa-setup-card",
+  "#forgot-password-card",
+  "#reset-password-card",
+  "#otp-request-card",
+  "#otp-verify-card",
+];
+
+// Show one card and hide the rest, then move keyboard focus to the new card's
+// heading (or the element given by `focus`) so screen reader and keyboard users
+// land on the new content instead of a hidden element.
+function showCard(root, id, { focus } = {}) {
+  CARD_IDS.forEach((cardId) =>
+    root.querySelector(cardId)?.classList.toggle("hidden", cardId !== id),
+  );
+  const card = root.querySelector(id);
+  const target = focus ? card.querySelector(focus) : card.querySelector("h1");
+  if (!target) {
+    return;
+  }
+  if (!focus) {
+    target.setAttribute("tabindex", "-1");
+  }
+  target.focus();
 }
 
 // Copy the sign-in email into another card's email field so the user does not
@@ -285,17 +304,7 @@ function reset() {
   if (!_root) {
     return;
   }
-  _root.querySelector("#sign-in-card").classList.remove("hidden");
-  [
-    "#sign-up-card",
-    "#confirm-card",
-    "#mfa-card",
-    "#mfa-setup-card",
-    "#forgot-password-card",
-    "#reset-password-card",
-    "#otp-request-card",
-    "#otp-verify-card",
-  ].forEach((id) => _root.querySelector(id)?.classList.add("hidden"));
+  showCard(_root, "#sign-in-card");
   [
     "sign-in-form",
     "sign-up-form",
@@ -437,9 +446,8 @@ async function handleSignUp(e) {
   endBusy(button);
 
   _pendingEmail = email;
-  _root.querySelector("#sign-up-card").classList.add("hidden");
-  _root.querySelector("#confirm-card").classList.remove("hidden");
   _root.querySelector("#confirm-email-display").textContent = email;
+  showCard(_root, "#confirm-card");
 }
 
 async function handleConfirm(e) {
@@ -492,20 +500,11 @@ async function handleConfirm(e) {
 }
 
 function showMfaCard() {
-  [
-    "#sign-in-card",
-    "#sign-up-card",
-    "#confirm-card",
-    "#mfa-setup-card",
-  ].forEach((id) => _root.querySelector(id)?.classList.add("hidden"));
-  _root.querySelector("#mfa-card").classList.remove("hidden");
+  showCard(_root, "#mfa-card");
 }
 
 async function showMfaSetupCard(session) {
-  ["#sign-in-card", "#sign-up-card", "#confirm-card", "#mfa-card"].forEach(
-    (id) => _root.querySelector(id)?.classList.add("hidden"),
-  );
-  _root.querySelector("#mfa-setup-card").classList.remove("hidden");
+  showCard(_root, "#mfa-setup-card");
 
   try {
     const resp = await Auth.associateSoftwareToken(session);
@@ -620,17 +619,17 @@ async function handleOtpRequest(e) {
     _pendingEmail = email;
     _otpSession = result.session;
     _otpAttempts = 0;
-    _root.querySelector("#otp-request-card").classList.add("hidden");
-    _root.querySelector("#otp-verify-card").classList.remove("hidden");
     _root.querySelector("#otp-email-display").textContent = email;
+    showCard(_root, "#otp-verify-card");
   } catch (err) {
     error.textContent =
-      err.code === "NotAuthorizedException" ||
       err.code === "UserNotConfirmedException"
-        ? "Email codes aren't available for this account. Try signing in with Google or your password."
-        : err.code === "LimitExceededException"
-          ? "Too many attempts. Please try again later."
-          : err.message;
+        ? "Please confirm your email first"
+        : err.code === "NotAuthorizedException"
+          ? "Email codes aren't available for this account. Try signing in with Google or your password."
+          : err.code === "LimitExceededException"
+            ? "Too many attempts. Please try again later."
+            : err.message;
     error.classList.remove("hidden");
   } finally {
     endBusy(button);
@@ -703,13 +702,11 @@ async function handleForgotPassword(e) {
   try {
     await Auth.forgotPassword(email);
     _pendingEmail = email;
-    _root.querySelector("#forgot-password-card").classList.add("hidden");
-    _root.querySelector("#reset-password-card").classList.remove("hidden");
+    showCard(_root, "#reset-password-card");
   } catch (err) {
     if (err.code === "UserNotFoundException") {
       _pendingEmail = email;
-      _root.querySelector("#forgot-password-card").classList.add("hidden");
-      _root.querySelector("#reset-password-card").classList.remove("hidden");
+      showCard(_root, "#reset-password-card");
     } else if (err.code === "LimitExceededException") {
       error.textContent = "Too many attempts. Please try again later.";
       error.classList.remove("hidden");
@@ -741,7 +738,6 @@ async function handleResetPassword(e) {
 
     if (result.challenge === "SOFTWARE_TOKEN_MFA") {
       _mfaSession = result.session;
-      _root.querySelector("#reset-password-card").classList.add("hidden");
       showMfaCard();
       return;
     }

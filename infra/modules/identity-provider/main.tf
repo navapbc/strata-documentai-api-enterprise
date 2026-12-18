@@ -292,112 +292,15 @@ resource "aws_lambda_permission" "pre_signup" {
 
 # --- OTP Email Sign-In (Custom Auth Challenge) ---
 
-data "archive_file" "otp_define" {
+# The three trigger functions live in the app source tree so they are unit tested with the
+# rest of the code, but ship as their own small zip rather than in the API container image:
+# Cognito gives triggers 5 seconds, and the image cold-starts slower than that.
+data "archive_file" "otp_triggers" {
   count       = local.otp_enabled ? 1 : 0
   type        = "zip"
-  output_path = "${path.module}/.build/otp_define.zip"
-
-  source {
-    content  = <<-PYTHON
-def handler(event, context):
-    session = event["request"]["session"]
-    if len(session) == 0:
-        event["response"]["challengeName"] = "CUSTOM_CHALLENGE"
-        event["response"]["issueTokens"] = False
-        event["response"]["failAuthentication"] = False
-    elif len(session) >= 3 and session[-1]["challengeResult"] is False:
-        event["response"]["issueTokens"] = False
-        event["response"]["failAuthentication"] = True
-    elif session[-1]["challengeName"] == "CUSTOM_CHALLENGE" and session[-1]["challengeResult"] is True:
-        event["response"]["issueTokens"] = True
-        event["response"]["failAuthentication"] = False
-    else:
-        event["response"]["challengeName"] = "CUSTOM_CHALLENGE"
-        event["response"]["issueTokens"] = False
-        event["response"]["failAuthentication"] = False
-    return event
-PYTHON
-    filename = "index.py"
-  }
-}
-
-data "archive_file" "otp_create" {
-  count       = local.otp_enabled ? 1 : 0
-  type        = "zip"
-  output_path = "${path.module}/.build/otp_create.zip"
-
-  source {
-    content  = <<-PYTHON
-import os, secrets, string, boto3
-
-SES_SENDER = os.environ["SES_SENDER"]
-SES_REGION = os.environ.get("SES_REGION", "us-east-1")
-CODE_PREFIX = "CODE-"
-SIMULATOR_ADDRESS = "success@simulator.amazonses.com"
-
-def respond(event, email, otp):
-    event["response"]["publicChallengeParameters"] = {"email": email}
-    event["response"]["privateChallengeParameters"] = {"otp": otp}
-    event["response"]["challengeMetadata"] = CODE_PREFIX + otp
-    return event
-
-def handler(event, context):
-    if event["request"].get("challengeName") != "CUSTOM_CHALLENGE":
-        return event
-
-    email = (event["request"].get("userAttributes") or {}).get("email", "")
-    known_user = bool(email) and not event["request"].get("userNotFound")
-    session = event["request"].get("session") or []
-    previous = session[-1].get("challengeMetadata", "") if session else ""
-
-    if previous.startswith(CODE_PREFIX):
-        # Retry after a wrong answer: reuse the code already emailed, send nothing.
-        otp = previous[len(CODE_PREFIX):]
-    else:
-        otp = "".join(secrets.choice(string.digits) for _ in range(6))
-        # Unknown user: make the same SES call, addressed to the SES mailbox
-        # simulator, so response time does not reveal whether the account exists.
-        # Nothing is delivered and the code is never usable.
-        recipient = email if known_user else SIMULATOR_ADDRESS
-        try:
-            ses = boto3.client("ses", region_name=SES_REGION)
-            ses.send_email(
-                Source=SES_SENDER,
-                Destination={"ToAddresses": [recipient]},
-                Message={
-                    "Subject": {"Data": "Your sign-in code"},
-                    "Body": {"Text": {"Data": f"Your one-time sign-in code is: {otp}\n\nThis code expires in 3 minutes."}},
-                },
-            )
-        except Exception:
-            if known_user:
-                raise
-
-    return respond(event, email if known_user else "", otp)
-PYTHON
-    filename = "index.py"
-  }
-}
-
-data "archive_file" "otp_verify" {
-  count       = local.otp_enabled ? 1 : 0
-  type        = "zip"
-  output_path = "${path.module}/.build/otp_verify.zip"
-
-  source {
-    content  = <<-PYTHON
-import hmac
-
-def handler(event, context):
-    expected = event["request"]["privateChallengeParameters"]["otp"]
-    provided = event["request"]["challengeAnswer"]
-    event["response"]["answerCorrect"] = hmac.compare_digest(
-        str(provided).encode(), expected.encode()
-    )
-    return event
-PYTHON
-    filename = "index.py"
-  }
+  source_dir  = "${path.module}/../../../documentai-api/src/documentai_api/cognito_triggers"
+  output_path = "${path.module}/.build/otp_triggers.zip"
+  excludes    = ["__init__.py", "__pycache__/**", "**/*.pyc"]
 }
 
 resource "aws_iam_role" "otp" {
@@ -442,11 +345,11 @@ resource "aws_lambda_function" "otp_define" {
   function_name    = "${var.name}-otp-define"
   description      = "Cognito custom auth: define OTP challenge"
   role             = aws_iam_role.otp[0].arn
-  handler          = "index.handler"
+  handler          = "otp_define.handler"
   runtime          = "python3.11"
   timeout          = 5
-  filename         = data.archive_file.otp_define[0].output_path
-  source_code_hash = data.archive_file.otp_define[0].output_base64sha256
+  filename         = data.archive_file.otp_triggers[0].output_path
+  source_code_hash = data.archive_file.otp_triggers[0].output_base64sha256
 }
 
 resource "aws_lambda_function" "otp_create" {
@@ -454,11 +357,12 @@ resource "aws_lambda_function" "otp_create" {
   function_name    = "${var.name}-otp-create"
   description      = "Cognito custom auth: create and email OTP"
   role             = aws_iam_role.otp[0].arn
-  handler          = "index.handler"
+  handler          = "otp_create.handler"
   runtime          = "python3.11"
   timeout          = 10
-  filename         = data.archive_file.otp_create[0].output_path
-  source_code_hash = data.archive_file.otp_create[0].output_base64sha256
+  memory_size      = 256 # more CPU for a cold first send; Cognito gives triggers only 5 seconds
+  filename         = data.archive_file.otp_triggers[0].output_path
+  source_code_hash = data.archive_file.otp_triggers[0].output_base64sha256
 
   environment {
     variables = {
@@ -473,11 +377,11 @@ resource "aws_lambda_function" "otp_verify" {
   function_name    = "${var.name}-otp-verify"
   description      = "Cognito custom auth: verify OTP answer"
   role             = aws_iam_role.otp[0].arn
-  handler          = "index.handler"
+  handler          = "otp_verify.handler"
   runtime          = "python3.11"
   timeout          = 5
-  filename         = data.archive_file.otp_verify[0].output_path
-  source_code_hash = data.archive_file.otp_verify[0].output_base64sha256
+  filename         = data.archive_file.otp_triggers[0].output_path
+  source_code_hash = data.archive_file.otp_triggers[0].output_base64sha256
 }
 
 resource "aws_cloudwatch_log_group" "otp_define" {

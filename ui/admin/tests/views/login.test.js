@@ -464,6 +464,51 @@ describe("login view", () => {
     },
   );
 
+  async function requestOtp(root, email = TEST_EMAIL) {
+    LoginView.mount(root, { otpEnabled: true });
+    root.querySelector("#show-otp-sign-in").click();
+    root.querySelector("#otp-email").value = email;
+    root
+      .querySelector("#otp-request-form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush();
+  }
+
+  it("OTP request for an unconfirmed account asks the user to confirm their email", async () => {
+    Auth.initiateOtpSignIn.mockRejectedValueOnce({
+      code: "UserNotConfirmedException",
+      message: "x",
+    });
+    await requestOtp(root);
+    expect(root.querySelector("#otp-request-error").textContent).toBe(
+      "Please confirm your email first",
+    );
+  });
+
+  it("OTP request for an account that cannot use codes says so", async () => {
+    Auth.initiateOtpSignIn.mockRejectedValueOnce({ code: "NotAuthorizedException", message: "x" });
+    await requestOtp(root);
+    expect(root.querySelector("#otp-request-error").textContent).toContain(
+      "Email codes aren't available",
+    );
+  });
+
+  it("login error messages are announced to screen readers", () => {
+    LoginView.mount(root, { otpEnabled: true });
+    const errors = root.querySelectorAll("p.error");
+    expect(errors.length).toBeGreaterThan(0);
+    errors.forEach((el) => expect(el.getAttribute("role")).toBe("alert"));
+  });
+
+  it("moving between cards moves focus to the new card's heading", () => {
+    LoginView.mount(root, { otpEnabled: true });
+    document.body.appendChild(root);
+    root.querySelector("#show-otp-sign-in").click();
+    expect(document.activeElement).toBe(root.querySelector("#otp-request-card h1"));
+    root.querySelector("#otp-back-to-sign-in").click();
+    expect(document.activeElement).toBe(root.querySelector("#sign-in-card h1"));
+  });
+
   it("OTP request shows the verify card", async () => {
     await goToOtpVerify(root);
     expect(Auth.initiateOtpSignIn).toHaveBeenCalledWith(TEST_EMAIL);
