@@ -1,5 +1,7 @@
 """Tests for the emailed one-time-code Cognito triggers."""
 
+from typing import Any
+
 import pytest
 
 from documentai_api.cognito_triggers import otp_create, otp_define, otp_verify
@@ -59,7 +61,7 @@ def _verify_event(answer: object, expected: str = EMAILED_CODE) -> dict[str, obj
     }
 
 
-def _sent_to(ses) -> list[str]:
+def _sent_to(ses: Any) -> list[str]:
     return [call.kwargs["Destination"]["ToAddresses"][0] for call in ses.send_email.call_args_list]
 
 
@@ -136,7 +138,9 @@ def test_create_carries_the_code_in_challenge_metadata(ses):
 
 
 def test_create_reuses_the_code_and_sends_nothing_on_retry(ses):
-    session = [{"challengeMetadata": otp_create.CODE_PREFIX + EMAILED_CODE}]
+    session: list[dict[str, object]] = [
+        {"challengeMetadata": otp_create.CODE_PREFIX + EMAILED_CODE}
+    ]
 
     response = otp_create.handler(_create_event(session=session), None)["response"]
 
@@ -176,7 +180,9 @@ def test_create_swallows_send_errors_for_unknown_users(ses):
 
 
 def test_create_sends_nothing_on_retry_for_unknown_users(ses):
-    session = [{"challengeMetadata": otp_create.CODE_PREFIX + EMAILED_CODE}]
+    session: list[dict[str, object]] = [
+        {"challengeMetadata": otp_create.CODE_PREFIX + EMAILED_CODE}
+    ]
 
     otp_create.handler(_create_event(attributes={}, session=session), None)
 
@@ -186,7 +192,7 @@ def test_create_sends_nothing_on_retry_for_unknown_users(ses):
 def test_ses_client_uses_the_configured_region_and_is_built_once(mocker, monkeypatch):
     monkeypatch.setenv("SES_REGION", "us-west-2")
     otp_create._ses_client.cache_clear()
-    build = mocker.patch.object(otp_create.boto3, "client")
+    build = mocker.patch("documentai_api.cognito_triggers.otp_create.boto3.client")
 
     otp_create._ses_client()
     otp_create._ses_client()
