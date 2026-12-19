@@ -476,11 +476,13 @@ usage-digest-lambda: _require-jq ## Invoke the deployed usage-digest Lambda; sen
 openapi-spec: ## Export openapi spec to docs directory and regenerate Postman collection and API tree diagram
 	@echo "==> Exporting OpenAPI spec"
 	@$(PY_RUN_CMD) export-openapi > $(APP_DOCS_DIR)/spec/openapi.json
+	@printf '\033[32m%s\033[0m\n' "Wrote docs/$(APP_NAME)/spec/openapi.json"
 	@echo "==> Rendering API tree diagram"
 	@python3 $(APP_DOCS_DIR)/spec/generate_api_tree.py > $(APP_DOCS_DIR)/media/diagrams/api-tree.svg
+	@printf '\033[32m%s\033[0m\n' "Wrote docs/$(APP_NAME)/media/diagrams/api-tree.svg"
 	@echo "==> Regenerating Postman collection"
 	@out=$$($(MAKE) --no-print-directory postman 2>&1) || { echo "$$out"; exit 1; }
-	@echo "Updated docs/$(APP_NAME)/spec/openapi.json, spec/DocumentAI.postman_collection.json, media/diagrams/api-tree.svg"
+	@printf '\033[32m%s\033[0m\n' "Wrote docs/$(APP_NAME)/spec/DocumentAI.postman_collection.json"
 
 postman: ## Regenerate the Postman collection from openapi.json
 	$(APP_DOCS_DIR)/spec/build.sh

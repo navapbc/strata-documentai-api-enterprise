@@ -15,6 +15,7 @@ from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.metrics import (
     METRICS_USAGE_REPORT_DAILY_S3_PREFIX,
     METRICS_USAGE_REPORT_S3_PREFIX,
+    USAGE_FIRST_REPORT_YEAR,
     MetricsGranularity,
 )
 from documentai_api.constants.processing import OutputFormatType
@@ -24,7 +25,9 @@ from documentai_api.models.usage import (
     DailyUsage,
     DailyUsageResponse,
     MonthlyUsageResponse,
+    MonthTotals,
     TenantUsage,
+    YtdUsageResponse,
 )
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.auth import verify_jwt_with_role
@@ -110,35 +113,97 @@ async def _read_daily_usage(bucket: str, month: str, tenant_id: str | None) -> l
     return [r for r in results if r is not None]
 
 
+async def _merge_current_month_live(
+    bucket: str, month: str, tenants_raw: list[dict[str, Any]], effective_tenant: str | None
+) -> None:
+    """Merge today's live aggregator numbers into tenants_raw in-place.
+
+    Only called when month == current UTC month. Mutates tenants_raw.
+    """
+    from documentai_api.schemas.tenants import TenantRecord
+    from documentai_api.utils.metrics import _get_daily_metrics
+    from documentai_api.utils.tenants import list_tenants
+
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+
+    if effective_tenant:
+        tenant_ids = [effective_tenant]
+    else:
+        report_tids = {t["tenant_id"] for t in tenants_raw}
+        try:
+            active = await asyncio.to_thread(list_tenants, active_only=False)
+            tenant_ids = list(report_tids | {t[TenantRecord.TENANT_ID] for t in active})
+        except Exception:
+            logger.warning("tenant registry unavailable; falling back to report tenants only")
+            tenant_ids = list(report_tids)
+
+    today_results = await asyncio.gather(
+        *[asyncio.to_thread(_get_daily_metrics, bucket, today, today, tid) for tid in tenant_ids]
+    )
+
+    for tid, today_metrics in zip(tenant_ids, today_results, strict=True):
+        today_stats = today_metrics.get("daily_stats", [])
+        if not today_stats:
+            continue
+        additions = UsageStats.from_aggregator(today_stats[0])
+        matched = next((t for t in tenants_raw if t.get("tenant_id") == tid), None)
+        if matched:
+            merged = UsageStats.sum([UsageStats.from_dict(matched), additions])
+            matched.update(merged.to_dict())
+        else:
+            tenants_raw.append({"tenant_id": tid, **additions.to_dict()})
+
+
+async def _get_ytd_usage(bucket: str, year: int, tenant_id: str | None) -> YtdUsageResponse:
+    """Aggregate monthly usage reports Jan through current month for a given year."""
+    now = datetime.now(UTC)
+    last_month = now.month if now.year == year else 12
+    current_month = now.strftime("%Y-%m")
+    months = [f"{year}-{m:02d}" for m in range(1, last_month + 1)]
+
+    reports: list[list[dict[str, Any]]] = list(
+        await asyncio.gather(*[asyncio.to_thread(_read_monthly_report, bucket, m) for m in months])
+    )
+
+    for i, month in enumerate(months):
+        if month == current_month:
+            await _merge_current_month_live(bucket, month, reports[i], tenant_id)
+            break
+
+    month_totals = []
+    for month, tenants_raw in zip(months, reports, strict=True):
+        if tenant_id:
+            tenants_raw = [t for t in tenants_raw if t.get("tenant_id") == tenant_id]
+        totals = UsageStats()
+        for t in tenants_raw:
+            totals = UsageStats.sum([totals, UsageStats.from_dict(t)])
+        d = totals.to_dict()
+        d.pop("by_model", None)
+        month_totals.append(MonthTotals(month=month, **d))
+
+    return YtdUsageResponse(year=year, months=month_totals)
+
+
 @router.get("", response_model=None)
 async def get_usage(
     claims: AdminClaims,
     is_hide_sensitive_data: IsHideSensitiveData,
     month: str | None = None,
+    year: int | None = None,
     tenant_id: str | None = None,
     granularity: MetricsGranularity = MetricsGranularity.MONTHLY,
     output_format: OutputFormat = OutputFormatType.JSON,
-) -> MonthlyUsageResponse | DailyUsageResponse | Response:
-    """Get usage report for a given month.
+) -> MonthlyUsageResponse | DailyUsageResponse | YtdUsageResponse | Response:
+    """Get usage report for a given month or year.
 
     granularity=monthly: per-tenant totals for the month.
     granularity=daily: per-day breakdown for a specific tenant or global.
+    granularity=ytd: per-month totals for the year (Jan through current month).
 
     Super-admins see all tenants (or filter with ?tenant_id=X).
     Tenant-admins see only their own.
-    Defaults to the current month if not specified.
+    Defaults to the current month/year if not specified.
     """
-    if not month:
-        month = datetime.now(UTC).strftime("%Y-%m")
-    else:
-        try:
-            datetime.strptime(month, "%Y-%m")
-        except ValueError:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="month must be in YYYY-MM format",
-            ) from None
-
     aws_config = get_env_config()
     bucket = aws_config.ddb_export_bucket_name
     if not bucket:
@@ -150,6 +215,30 @@ async def get_usage(
     scope = tenant_scope(claims)
     # Tenant-admins are locked to their own; super-admins can optionally filter.
     effective_tenant = scope or tenant_id
+
+    if granularity == MetricsGranularity.YTD:
+        target_year = year or datetime.now(UTC).year
+        current_year = datetime.now(UTC).year
+        if not (USAGE_FIRST_REPORT_YEAR <= target_year <= current_year):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"year must be between {USAGE_FIRST_REPORT_YEAR} and {current_year}",
+            )
+        ytd = await _get_ytd_usage(bucket, target_year, effective_tenant)
+        if output_format == OutputFormatType.CSV:
+            return build_csv_response([m.model_dump(by_alias=True) for m in ytd.months])
+        return ytd
+
+    if not month:
+        month = datetime.now(UTC).strftime("%Y-%m")
+    else:
+        try:
+            datetime.strptime(month, "%Y-%m")
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="month must be in YYYY-MM format",
+            ) from None
 
     if granularity == MetricsGranularity.DAILY:
         # Prior days: deduped files from usage_report job.
@@ -165,44 +254,9 @@ async def get_usage(
     # Monthly
     tenants_raw = _read_monthly_report(bucket, month)
 
-    # If viewing the current month, add today's live metrics to each tenant
-    # so monthly totals stay congruent with the daily view.
     current_month = datetime.now(UTC).strftime("%Y-%m")
     if month == current_month:
-        today = datetime.now(UTC).strftime("%Y-%m-%d")
-        from documentai_api.schemas.tenants import TenantRecord
-        from documentai_api.utils.metrics import _get_daily_metrics
-        from documentai_api.utils.tenants import list_tenants
-
-        if effective_tenant:
-            tenant_ids = [effective_tenant]
-        else:
-            report_tids = {t["tenant_id"] for t in tenants_raw}
-            try:
-                active = await asyncio.to_thread(list_tenants, active_only=False)
-                tenant_ids = list(report_tids | {t[TenantRecord.TENANT_ID] for t in active})
-            except Exception:
-                logger.warning("tenant registry unavailable; falling back to report tenants only")
-                tenant_ids = list(report_tids)
-
-        today_results = await asyncio.gather(
-            *[
-                asyncio.to_thread(_get_daily_metrics, bucket, today, today, tid)
-                for tid in tenant_ids
-            ]
-        )
-
-        for tid, today_metrics in zip(tenant_ids, today_results, strict=True):
-            today_stats = today_metrics.get("daily_stats", [])
-            if not today_stats:
-                continue
-            additions = UsageStats.from_aggregator(today_stats[0])
-            matched = next((t for t in tenants_raw if t.get("tenant_id") == tid), None)
-            if matched:
-                merged = UsageStats.sum([UsageStats.from_dict(matched), additions])
-                matched.update(merged.to_dict())
-            else:
-                tenants_raw.append({"tenant_id": tid, **additions.to_dict()})
+        await _merge_current_month_live(bucket, month, tenants_raw, effective_tenant)
 
     if effective_tenant:
         tenants_raw = [t for t in tenants_raw if t.get("tenant_id") == effective_tenant]

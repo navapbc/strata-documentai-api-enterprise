@@ -74,6 +74,8 @@ def _check_span(start_date: str, end_date: str, granularity: MetricsGranularity)
     end = datetime.strptime(end_date, "%Y-%m-%d")
     days = (end - start).days
 
+    if granularity == MetricsGranularity.YTD:
+        raise ValueError("ytd granularity is not supported for metrics")
     if granularity == MetricsGranularity.DAILY and days > MAX_DAILY_SPAN:
         raise ValueError(f"Daily range cannot exceed {MAX_DAILY_SPAN} days")
     if granularity == MetricsGranularity.MONTHLY:

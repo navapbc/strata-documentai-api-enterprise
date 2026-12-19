@@ -2,7 +2,8 @@
  * Date range picker component.
  *
  * Usage:
- *   const picker = mount(root);
+ *   const picker = mount(root, { placeholder, defaultPreset, requireRange });
+ *   // requireRange: true removes the empty placeholder option (a range is always selected)
  *   picker.getRange();         // { dateFrom, dateTo } as YYYY-MM-DD strings or null
  *   picker.onChange(cb);       // cb called with { dateFrom, dateTo } on change
  *   picker.reset();            // resets to default preset, hides custom inputs
@@ -13,7 +14,10 @@ function fmt(d) {
   return d.toISOString().slice(0, 10);
 }
 
-export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {}) {
+export function mount(
+  root,
+  { placeholder = "Any date", defaultPreset = "", requireRange = false } = {},
+) {
   root.innerHTML = `
 <select class="drp-preset" aria-label="Date range preset">
   <option value=""></option>
@@ -35,7 +39,14 @@ export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {
   </div>
 </div>
 `;
-  root.querySelector(".drp-preset option[value='']").textContent = placeholder;
+  const placeholderOpt = root.querySelector(".drp-preset option[value='']");
+  if (requireRange) {
+    // A required range has no valid "empty" choice, so don't offer one.
+    placeholderOpt.remove();
+    defaultPreset = defaultPreset || "30";
+  } else {
+    placeholderOpt.textContent = placeholder;
+  }
 
   const preset = root.querySelector(".drp-preset");
   const customEl = root.querySelector(".drp-custom");
@@ -96,7 +107,7 @@ export function mount(root, { placeholder = "Any date", defaultPreset = "" } = {
   }
 
   function reset() {
-    preset.value = "";
+    preset.value = requireRange ? defaultPreset : "";
     fromInput.value = "";
     toInput.value = "";
     customEl.classList.add("hidden");
