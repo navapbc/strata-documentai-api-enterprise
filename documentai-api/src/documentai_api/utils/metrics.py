@@ -135,7 +135,8 @@ def _map_response_codes(stats: dict[str, Any]) -> dict[str, Any]:
         return stats
     mapped = {}
     for code, count in stats["by_response_code"].items():
-        display = ResponseCodes.get_message(code)
+        rc = ResponseCodes.from_str(code)
+        display = ResponseCodes.get_message(rc) if rc else ""
         key = f"{code} - {display}" if display else code
         mapped[key] = count
     stats["by_response_code"] = mapped

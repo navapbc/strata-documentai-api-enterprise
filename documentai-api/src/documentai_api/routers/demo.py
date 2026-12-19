@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from documentai_api.config.env import get_app_config, get_env_config
+from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.defaults import BedrockDefaults, PresignedUrlDefaults
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.processing import ProcessStatus, UploadMethod
@@ -41,7 +42,7 @@ from documentai_api.utils.s3 import (
 )
 from documentai_api.utils.uploads import generate_unique_filename
 
-router = APIRouter(prefix="/v1/demo")
+router = APIRouter(prefix="/v1/demo", tags=[ApiVisualizationTag.DEMO])
 
 logger = get_logger(__name__)
 _bearer_scheme = HTTPBearer(auto_error=False)

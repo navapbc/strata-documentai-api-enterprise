@@ -315,7 +315,9 @@ def _process_record(record: dict[str, Any], stats: dict[str, Any]) -> None:
         stats["total_textract_extractions"] += 1
 
     # count docs that reached validation (blueprint matched or Textract)
-    if ResponseCodes.is_document_type_identified(response_code):
+    if (rc := ResponseCodes.from_str(response_code)) and ResponseCodes.is_document_type_identified(
+        rc
+    ):
         stats["total_documents_recognized"] += 1
 
     # count by hour

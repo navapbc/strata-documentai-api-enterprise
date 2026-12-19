@@ -166,7 +166,7 @@ def _evaluate_key(key: str, ddb_record: dict[str, Any]) -> EvaluationEntry:
 
 
 def _build_evaluations(
-    response_code: str | None, ddb_record: dict[str, Any]
+    response_code: ResponseCodes | None, ddb_record: dict[str, Any]
 ) -> dict[str, EvaluationEntry]:
     """Build the full fixed evaluation key set for a given response code."""
     if response_code is None:
@@ -254,6 +254,7 @@ async def get_document_evaluation(job_id: uuid.UUID, auth: AuthUser) -> Evaluati
         raise HTTPException(status_code=400, detail="Document has not finished processing yet")
 
     response_code = job_status.ddb_record.get(DocumentMetadata.RESPONSE_CODE)
+    response_code = ResponseCodes(response_code) if response_code else None
     created_at = job_status.ddb_record.get(DocumentMetadata.CREATED_AT)
     evaluations = _build_evaluations(response_code, job_status.ddb_record)
 

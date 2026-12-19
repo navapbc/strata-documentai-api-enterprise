@@ -6,6 +6,7 @@ from documentai_api.constants.api import V1JobStatus
 from documentai_api.constants.processing import ProcessStatus
 from documentai_api.models.base import BaseApiResponse
 from documentai_api.utils.response_builder import present_v1_response
+from documentai_api.utils.response_codes import ResponseCodes
 
 
 class UploadAsyncResponse(BaseApiResponse):
@@ -25,7 +26,7 @@ class JobStatusResponse(BaseApiResponse):
     fields: dict[str, Any] | None = None
     error: str | None = None
     additional_info: str | None = None
-    response_code: str | None = None
+    response_code: ResponseCodes | None = None
     response_message: str | None = None
     missing_required_field_list: list[str] | None = None
     below_extraction_confidence_floor: bool | None = None

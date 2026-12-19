@@ -80,14 +80,14 @@ def _detect_standard_form(
 class _BlurOutcome:
     blur_result: BlurResult | None
     process_status: str | None  # None = not terminal, continue to preclassification
-    response_code: str | None
+    response_code: ResponseCodes | None
     lines: list[TextractLine] = field(default_factory=list)
 
 
 @dataclass
 class _PreclassificationOutcome:
     process_status: str
-    response_code: str
+    response_code: ResponseCodes
     pre_classification: PreClassificationDdbFields | None
     is_identity_document: bool
 

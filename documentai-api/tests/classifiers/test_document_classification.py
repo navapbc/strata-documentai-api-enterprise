@@ -64,7 +64,7 @@ def test_classify_functions(
         validation_passed=True,
         document_category=None,
         matched_document_class=None,
-        response_code="000",
+        response_code=ResponseCodes.SUCCESS,
         response_message="ok",
     )
     mock_get_response = mocker.patch(
@@ -124,7 +124,7 @@ def test_classify_as_ai_consent_declined(mocker):
         validation_passed=True,
         document_category=None,
         matched_document_class=None,
-        response_code="000",
+        response_code=ResponseCodes.SUCCESS,
         response_message="ok",
     )
     mock_get_response = mocker.patch(
@@ -168,7 +168,7 @@ def test_classify_as_no_match_writes_method_response_and_falls_through(function,
         validation_passed=True,
         document_category=None,
         matched_document_class=None,
-        response_code="000",
+        response_code=ResponseCodes.SUCCESS,
         response_message="ok",
     )
     mocker.patch(f"{_MODULE}.get_internal_api_response", return_value=fake_response)
@@ -189,7 +189,7 @@ def test_classify_as_malware_quarantined(mocker):
         validation_passed=True,
         document_category=None,
         matched_document_class=None,
-        response_code="000",
+        response_code=ResponseCodes.SUCCESS,
         response_message="ok",
     )
     mock_get_response = mocker.patch(

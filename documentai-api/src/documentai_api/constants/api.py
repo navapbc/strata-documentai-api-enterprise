@@ -1,3 +1,6 @@
+from enum import StrEnum
+
+
 class ApiMetadata:
     VERSION = "v1"
     TITLE = "Document AI API"
@@ -6,7 +9,7 @@ class ApiMetadata:
     DEFAULT_TIMEOUT = 30
 
 
-class V1JobStatus:
+class V1JobStatus(StrEnum):
     """jobStatus values used in v1 API responses.
 
     These are the external-facing status strings written into v1ApiResponseJson
@@ -21,7 +24,7 @@ class V1JobStatus:
     PROCESSING = "processing"
 
 
-class ApiVisualizationTag:
+class ApiVisualizationTag(StrEnum):
     ADMIN_API_KEYS = "Admin:API Keys"
     ADMIN_AUDIT_LOG = "Admin:Audit Log"
     ADMIN_BLUEPRINTS = "Admin:Blueprints"
@@ -29,11 +32,13 @@ class ApiVisualizationTag:
     ADMIN_COMPARE = "Admin:Compare"
     ADMIN_DOCUMENTS = "Admin:Documents"
     ADMIN_TENANTS = "Admin:Tenants"
+    ADMIN_USAGE = "Admin:Usage"
     ADMIN_USERS = "Admin:Users"
     BUILDS_LIFECYCLE = "Builds:Lifecycle"
     BUILDS_PAGES = "Builds:Pages"
     BUILDS_STATUS = "Builds:Status"
     CONFIG_RULES = "Config:Rules"
+    DEMO = "Demo"
     DICTIONARY_FIELDS = "Dictionary:Fields"
     DICTIONARY_REFERENCE = "Dictionary:Reference"
     DICTIONARY_SCHEMAS = "Dictionary:Schemas"
@@ -41,3 +46,4 @@ class ApiVisualizationTag:
     DOCUMENTS_QUERY = "Documents:Query"
     DOCUMENTS_UPLOAD = "Documents:Upload"
     IDENTITY = "Identity"
+    SYSTEM = "System"

@@ -117,6 +117,13 @@ jobs:
           git diff --exit-code docs/documentai-api/spec/openapi.json \
             || { echo "::error::openapi.json is stale - run 'make openapi-spec' and commit."; exit 1; }
 
+      - name: Fail if the API tree diagram drifted from the spec
+        if: needs.changes.outputs.relevant == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          git diff --exit-code docs/documentai-api/media/diagrams/api-tree.svg \
+            || { echo "::error::api-tree.svg is stale - run 'make openapi-spec' and commit."; exit 1; }
+
       - name: Verify the Postman collection matches the spec
         if: needs.changes.outputs.relevant == 'true'
         working-directory: ${{ github.workspace }}
