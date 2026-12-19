@@ -1,6 +1,7 @@
 """Response models for dictionary endpoints."""
 
 from documentai_api.models.base import BaseApiResponse
+from documentai_api.utils.response_codes import ResponseCodes
 
 
 class DictionaryFieldItem(BaseApiResponse):
@@ -42,7 +43,7 @@ class DictionarySchemaDetailResponse(BaseApiResponse):
 
 
 class DictionaryResponseCodeItem(BaseApiResponse):
-    code: str
+    code: ResponseCodes
     message: str
 
 

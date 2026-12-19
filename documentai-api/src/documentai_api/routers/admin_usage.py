@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from documentai_api.annotations import AdminClaims, IsHideSensitiveData, OutputFormat
 from documentai_api.config.env import get_env_config
+from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.metrics import (
     METRICS_USAGE_REPORT_DAILY_S3_PREFIX,
     METRICS_USAGE_REPORT_S3_PREFIX,
@@ -35,6 +36,7 @@ logger = get_logger(__name__)
 
 router = APIRouter(
     prefix="/v1/admin/usage",
+    tags=[ApiVisualizationTag.ADMIN_USAGE],
     dependencies=[Depends(verify_jwt_with_role)],
 )
 

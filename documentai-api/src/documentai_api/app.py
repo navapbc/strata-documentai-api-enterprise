@@ -10,7 +10,7 @@ from fastapi.routing import APIRoute
 from mangum import Mangum
 
 from documentai_api.config.env import get_app_config
-from documentai_api.constants.api import ApiMetadata
+from documentai_api.constants.api import ApiMetadata, ApiVisualizationTag
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.logging import get_logger
 from documentai_api.models.config import ConfigResponse, HealthResponse
@@ -179,17 +179,17 @@ def discover_endpoints(app: FastAPI) -> dict[str, str]:
 # =============================================================================
 
 
-@app.get("/")
+@app.get("/", tags=[ApiVisualizationTag.SYSTEM])
 def root() -> dict[str, Any]:
     return {"message": ApiMetadata.TITLE, "status": "healthy"}
 
 
-@app.get("/health")
+@app.get("/health", tags=[ApiVisualizationTag.SYSTEM])
 async def health() -> HealthResponse:
     return HealthResponse(message="healthy")
 
 
-@app.get("/config", dependencies=[Depends(verify_api_key)])
+@app.get("/config", tags=[ApiVisualizationTag.SYSTEM], dependencies=[Depends(verify_api_key)])
 def get_config() -> ConfigResponse:
     endpoints = discover_endpoints(app)
     app_config = get_app_config()

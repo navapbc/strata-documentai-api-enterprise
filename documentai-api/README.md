@@ -109,30 +109,22 @@ make start-local
 | `make format` | Ruff formatter |
 | `make postman` | Regenerate Postman collection from OpenAPI spec |
 
-### Using tasks.py (cross-platform, Windows/macOS/Linux)
+### Without Make (Windows PowerShell, etc.)
 
-For environments without Make (e.g. Windows PowerShell), use the task runner:
+Make targets are thin wrappers over `uv`, so run the underlying commands directly (from `documentai-api/`):
 
-```bash
-uv run tasks.py <task> [args...]
-```
+| Task | Command |
+|------|---------|
+| Tests | `uv run --frozen pytest` (add `-n auto` to run in parallel) |
+| Tests with coverage | `uv run --frozen pytest --cov=src/documentai_api --cov-branch --cov-report=term-missing` |
+| Format | `uv run --frozen ruff format .` |
+| Lint (auto-fix) | `uv run --frozen ruff check --fix .` |
+| Type check | `uv run --frozen mypy src` |
+| Lockfile up to date | `uv lock --check` |
+| Dev server with reload | `uv run --frozen uvicorn documentai_api.app:app --reload` |
+| Export OpenAPI spec | `uv run --frozen export-openapi` |
 
-| Command | Description |
-|---------|-------------|
-| `uv run tasks.py test` | Run pytest suite |
-| `uv run tasks.py test-coverage` | Tests with coverage report |
-| `uv run tasks.py test-parallel` | Tests in parallel |
-| `uv run tasks.py check` | All checks (read-only: format check, lint, test) |
-| `uv run tasks.py precommit` | Pre-push: format, lint (with fix), test |
-| `uv run tasks.py format` | Format code |
-| `uv run tasks.py lint` | Lint with auto-fix |
-| `uv run tasks.py lint-check` | Lint without modifying |
-| `uv run tasks.py typecheck` | Type check with mypy |
-| `uv run tasks.py dev` | Start server with reload |
-| `uv run tasks.py start` | Start server (production mode) |
-| `uv run tasks.py openapi-spec` | Export OpenAPI spec to docs |
-| `uv run tasks.py clean` | Remove build artifacts |
-| `uv run tasks.py help` | Show all available tasks |
+The Make targets that use Docker, bash, or the AWS CLI (`openapi-spec`, `postman`, `diagrams`, deploys) are not covered here; use WSL or Git Bash for those.
 
 ## Configuration
 
@@ -172,6 +164,12 @@ Full API documentation is available at `/docs` (Swagger UI) and `/openapi.json` 
 A [Postman collection](../docs/documentai-api/spec/DocumentAI.postman_collection.json) is committed with local-dev defaults pre-configured (baseUrl `localhost:8000`, `API-Key: local-dev-key`). Import it directly or regenerate with `make postman`.
 
 Runtime behavior can be toggled without redeploying via [feature flags](../docs/documentai-api/feature-flags.md) stored in SSM Parameter Store. Response codes are documented in [response-codes.md](../docs/documentai-api/response-codes.md).
+
+### API overview
+
+Endpoints grouped by OpenAPI tag. The diagram is generated from the committed spec by `make openapi-spec`.
+
+![API tree](../docs/documentai-api/media/diagrams/api-tree.svg)
 
 ### Document Processing (API-Key auth)
 

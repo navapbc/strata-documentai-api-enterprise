@@ -33,7 +33,7 @@ def present_v1_response(v1_response: dict[str, Any]) -> dict[str, Any]:
 
 def get_internal_api_response(
     object_key: str,
-    response_code: str,
+    response_code: ResponseCodes,
     matched_document_class: str | None,
     user_provided_document_category: str | None = None,
 ) -> InternalApiResponse:

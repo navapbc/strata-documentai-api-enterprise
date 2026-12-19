@@ -8,6 +8,7 @@ from typing import Any, Self
 from documentai_api.constants.processing import ProcessStatus
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.extraction import ExtractionResult
+from documentai_api.utils.response_codes import ResponseCodes
 
 
 @dataclass
@@ -49,7 +50,7 @@ class InternalApiResponse:
     validation_passed: bool
     document_category: str | None
     matched_document_class: str | None
-    response_code: str
+    response_code: ResponseCodes
     response_message: str
 
 

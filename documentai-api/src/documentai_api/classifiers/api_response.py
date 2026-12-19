@@ -189,7 +189,7 @@ def _resolve_response_code(
     job_status: str,
     ddb_record: dict[str, Any],
     missing_required: list[str] | None = None,
-) -> tuple[str | None, bool]:
+) -> tuple[ResponseCodes | None, bool]:
     category_match = ddb_record.get(DocumentMetadata.PRECLASSIFICATION_CATEGORY_MATCH)
 
     if job_status == ProcessStatus.SUCCESS.value:

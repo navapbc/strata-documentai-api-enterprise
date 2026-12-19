@@ -2800,6 +2800,9 @@
     },
     "/v1/admin/usage": {
       "get": {
+        "tags": [
+          "Admin:Usage"
+        ],
         "summary": "Get Usage",
         "description": "Get usage report for a given month.\n\ngranularity=monthly: per-tenant totals for the month.\ngranularity=daily: per-day breakdown for a specific tenant or global.\n\nSuper-admins see all tenants (or filter with ?tenant_id=X).\nTenant-admins see only their own.\nDefaults to the current month if not specified.",
         "operationId": "get_usage_v1_admin_usage_get",
@@ -3308,6 +3311,9 @@
     },
     "/v1/demo/documents/presigned-url": {
       "post": {
+        "tags": [
+          "Demo"
+        ],
         "summary": "Create Demo Presigned Upload Url",
         "description": "Generate a presigned POST URL for direct S3 upload from the demo UI.",
         "operationId": "create_demo_presigned_upload_url_v1_demo_documents_presigned_url_post",
@@ -3355,6 +3361,9 @@
     },
     "/v1/demo/documents": {
       "post": {
+        "tags": [
+          "Demo"
+        ],
         "summary": "Create Demo Document",
         "description": "Upload a document via the demo pipeline.",
         "operationId": "create_demo_document_v1_demo_documents_post",
@@ -3400,6 +3409,9 @@
         }
       },
       "get": {
+        "tags": [
+          "Demo"
+        ],
         "summary": "List Demo Documents",
         "description": "List demo documents for the authenticated user.",
         "operationId": "list_demo_documents_v1_demo_documents_get",
@@ -3465,6 +3477,9 @@
     },
     "/v1/demo/documents/{job_id}": {
       "get": {
+        "tags": [
+          "Demo"
+        ],
         "summary": "Get Demo Document",
         "description": "Get demo document detail by job ID.",
         "operationId": "get_demo_document_v1_demo_documents__job_id__get",
@@ -3533,6 +3548,9 @@
     },
     "/v1/demo/documents/{job_id}/preview": {
       "get": {
+        "tags": [
+          "Demo"
+        ],
         "summary": "Get Demo Document Preview",
         "description": "Get presigned URL for previewing a demo document.",
         "operationId": "get_demo_document_preview_v1_demo_documents__job_id__preview_get",
@@ -4478,6 +4496,9 @@
     },
     "/": {
       "get": {
+        "tags": [
+          "System"
+        ],
         "summary": "Root",
         "operationId": "root__get",
         "responses": {
@@ -4498,6 +4519,9 @@
     },
     "/health": {
       "get": {
+        "tags": [
+          "System"
+        ],
         "summary": "Health",
         "operationId": "health_health_get",
         "responses": {
@@ -4516,6 +4540,9 @@
     },
     "/config": {
       "get": {
+        "tags": [
+          "System"
+        ],
         "summary": "Get Config",
         "operationId": "get_config_config_get",
         "responses": {
@@ -6765,13 +6792,12 @@
           "responseCode": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ResponseCodes"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Responsecode"
+            ]
           },
           "contentType": {
             "type": "string",
@@ -6977,13 +7003,12 @@
           "responseCode": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ResponseCodes"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Responsecode"
+            ]
           },
           "matchedDocumentClass": {
             "anyOf": [
@@ -7198,13 +7223,12 @@
           "responseCode": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ResponseCodes"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Responsecode"
+            ]
           },
           "responseCodeDescription": {
             "anyOf": [
@@ -7505,13 +7529,12 @@
           "responseCode": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ResponseCodes"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Responsecode"
+            ]
           },
           "responseMessage": {
             "anyOf": [
@@ -8068,6 +8091,29 @@
           "maxSizeBytes"
         ],
         "title": "PresignedUploadResponse"
+      },
+      "ResponseCodes": {
+        "type": "string",
+        "enum": [
+          "000",
+          "002",
+          "003",
+          "004",
+          "005",
+          "006",
+          "101",
+          "102",
+          "103",
+          "104",
+          "105",
+          "106",
+          "107",
+          "108",
+          "400",
+          "401",
+          "999"
+        ],
+        "title": "ResponseCodes"
       },
       "SlackConfigRequest": {
         "properties": {

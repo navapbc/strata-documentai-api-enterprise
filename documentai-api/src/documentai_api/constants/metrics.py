@@ -35,7 +35,7 @@ class TimingMetrics:
     BDA_WAIT_TIME = "bda_wait_time"
 
 
-class AthenaQueryStatus:
+class AthenaQueryStatus(StrEnum):
     """AWS Athena query execution states.
 
     See: https://docs.aws.amazon.com/athena/latest/APIReference/API_QueryExecutionStatus.html

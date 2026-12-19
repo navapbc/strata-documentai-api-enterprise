@@ -79,7 +79,7 @@ def _write_terminal_status(
 
 def classify_as_success(
     object_key: str,
-    response_code: str,
+    response_code: ResponseCodes,
     data: ClassificationData,
     extraction_method: ExtractMethod,
     below_extraction_confidence_floor: bool = False,
