@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from documentai_api.constants.metrics import USAGE_FIRST_REPORT_YEAR
 from documentai_api.generated.env_var_names_generated import EnvVarNames
 from tests.helpers.fixtures.claims import (
     SUPER_ADMIN_CLAIMS,
@@ -448,6 +449,164 @@ def test_monthly_current_month_graceful_degradation_on_registry_failure(
     assert len(data["tenants"]) == 1
     assert data["tenants"][0]["tenantId"] == TENANT_ADMIN_ID
     assert data["tenants"][0]["totalRecords"] == TENANT_ADMIN["total_records"] + 2  # type: ignore[operator]
+
+
+##############################################################################
+# YTD
+##############################################################################
+
+
+@pytest.fixture
+def seeded_ytd(metrics_bucket):
+    _put_monthly_report(metrics_bucket, "2026-01", [TENANT_ADMIN, OTHER_TENANT])
+    _put_monthly_report(metrics_bucket, "2026-02", [TENANT_ADMIN])
+    # 2026-03 intentionally missing
+
+
+def test_ytd_returns_months_in_order(api_client, seeded_ytd):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "2026"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["year"] == 2026
+    assert data["granularity"] == "ytd"
+    assert [m["month"] for m in data["months"]] == ["2026-01", "2026-02", "2026-03"]
+
+
+def test_ytd_aggregates_tenants_per_month(api_client, seeded_ytd):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "2026"})
+    assert response.status_code == 200
+    months_by_month = {m["month"]: m for m in response.json()["months"]}
+    # Jan: TENANT_ADMIN (100) + OTHER_TENANT (50) = 150
+    assert months_by_month["2026-01"]["totalRecords"] == 150
+    # Feb: TENANT_ADMIN only (100)
+    assert months_by_month["2026-02"]["totalRecords"] == 100
+    # Mar: missing report, no live data -> 0
+    assert months_by_month["2026-03"]["totalRecords"] == 0
+
+
+def test_ytd_tenant_scoped(api_client, seeded_ytd):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        response = api_client.get(
+            USAGE_URL, params={"granularity": "ytd", "year": "2026", "tenant_id": TENANT_ADMIN_ID}
+        )
+    assert response.status_code == 200
+    months_by_month = {m["month"]: m for m in response.json()["months"]}
+    assert months_by_month["2026-01"]["totalRecords"] == TENANT_ADMIN["total_records"]
+
+
+def test_ytd_tenant_admin_locked_to_own_tenant(api_client, seeded_ytd):
+    from freezegun import freeze_time
+
+    override_jwt(TENANT_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "2026"})
+    assert response.status_code == 200
+    months_by_month = {m["month"]: m for m in response.json()["months"]}
+    assert months_by_month["2026-01"]["totalRecords"] == TENANT_ADMIN["total_records"]
+
+
+def test_ytd_defaults_to_current_year(api_client, metrics_bucket):
+    from datetime import UTC, datetime
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(USAGE_URL, params={"granularity": "ytd"})
+    assert response.status_code == 200
+    assert response.json()["year"] == datetime.now(UTC).year
+
+
+def test_ytd_month_count_matches_current_month_for_current_year(api_client, metrics_bucket):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-05-20"):
+        response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "2026"})
+    assert response.status_code == 200
+    assert len(response.json()["months"]) == 5
+
+
+def test_ytd_full_year_returns_12_months_for_past_year(api_client, metrics_bucket):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2027-06-01"):
+        response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "2026"})
+    assert response.status_code == 200
+    assert len(response.json()["months"]) == 12
+
+
+def test_ytd_current_month_includes_live_data(api_client, metrics_bucket):
+    """Current month in YTD includes today's live aggregator data, not just report.json."""
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        today = "2026-03-15"
+        _put_monthly_report(metrics_bucket, "2026-03", [TENANT_ADMIN])
+        metrics_bucket.put_object(
+            Key=f"aggregated/utc/date={today}/tenant={TENANT_ADMIN_ID}/stats.json",
+            Body=json.dumps(
+                {
+                    "date": today,
+                    "total_records": 5,
+                    "total_bda_invocations": 5,
+                    "usage_stats": {
+                        "total_file_size_bytes": 250000,
+                        "total_bda_pages": 5,
+                        "total_bedrock_input_tokens": 1000,
+                        "total_bedrock_output_tokens": 50,
+                    },
+                }
+            ),
+        )
+        response = api_client.get(
+            USAGE_URL,
+            params={"granularity": "ytd", "year": "2026", "tenant_id": TENANT_ADMIN_ID},
+        )
+    assert response.status_code == 200
+    months_by_month = {m["month"]: m for m in response.json()["months"]}
+    # report (100) + live today (5) = 105
+    assert months_by_month["2026-03"]["totalRecords"] == TENANT_ADMIN["total_records"] + 5  # type: ignore[operator]
+
+
+def test_ytd_csv_format(api_client, seeded_ytd):
+    from freezegun import freeze_time
+
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    with freeze_time("2026-03-15"):
+        response = api_client.get(
+            USAGE_URL, params={"granularity": "ytd", "year": "2026", "format": "csv"}
+        )
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    lines = response.text.strip().split("\n")
+    assert "month" in lines[0]
+    assert "totalRecords" in lines[0]
+    assert len(lines) == 4  # header + 3 months
+
+
+def test_ytd_invalid_year_returns_400(api_client, metrics_bucket):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(USAGE_URL, params={"granularity": "ytd", "year": "9999"})
+    assert response.status_code == 400
+
+
+def test_ytd_year_before_first_report_year_returns_400(api_client, metrics_bucket):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.get(
+        USAGE_URL, params={"granularity": "ytd", "year": str(USAGE_FIRST_REPORT_YEAR - 1)}
+    )
+    assert response.status_code == 400
 
 
 ##############################################################################

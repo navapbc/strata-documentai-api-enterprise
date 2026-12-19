@@ -9,10 +9,14 @@ METRICS_USAGE_REPORT_DAILY_S3_PREFIX = "usage-report/utc/date"
 
 ATHENA_QUERY_TIMEOUT_SECONDS = 300
 
+# First year with usage reports; bounds the usage YTD year selector.
+USAGE_FIRST_REPORT_YEAR = 2026
+
 
 class MetricsGranularity(StrEnum):
     DAILY = "daily"
     MONTHLY = "monthly"
+    YTD = "ytd"
 
 
 class MetricsAggregatorTargetDate:

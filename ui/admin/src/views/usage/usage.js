@@ -9,6 +9,9 @@ import html from "./usage.html";
 
 const tmpl = tpl(html);
 
+// First year with usage reports; keep in sync with USAGE_FIRST_REPORT_YEAR in constants/metrics.py.
+const FIRST_REPORT_YEAR = 2026;
+
 let _root;
 let _yearSelect, _monthSelect, _granularitySelect, _downloadBtn, _tableContainer, _empty;
 let _currentData = [];
@@ -27,21 +30,26 @@ export function mount(root) {
   _tableContainer = root.querySelector("#usage-table-container");
   _empty = root.querySelector("#usage-empty");
 
-  // Populate year select (current year back to 2025)
+  // Populate year select (current year back to FIRST_REPORT_YEAR)
   const now = new Date();
-  const currentYear = now.getFullYear();
-  for (let y = currentYear; y >= 2025; y--) {
+  // UTC so the offered years match the backend's UTC year bound.
+  const currentYear = now.getUTCFullYear();
+  for (let y = currentYear; y >= FIRST_REPORT_YEAR; y--) {
     const opt = document.createElement("option");
     opt.value = String(y);
     opt.textContent = String(y);
     _yearSelect.appendChild(opt);
   }
   _yearSelect.value = String(currentYear);
-  _monthSelect.value = String(now.getMonth() + 1).padStart(2, "0");
+  _monthSelect.value = String(now.getUTCMonth() + 1).padStart(2, "0");
 
   _yearSelect.addEventListener("change", load);
   _monthSelect.addEventListener("change", load);
-  _granularitySelect.addEventListener("change", load);
+  _granularitySelect.addEventListener("change", () => {
+    const isYtd = _granularitySelect.value === "ytd";
+    _monthSelect.closest(".filter-field").classList.toggle("hidden", isYtd);
+    load();
+  });
   _downloadBtn.addEventListener("click", downloadCsv);
 
   _tenantUnsub = TenantContext.onChange(() => load());
@@ -64,7 +72,8 @@ export function unmount(_root) {
 }
 
 async function load() {
-  const month = `${_yearSelect.value}-${_monthSelect.value}`;
+  const year = _yearSelect.value;
+  const month = `${year}-${_monthSelect.value}`;
   const tenantId = TenantContext.getTenantId();
   _currentGranularity = _granularitySelect.value;
   const thisLoad = ++_loadId;
@@ -76,20 +85,33 @@ async function load() {
   _tableContainer.querySelectorAll("table").forEach((t) => t.remove());
 
   try {
-    const resp = await UsageService.get({ month, granularity: _currentGranularity, tenantId });
+    let data;
+    if (_currentGranularity === "ytd") {
+      const resp = await UsageService.get({
+        year,
+        granularity: "ytd",
+        tenantId,
+      });
+      data = resp.months || [];
+    } else {
+      const resp = await UsageService.get({ month, granularity: _currentGranularity, tenantId });
+      if (_currentGranularity === "daily") {
+        data = _fillDailyGaps(month, resp.days || []);
+      } else {
+        data = resp.tenants || [];
+      }
+    }
 
     if (thisLoad !== _loadId) {
       return;
     }
 
-    if (_currentGranularity === "daily") {
-      _currentData = _fillDailyGaps(month, resp.days || []);
-    } else {
-      _currentData = resp.tenants || [];
-    }
-
+    _currentData = data;
     renderTable();
   } catch (e) {
+    if (thisLoad !== _loadId) {
+      return;
+    }
     _empty.textContent = `Failed to load: ${e.message}`;
     Toast.show(`Usage load failed: ${e.message}`, "error");
   }
@@ -122,7 +144,9 @@ function renderTable() {
   const columns =
     _currentGranularity === "daily"
       ? [{ key: "date", label: "Date" }, ...metricColumns]
-      : [{ key: "tenantId", label: "Tenant" }, ...metricColumns];
+      : _currentGranularity === "ytd"
+        ? [{ key: "month", label: "Month" }, ...metricColumns]
+        : [{ key: "tenantId", label: "Tenant" }, ...metricColumns];
 
   // Explicit roles keep this announced as a table on phones, where CSS turns
   // rows into grids (Safari drops table semantics when display changes). The
@@ -168,7 +192,7 @@ function renderTable() {
   if (_currentData.length > 1) {
     const totals = {};
     for (const col of columns) {
-      if (col.key === "date" || col.key === "tenantId") {
+      if (col.key === "date" || col.key === "tenantId" || col.key === "month") {
         totals[col.key] = "Total";
       } else {
         totals[col.key] = _currentData.reduce((sum, row) => sum + (row[col.key] || 0), 0);
@@ -245,13 +269,21 @@ function downloadCsv() {
   const columns =
     _currentGranularity === "daily"
       ? ["date", "totalRecords", "totalPagesReceived", "totalFileSizeBytes", "totalEstimatedCost"]
-      : [
-          "tenantId",
-          "totalRecords",
-          "totalPagesReceived",
-          "totalFileSizeBytes",
-          "totalEstimatedCost",
-        ];
+      : _currentGranularity === "ytd"
+        ? [
+            "month",
+            "totalRecords",
+            "totalPagesReceived",
+            "totalFileSizeBytes",
+            "totalEstimatedCost",
+          ]
+        : [
+            "tenantId",
+            "totalRecords",
+            "totalPagesReceived",
+            "totalFileSizeBytes",
+            "totalEstimatedCost",
+          ];
 
   const header = columns.map((col) => `"${col}"`).join(",");
   const rows = _currentData.map((row) =>
@@ -268,7 +300,7 @@ function downloadCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `usage-${_yearSelect.value}-${_monthSelect.value}-${_currentGranularity}.csv`;
+  a.download = `usage-${_yearSelect.value}-${_currentGranularity === "ytd" ? "ytd" : _monthSelect.value}-${_currentGranularity}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

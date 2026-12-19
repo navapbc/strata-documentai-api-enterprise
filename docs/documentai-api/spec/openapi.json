@@ -2804,7 +2804,7 @@
           "Admin:Usage"
         ],
         "summary": "Get Usage",
-        "description": "Get usage report for a given month.\n\ngranularity=monthly: per-tenant totals for the month.\ngranularity=daily: per-day breakdown for a specific tenant or global.\n\nSuper-admins see all tenants (or filter with ?tenant_id=X).\nTenant-admins see only their own.\nDefaults to the current month if not specified.",
+        "description": "Get usage report for a given month or year.\n\ngranularity=monthly: per-tenant totals for the month.\ngranularity=daily: per-day breakdown for a specific tenant or global.\ngranularity=ytd: per-month totals for the year (Jan through current month).\n\nSuper-admins see all tenants (or filter with ?tenant_id=X).\nTenant-admins see only their own.\nDefaults to the current month/year if not specified.",
         "operationId": "get_usage_v1_admin_usage_get",
         "security": [
           {
@@ -2826,6 +2826,22 @@
                 }
               ],
               "title": "Month"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
             }
           },
           {
@@ -7728,7 +7744,8 @@
         "type": "string",
         "enum": [
           "daily",
-          "monthly"
+          "monthly",
+          "ytd"
         ],
         "title": "MetricsGranularity"
       },

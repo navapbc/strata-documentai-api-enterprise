@@ -72,8 +72,8 @@ export function mount(root) {
   root.replaceChildren(tmpl());
 
   _datePicker = DateRangePicker.mount(root.querySelector("#metrics-date-range"), {
-    placeholder: "Select date range",
     defaultPreset: "30",
+    requireRange: true,
   });
   _datePicker.onChange(() => load());
 

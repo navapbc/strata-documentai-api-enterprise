@@ -6,16 +6,20 @@ function _labelDate(dateStr) {
   return `${parseInt(m)}/${parseInt(d)}`;
 }
 
-function _utcHourToLocal(utcHour, dateStr, tz) {
+const _WEEKDAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+// Local hour and weekday (0 = Sun) for a UTC date + hour. The weekday comes from
+// the local date, which differs from the UTC date when the hour crosses midnight.
+function _utcToLocalSlot(utcHour, dateStr, tz) {
   const utcDate = new Date(`${dateStr}T${String(utcHour).padStart(2, "0")}:00:00Z`);
-  return (
-    parseInt(
-      new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: tz }).format(
-        utcDate,
-      ),
-      10,
-    ) % 24
-  );
+  const parts = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    hour12: false,
+    weekday: "short",
+    timeZone: tz,
+  }).formatToParts(utcDate);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return { hour: parseInt(get("hour"), 10) % 24, dow: _WEEKDAY_INDEX[get("weekday")] };
 }
 
 export function buildVolumeChartConfig(dailyStats) {
@@ -86,14 +90,13 @@ export function buildHourHeatmapEl(dailyStats) {
     if (!d.byHour || !d.date) {
       continue;
     }
-    const dow = new Date(d.date + "T00:00:00").getDay();
     for (let utcHr = 0; utcHr < 24; utcHr++) {
       const count = d.byHour[String(utcHr)] ?? 0;
       if (!count) {
         continue;
       }
-      const localHr = _utcHourToLocal(utcHr, d.date, tz);
-      grid[dow][localHr] += count;
+      const { hour, dow } = _utcToLocalSlot(utcHr, d.date, tz);
+      grid[dow][hour] += count;
     }
   }
 

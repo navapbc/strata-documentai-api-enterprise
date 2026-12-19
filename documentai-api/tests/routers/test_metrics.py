@@ -128,6 +128,13 @@ def test_metrics_unauthenticated_returns_401(api_client):
 ##############################################################################
 
 
+def test_metrics_ytd_granularity_rejected(as_super_admin, metrics_bucket):
+    response = as_super_admin.get(
+        METRICS_URL, params={"start_date": "2026-01-01", "granularity": "ytd"}
+    )
+    assert response.status_code == 400
+
+
 def test_metrics_missing_start_date(as_super_admin, metrics_bucket):
     response = as_super_admin.get(METRICS_URL)
     assert response.status_code == 422

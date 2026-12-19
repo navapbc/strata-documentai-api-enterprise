@@ -54,6 +54,26 @@ class DailyUsage(BaseApiResponse):
     partial: bool = False
 
 
+class MonthTotals(BaseApiResponse):
+    """Aggregated usage totals for a single month."""
+
+    month: str
+    total_records: int = 0
+    total_bda_invocations: int = 0
+    total_file_size_bytes: int = 0
+    total_bda_pages: int = 0
+    total_pages_received: int = 0
+    total_bedrock_input_tokens: int = 0
+    total_bedrock_output_tokens: int = 0
+    total_estimated_cost: float = 0.0
+
+
+class YtdUsageResponse(BaseApiResponse):
+    year: int
+    granularity: str = MetricsGranularity.YTD
+    months: list[MonthTotals] = Field(default_factory=list)
+
+
 class MonthlyUsageResponse(BaseApiResponse):
     month: str
     granularity: str = MetricsGranularity.MONTHLY

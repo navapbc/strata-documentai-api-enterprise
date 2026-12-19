@@ -1,9 +1,15 @@
 import { adminClient } from "./http.js";
 
-export async function get({ month, granularity = "monthly", tenantId } = {}) {
+export async function get({ month, year, granularity = "monthly", tenantId } = {}) {
   const params = new URLSearchParams();
-  if (month) {
-    params.set("month", month);
+  if (granularity === "ytd") {
+    if (year) {
+      params.set("year", year);
+    }
+  } else {
+    if (month) {
+      params.set("month", month);
+    }
   }
   if (tenantId) {
     params.set("tenant_id", tenantId);
