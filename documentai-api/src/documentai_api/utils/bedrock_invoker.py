@@ -2,10 +2,16 @@ from typing import Any
 
 from documentai_api.constants.processing import PipelineOperation, PipelineStep
 from documentai_api.logging import get_logger
+from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.services.bedrock import invoke_model
 from documentai_api.utils.ddb import write_tokens_by_model
 
 logger = get_logger(__name__)
+
+
+def get_bedrock_runtime_client() -> Any:
+    """Return the shared Bedrock Runtime boto3 client."""
+    return AWSClientFactory.get_bedrock_runtime_client()
 
 
 def invoke_and_track(

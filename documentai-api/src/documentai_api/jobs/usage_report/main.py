@@ -5,23 +5,20 @@ report (monthly + daily breakdown). No dependency on the metrics aggregator
 having run.
 """
 
-import json
 import re
-import time
 from collections import defaultdict
 from typing import Any
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.metrics import (
-    ATHENA_QUERY_TIMEOUT_SECONDS,
     METRICS_USAGE_REPORT_DAILY_S3_PREFIX,
     METRICS_USAGE_REPORT_S3_PREFIX,
-    AthenaQueryStatus,
 )
 from documentai_api.dtos.usage_stats import UsageStats, merge_model_usage
 from documentai_api.logging import get_logger
-from documentai_api.services.aws_client_factory import AWSClientFactory
+from documentai_api.utils.athena import execute_query, get_query_results
 from documentai_api.utils.llm_cost import compute_llm_cost
+from documentai_api.utils.s3 import put_json_object
 
 logger = get_logger(__name__)
 
@@ -154,41 +151,8 @@ def _build_daily_model_usage_query(database_name: str, table_name: str, yyyymm: 
 
 def _execute_query(query: str, database_name: str, workgroup_name: str) -> list[dict[str, Any]]:
     """Execute Athena query and return results."""
-    athena = AWSClientFactory.get_athena_client()
-
-    response = athena.start_query_execution(
-        QueryString=query,
-        QueryExecutionContext={"Database": database_name},
-        WorkGroup=workgroup_name,
-    )
-    execution_id = response["QueryExecutionId"]
-
-    for _ in range(ATHENA_QUERY_TIMEOUT_SECONDS):
-        status_resp = athena.get_query_execution(QueryExecutionId=execution_id)
-        status = status_resp["QueryExecution"]["Status"]["State"]
-        if AthenaQueryStatus.is_final(status):
-            break
-        time.sleep(1)
-    else:
-        raise RuntimeError(
-            f"Athena query {execution_id} did not complete within {ATHENA_QUERY_TIMEOUT_SECONDS}s"
-        )
-
-    if status != AthenaQueryStatus.SUCCEEDED:
-        reason = status_resp["QueryExecution"]["Status"].get("StateChangeReason", "")
-        raise RuntimeError(f"Query failed ({status}): {reason}")
-
-    results = []
-    paginator = athena.get_paginator("get_query_results")
-    for page in paginator.paginate(QueryExecutionId=execution_id):
-        columns = [col["Name"] for col in page["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]]
-        for row in page["ResultSet"]["Rows"][1:]:
-            record = {}
-            for i, col in enumerate(columns):
-                record[col] = row["Data"][i].get("VarCharValue", "")
-            results.append(record)
-
-    return results
+    execution_id = execute_query(query, database_name, workgroup_name)
+    return get_query_results(execution_id)
 
 
 def generate_usage_report(
@@ -305,7 +269,6 @@ def _write_daily_files(bucket: str, daily_data: dict[str, list[dict[str, Any]]])
       usage-report/utc/date={date}/stats.json  (global: all tenants summed)
       usage-report/utc/date={date}/tenant={id}/stats.json  (per-tenant)
     """
-    s3 = AWSClientFactory.get_s3_client()
     files_written = 0
 
     for date_str, tenant_rows in daily_data.items():
@@ -315,24 +278,14 @@ def _write_daily_files(bucket: str, daily_data: dict[str, list[dict[str, Any]]])
                 f"{METRICS_USAGE_REPORT_DAILY_S3_PREFIX}={date_str}"
                 f"/tenant={row['tenant_id']}/stats.json"
             )
-            s3.put_object(
-                Bucket=bucket,
-                Key=tenant_key,
-                Body=json.dumps(row, default=str),
-                ContentType="application/json",
-            )
+            put_json_object(bucket, tenant_key, row)
             files_written += 1
 
         # Global file (sum across tenants)
         total = UsageStats.sum(UsageStats.from_dict(r) for r in tenant_rows)
         global_stats = {"date": date_str, **total.to_dict()}
         global_key = f"{METRICS_USAGE_REPORT_DAILY_S3_PREFIX}={date_str}/stats.json"
-        s3.put_object(
-            Bucket=bucket,
-            Key=global_key,
-            Body=json.dumps(global_stats, default=str),
-            ContentType="application/json",
-        )
+        put_json_object(bucket, global_key, global_stats)
         files_written += 1
 
     return files_written
@@ -357,14 +310,8 @@ def main(yyyymm: str) -> dict[str, Any]:
 
     # Derive monthly report by summing daily
     report = generate_usage_report(yyyymm, daily_data)
-    s3 = AWSClientFactory.get_s3_client()
     s3_key = f"{METRICS_USAGE_REPORT_S3_PREFIX}={yyyymm}/report.json"
-    s3.put_object(
-        Bucket=bucket,
-        Key=s3_key,
-        Body=json.dumps(report, default=str),
-        ContentType="application/json",
-    )
+    put_json_object(bucket, s3_key, report)
     logger.info(f"Usage report written to s3://{bucket}/{s3_key}")
 
     return {

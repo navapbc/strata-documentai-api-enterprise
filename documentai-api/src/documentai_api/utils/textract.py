@@ -10,10 +10,17 @@ from typing import Any
 from opentelemetry import trace
 
 from documentai_api.logging import get_logger
+from documentai_api.services import textract as textract_service
 from documentai_api.utils.dates import strip_time
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)
+
+
+def get_document_analysis_blocks(job_id: str) -> list[dict[str, Any]]:
+    """Retrieve all Blocks from a completed Textract StartDocumentAnalysis job."""
+    return textract_service.get_document_analysis_blocks(job_id)
+
 
 # Textract block types
 BLOCK_TYPE_WORD = "WORD"

@@ -179,7 +179,7 @@ def _extract(
     """Run instructor extraction and return (ExtractionResult, duration, input_tokens, output_tokens)."""
     import instructor
 
-    from documentai_api.services.aws_client_factory import AWSClientFactory
+    from documentai_api.utils.bedrock_invoker import get_bedrock_runtime_client
     from documentai_api.utils.llm_blueprint_models import build_blueprint_model
     from documentai_api.utils.schemas import get_document_schema
     from documentai_api.utils.ssm import get_ocr_mapping_model_id
@@ -198,7 +198,7 @@ def _extract(
     model_id = get_ocr_mapping_model_id()
     blueprint_model, field_name_map = build_blueprint_model(schema)
 
-    bedrock_client = AWSClientFactory.get_bedrock_runtime_client()
+    bedrock_client = get_bedrock_runtime_client()
     client = instructor.from_bedrock(bedrock_client, mode=instructor.Mode.BEDROCK_JSON)
 
     started_at = processing_started_at

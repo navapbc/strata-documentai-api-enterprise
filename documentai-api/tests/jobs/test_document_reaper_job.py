@@ -53,9 +53,7 @@ def test_main_raises_if_config_missing():
 
 
 def test_no_stale_records(mock_env, ddb_doc_metadata_table, mocker):
-    mock_put = mocker.patch(
-        "documentai_api.jobs.document_reaper.main.cloudwatch_service.put_metric_data"
-    )
+    mock_put = mocker.patch("documentai_api.utils.cloudwatch.put_metric_data")
 
     result = main()
 
@@ -64,9 +62,7 @@ def test_no_stale_records(mock_env, ddb_doc_metadata_table, mocker):
 
 
 def test_timed_out_when_no_bda_arn(mock_env, ddb_doc_metadata_table, create_stale_record, mocker):
-    mock_put = mocker.patch(
-        "documentai_api.jobs.document_reaper.main.cloudwatch_service.put_metric_data"
-    )
+    mock_put = mocker.patch("documentai_api.utils.cloudwatch.put_metric_data")
     create_stale_record("file.pdf", ProcessStatus.STARTED)
 
     result = main()
@@ -84,7 +80,7 @@ def test_timed_out_when_bda_returns_none(
     mock_env, ddb_doc_metadata_table, create_stale_record, mocker
 ):
     create_stale_record("file.pdf", ProcessStatus.STARTED, BDA_INVOCATION_ARN)
-    mocker.patch("documentai_api.jobs.document_reaper.main.get_bda_job_response", return_value=None)
+    mocker.patch("documentai_api.utils.bda.get_bda_job_response", return_value=None)
 
     result = main()
 
@@ -100,7 +96,7 @@ def test_failed_when_bda_completed_but_never_processed(
 ):
     create_stale_record("file.pdf", ProcessStatus.STARTED, BDA_INVOCATION_ARN)
     mocker.patch(
-        "documentai_api.jobs.document_reaper.main.get_bda_job_response",
+        "documentai_api.utils.bda.get_bda_job_response",
         return_value={"status": BdaJobStatus.SUCCESS},
     )
 
@@ -118,7 +114,7 @@ def test_failed_when_bda_reported_error(
 ):
     create_stale_record("file.pdf", ProcessStatus.STARTED, BDA_INVOCATION_ARN)
     mocker.patch(
-        "documentai_api.jobs.document_reaper.main.get_bda_job_response",
+        "documentai_api.utils.bda.get_bda_job_response",
         return_value={"status": bda_status},
     )
 
@@ -133,7 +129,7 @@ def test_failed_when_bda_reported_error(
 def test_skipped_when_bda_still_in_progress(mock_env, create_stale_record, mocker):
     create_stale_record("file.pdf", ProcessStatus.STARTED, BDA_INVOCATION_ARN)
     mocker.patch(
-        "documentai_api.jobs.document_reaper.main.get_bda_job_response",
+        "documentai_api.utils.bda.get_bda_job_response",
         return_value={"status": BdaJobStatus.IN_PROGRESS},
     )
 
@@ -174,7 +170,7 @@ def test_multiple_records_mixed_outcomes(
         return {"status": BdaJobStatus.IN_PROGRESS}
 
     mocker.patch(
-        "documentai_api.jobs.document_reaper.main.get_bda_job_response",
+        "documentai_api.utils.bda.get_bda_job_response",
         side_effect=bda_side_effect,
     )
 
@@ -189,7 +185,7 @@ def test_multiple_records_mixed_outcomes(
 def test_reap_error_counted(mock_env, ddb_doc_metadata_table, create_stale_record, mocker):
     create_stale_record("file.pdf", ProcessStatus.STARTED, BDA_INVOCATION_ARN)
     mocker.patch(
-        "documentai_api.jobs.document_reaper.main.get_bda_job_response",
+        "documentai_api.utils.bda.get_bda_job_response",
         side_effect=Exception,
     )
 
@@ -212,7 +208,7 @@ def test_reaper_increments_batch_resolved_count(
         DocumentMetadata.BATCH_ID: "test-batch-id",
     }
     ddb_doc_metadata_table.put_item(Item=item)
-    mocker.patch("documentai_api.jobs.document_reaper.main.cloudwatch_service.put_metric_data")
+    mocker.patch("documentai_api.utils.cloudwatch.put_metric_data")
 
     main()
 

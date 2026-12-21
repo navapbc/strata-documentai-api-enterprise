@@ -1,9 +1,12 @@
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
+from opentelemetry.propagate import inject
 from pydantic import BaseModel
 
 from documentai_api.config.env import get_env_config
@@ -11,6 +14,7 @@ from documentai_api.constants.defaults import BedrockDefaults, TTLDefaults
 from documentai_api.constants.processing import (
     DeletionType,
     ExtractMethod,
+    GuardDutyScanStatus,
     LlmTokenDirection,
     PipelineOperation,
     PipelineStep,
@@ -19,13 +23,19 @@ from documentai_api.constants.processing import (
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.ddb import InitialDdbRecord, UpdateDdbRecord
 from documentai_api.dtos.llm_usage import LlmTokenKey, LlmTokenUsage
-from documentai_api.dtos.processing import InternalApiResponse, ProcessingTimes
+from documentai_api.dtos.processing import (
+    CropResult,
+    InternalApiResponse,
+    OptimizationResult,
+    ProcessingTimes,
+)
 from documentai_api.dtos.service_cost import ServiceCostKey
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
 from documentai_api.services import sqs as sqs_service
+from documentai_api.services.aws_client_factory import AWSClientFactory
 from documentai_api.utils import s3 as s3_utils
 from documentai_api.utils.bda import extract_region_from_bda_arn
 from documentai_api.utils.dates import get_ttl_epoch_in_days
@@ -371,8 +381,6 @@ def _send_record_to_metrics_queue(object_key: str) -> None:
 
         # Inject traceparent into SQS MessageAttributes so metrics-processor can
         # attach its spans as children of the originating document trace.
-        from opentelemetry.propagate import inject
-
         carrier: dict[str, str] = {}
         inject(carrier)
         message_attributes = {
@@ -386,6 +394,136 @@ def _send_record_to_metrics_queue(object_key: str) -> None:
 
     except Exception as e:
         logger.error(f"Failed to send {object_key} to SQS queue: {e}")
+
+
+def query_stale_documents(created_before: datetime) -> list[dict[str, Any]]:
+    """Query the status+created_at GSI for all non-terminal records created before the given datetime."""
+    config = get_env_config()
+    table_name = config.documentai_document_metadata_table_name
+    index_name = config.documentai_document_metadata_status_created_at_index_name
+    if not table_name or not index_name:
+        raise ValueError(
+            "documentai_document_metadata_table_name and documentai_document_metadata_status_created_at_index_name must be set"
+        )
+    cutoff_iso = created_before.isoformat()
+    statuses = ProcessStatus.non_terminal()
+    table = AWSClientFactory.get_ddb_table(table_name)
+
+    def _query_by_status(status: str) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        last_key = None
+        while True:
+            kwargs: dict[str, Any] = {
+                "IndexName": index_name,
+                "KeyConditionExpression": (
+                    Key(DocumentMetadata.PROCESS_STATUS).eq(status)
+                    & Key(DocumentMetadata.CREATED_AT).lt(cutoff_iso)
+                ),
+            }
+            if last_key:
+                kwargs["ExclusiveStartKey"] = last_key
+            response = table.query(**kwargs)
+            items.extend(response.get("Items", []))
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+        return items
+
+    results: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=len(statuses)) as executor:
+        futures = {executor.submit(_query_by_status, s): s for s in statuses}
+        for future in as_completed(futures):
+            status = futures[future]
+            try:
+                results.extend(future.result())
+            except Exception as e:
+                logger.error(f"Failed to query stale records for status {status!r}: {e}")
+    return results
+
+
+def stamp_optimization_metrics(
+    ddb_key: str,
+    crop_result: CropResult,
+    grayscale_applied: bool,
+    processed_file_size_bytes: int | None,
+    opt_result: OptimizationResult | None = None,
+) -> None:
+    """Write image optimization metrics to the document metadata record."""
+    field_map = {
+        DocumentMetadata.CROP_BOUNDING_BOX: str(list(crop_result.bounding_box))
+        if crop_result.bounding_box
+        else None,
+        DocumentMetadata.CROP_RETAINED_PERCENTAGE: crop_result.retained_percentage,
+        DocumentMetadata.CROP_DURATION_SECONDS: crop_result.duration_seconds,
+        DocumentMetadata.CROP_MODEL_ID: crop_result.model_id,
+        DocumentMetadata.GRAYSCALE_CONVERSION: grayscale_applied,
+        DocumentMetadata.PROCESSED_FILE_SIZE_BYTES: processed_file_size_bytes,
+        DocumentMetadata.IMAGE_OPT_CROP_BLOCK_DURATION_SECONDS: opt_result.crop_block_duration_seconds
+        if opt_result
+        else None,
+        DocumentMetadata.IMAGE_OPT_WRITE_DURATION_SECONDS: opt_result.write_duration_seconds
+        if opt_result
+        else None,
+    }
+    updates = []
+    values: dict[str, Any] = {}
+    for field, value in field_map.items():
+        if value is not None:
+            param = f":{field[0].lower()}{field[1:]}"
+            updates.append(f"{field} = {param}")
+            values[param] = value
+    if updates:
+        _execute_ddb_update(ddb_key, "SET " + ", ".join(updates), values)
+
+
+def stamp_malware_scan_result(
+    ddb_key: str,
+    started_at: str,
+    completed_at: str,
+    scan_status: str,
+) -> None:
+    """Write malware scan fields to the document metadata record.
+
+    Uses if_not_exists on started_at so the first scan time sticks.
+    Raises ClientError(ConditionalCheckFailedException) if THREATS_FOUND is already set.
+    """
+    _execute_ddb_update(
+        ddb_key,
+        (
+            f"SET {DocumentMetadata.MALWARE_SCAN_STARTED_AT} = if_not_exists({DocumentMetadata.MALWARE_SCAN_STARTED_AT}, :startedAt), "
+            f"{DocumentMetadata.MALWARE_SCAN_COMPLETED_AT} = :completedAt, "
+            f"{DocumentMetadata.MALWARE_SCAN_STATUS} = :status"
+        ),
+        {
+            ":startedAt": started_at,
+            ":completedAt": completed_at,
+            ":status": scan_status,
+            ":threats": GuardDutyScanStatus.THREATS_FOUND,
+        },
+        condition_expression=(
+            f"attribute_not_exists({DocumentMetadata.MALWARE_SCAN_STATUS})"
+            f" OR {DocumentMetadata.MALWARE_SCAN_STATUS} <> :threats"
+        ),
+    )
+
+
+def stamp_reaped_status(file_name: str, status: ProcessStatus, reason: str | None = None) -> None:
+    """Write a terminal status onto a stale record, conditioned on it still being non-terminal.
+
+    Raises ClientError(ConditionalCheckFailedException) if the pipeline already
+    completed the record.
+    """
+    expr = f"SET {DocumentMetadata.PROCESS_STATUS} = :s, {DocumentMetadata.UPDATED_AT} = :u"
+    values: dict[str, Any] = {":s": status, ":u": datetime.now(UTC).isoformat()}
+
+    if reason:
+        expr += f", {DocumentMetadata.ERROR_MESSAGE} = :e"
+        values[":e"] = reason
+
+    condition, non_terminal_values = ProcessStatus.build_ddb_non_terminal_condition()
+    _execute_ddb_update(
+        file_name, expr, {**values, **non_terminal_values}, condition_expression=condition
+    )
 
 
 def get_user_provided_document_category(object_key: str) -> str | None:
@@ -671,16 +809,26 @@ def _apply_ddb_fields(
         expr_values[ddb_param] = value
 
 
-def stamp_s3_purged_at(file_name: str, field: str, purged_at: str) -> bool:
-    """Write s3InputPurgedAt or s3OutputPurgedAt on an existing record.
+def stamp_s3_input_purged_at(file_name: str, purged_at: str) -> bool:
+    """Write s3InputPurgedAt on an existing record.
+
+    Uses if_not_exists so the first purge time sticks.
+    Returns True if the record existed and was updated, False if already gone.
+    """
+    return _stamp_s3_purged_at(file_name, DocumentMetadata.S3_INPUT_PURGED_AT, purged_at)
+
+
+def stamp_s3_output_purged_at(file_name: str, purged_at: str) -> bool:
+    """Write s3OutputPurgedAt on an existing record.
 
     Uses if_not_exists so the first purge time sticks when multiple output
     objects expire and each fires its own event.
-
-    Returns True if the record existed and was updated, False if it was already
-    gone (ConditionalCheckFailedException), in which case the caller should log
-    and move on rather than retrying.
+    Returns True if the record existed and was updated, False if already gone.
     """
+    return _stamp_s3_purged_at(file_name, DocumentMetadata.S3_OUTPUT_PURGED_AT, purged_at)
+
+
+def _stamp_s3_purged_at(file_name: str, field: str, purged_at: str) -> bool:
     try:
         _execute_ddb_update(
             file_name,

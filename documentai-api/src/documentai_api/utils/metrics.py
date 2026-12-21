@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from botocore.exceptions import ClientError
 
@@ -15,7 +15,11 @@ from documentai_api.constants.metrics import (
 from documentai_api.dtos.usage_stats import UsageStats
 from documentai_api.logging import get_logger
 from documentai_api.services import s3 as s3_service
+from documentai_api.services import sqs as sqs_service
 from documentai_api.utils.response_codes import ResponseCodes
+
+if TYPE_CHECKING:
+    from mypy_boto3_sqs.type_defs import MessageTypeDef
 
 logger = get_logger(__name__)
 
@@ -255,3 +259,13 @@ def build_summary(stats_list: list[dict[str, Any]]) -> dict[str, Any]:
         "timing_stats": timing_stats,
         "usage_stats": usage_stats,
     }
+
+
+def receive_metrics_messages(queue_url: str, max_messages: int = 10) -> "list[MessageTypeDef]":
+    """Receive a batch of messages from the metrics SQS queue."""
+    return sqs_service.receive_messages(queue_url, max_messages)
+
+
+def delete_metrics_message(queue_url: str, receipt_handle: str) -> None:
+    """Delete a processed message from the metrics SQS queue."""
+    sqs_service.delete_message(queue_url, receipt_handle)

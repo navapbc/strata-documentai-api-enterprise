@@ -15,9 +15,9 @@ from documentai_api.logging import get_logger
 from documentai_api.pipeline.forms import run_standard_form_result_pipeline
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import s3 as s3_service
-from documentai_api.services.textract import get_document_analysis_blocks
 from documentai_api.utils.ddb import get_ddb_record
 from documentai_api.utils.s3 import get_bucket_and_key, write_extraction_output
+from documentai_api.utils.textract import get_document_analysis_blocks
 
 logger = get_logger(__name__)
 tracer = trace.get_tracer(__name__)

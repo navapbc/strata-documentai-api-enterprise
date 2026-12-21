@@ -5,21 +5,14 @@ Writes aggregated stats to S3 for historical analysis.
 """
 
 import contextlib
-import json
-import re
-import time
 from datetime import datetime, timedelta
 from typing import Any
-
-from botocore.exceptions import ClientError
 
 from documentai_api.config.env import get_env_config
 from documentai_api.constants.file_validation import FileValidation
 from documentai_api.constants.metrics import (
-    ATHENA_QUERY_TIMEOUT_SECONDS,
     METRICS_AGG_DDB_DAILY_S3_PREFIX,
     METRICS_AGG_DDB_MONTHLY_S3_PREFIX,
-    AthenaQueryStatus,
     MetricsDisplayValues,
     TimingMetrics,
 )
@@ -31,10 +24,16 @@ from documentai_api.dtos.usage_stats import (
     sum_estimated_cost,
 )
 from documentai_api.logging import get_logger
-from documentai_api.services.aws_client_factory import AWSClientFactory
+from documentai_api.utils.athena import execute_query, get_query_results
 from documentai_api.utils.dates import validate_yyyymmdd_format
 from documentai_api.utils.llm_cost import compute_llm_cost
 from documentai_api.utils.response_codes import ResponseCodes
+from documentai_api.utils.s3 import (
+    get_json_object,
+    list_objects,
+    object_exists,
+    put_json_object,
+)
 
 logger = get_logger(__name__)
 
@@ -107,81 +106,19 @@ def _finalize_timing(stats: dict[str, Any]) -> None:
             )
 
 
-_ATHENA_MAP_ENTRY = re.compile(r"([^{},=\s][^{},=]*)=([^{},]*)(?:,\s*|\})")
-
-
-def _parse_athena_map(raw: str) -> dict[str, str]:
-    """Parse Athena's text rendering of a map, e.g. "{a#b#c#in=10, a#b#c#out=2}".
-
-    A legacy nested map is flattened into its inner keys (e.g. "inputTokens"), which are
-    not in the 4-part key format and so are ignored downstream.
-    """
-    return dict(_ATHENA_MAP_ENTRY.findall(raw + "}")) if raw else {}
-
-
 def _execute_athena_query(query: str, database_name: str, workgroup_name: str) -> str:
     """Execute Athena query and return execution ID."""
-    athena = AWSClientFactory.get_athena_client()
-
-    response = athena.start_query_execution(
-        QueryString=query,
-        QueryExecutionContext={"Database": database_name},
-        WorkGroup=workgroup_name,
-    )
-
-    return response["QueryExecutionId"]
+    return execute_query(query, database_name, workgroup_name)
 
 
 def _get_athena_results(execution_id: str) -> list[dict[str, Any]]:
     """Get results from completed Athena query."""
-    athena = AWSClientFactory.get_athena_client()
-
-    # wait for query completion with a hard timeout to avoid infinite spin
-    for _ in range(ATHENA_QUERY_TIMEOUT_SECONDS):
-        response = athena.get_query_execution(QueryExecutionId=execution_id)
-        status = response["QueryExecution"]["Status"]["State"]
-
-        if AthenaQueryStatus.is_final(status):
-            break
-        time.sleep(1)
-    else:
-        raise Exception(
-            f"Athena query {execution_id} did not complete within {ATHENA_QUERY_TIMEOUT_SECONDS}s"
-        )
-
-    if status != AthenaQueryStatus.SUCCEEDED:
-        raise Exception(f"Query failed with status: {status}")
-
-    # get results
-    results = []
-    paginator = athena.get_paginator("get_query_results")
-
-    for page in paginator.paginate(QueryExecutionId=execution_id):
-        for row in page["ResultSet"]["Rows"][1:]:  # Skip header
-            record = {}
-            for i, col in enumerate(page["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]):
-                value = row["Data"][i].get("VarCharValue", "")
-                record[col["Name"]] = (
-                    _parse_athena_map(value) if col.get("Type") == "map" else value
-                )
-            results.append(record)
-
-    return results
+    return get_query_results(execution_id)
 
 
 def _check_if_previously_aggregated(bucket: str, target_date: str) -> bool:
     """Check if stats already exist for the given date."""
-    s3 = AWSClientFactory.get_s3_client()
-    s3_key = f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={target_date}/stats.json"
-
-    try:
-        s3.head_object(Bucket=bucket, Key=s3_key)
-        return True
-    except ClientError as e:
-        error_code = e.response["Error"]["Code"]
-        if error_code in ("404", "NoSuchKey"):
-            return False
-        raise
+    return object_exists(bucket, f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={target_date}/stats.json")
 
 
 def _initialize_stats(target_date: str) -> dict[str, Any]:
@@ -395,8 +332,6 @@ def _write_aggregated_stats(
     bucket: str, stats_by_tenant: dict[str, dict[str, Any]], target_date: str
 ) -> str:
     """Write aggregated stats to S3, one file per tenant + global."""
-    s3 = AWSClientFactory.get_s3_client()
-
     for tenant_id, stats in stats_by_tenant.items():
         # round sums to avoid floating point precision issues
         stats["timing_stats"]["total_processing_time_sum"] = round(
@@ -416,12 +351,7 @@ def _write_aggregated_stats(
                 f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={target_date}/tenant={tenant_id}/stats.json"
             )
 
-        s3.put_object(
-            Bucket=bucket,
-            Key=s3_key,
-            Body=json.dumps(stats, default=str),
-            ContentType="application/json",
-        )
+        put_json_object(bucket, s3_key, stats)
         logger.info(f"Aggregated stats written to s3://{bucket}/{s3_key}")
 
     global_key = f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={target_date}/stats.json"
@@ -429,40 +359,19 @@ def _write_aggregated_stats(
 
 
 def _get_daily_stats_for_month(bucket: str, yyyymm: str) -> dict[str, list[dict[str, Any]]]:
-    """Read all daily stats for a given month from S3, grouped by tenant.
-
-    Returns a dict of {tenant_id: [daily_stats]}. The key "__global__" contains
-    the global (non-tenant-scoped) daily stats.
-    """
-    s3 = AWSClientFactory.get_s3_client()
+    """Read all daily stats for a given month from S3, grouped by tenant."""
     prefix = f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={yyyymm}-"
-
     by_tenant: dict[str, list[dict[str, Any]]] = {}
-    paginator = s3.get_paginator("list_objects_v2")
-    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
-        for obj in page.get("Contents", []):
-            key = obj["Key"]
-            if not key.endswith("stats.json"):
-                continue
-
-            response = s3.get_object(Bucket=bucket, Key=key)
-            stats = json.loads(response["Body"].read().decode())
-
-            if "/tenant=" in key:
-                # extract tenant id from path like .../tenant=foo/stats.json
-                tenant_id = key.split("/tenant=")[1].split("/")[0]
-            else:
-                tenant_id = "__global__"
-
-            by_tenant.setdefault(tenant_id, []).append(stats)
-
+    for obj in list_objects(bucket, prefix, suffix_filter="stats.json"):
+        key = obj["Key"]
+        stats = get_json_object(bucket, key)
+        tenant_id = key.split("/tenant=")[1].split("/")[0] if "/tenant=" in key else "__global__"
+        by_tenant.setdefault(tenant_id, []).append(stats)
     return by_tenant
 
 
 def _aggregate_monthly(bucket: str, yyyymm: str) -> dict[str, Any] | None:
     """Aggregate daily stats into monthly stats, per-tenant and global."""
-    s3 = AWSClientFactory.get_s3_client()
-
     daily_stats_by_tenant = _get_daily_stats_for_month(bucket, yyyymm)
     if not daily_stats_by_tenant:
         logger.warning(f"No daily stats found for {yyyymm}")
@@ -480,12 +389,7 @@ def _aggregate_monthly(bucket: str, yyyymm: str) -> dict[str, Any] | None:
         else:
             s3_key = f"{METRICS_AGG_DDB_MONTHLY_S3_PREFIX}={yyyymm}/tenant={tenant_id}/stats.json"
 
-        s3.put_object(
-            Bucket=bucket,
-            Key=s3_key,
-            Body=json.dumps(monthly_stats),
-            ContentType="application/json",
-        )
+        put_json_object(bucket, s3_key, monthly_stats)
         logger.info(f"Monthly stats written to s3://{bucket}/{s3_key}")
         days_processed = max(days_processed, len(daily_stats))
 
@@ -519,10 +423,7 @@ def main(target_date: str, overwrite: bool = False) -> dict[str, Any]:
     if not overwrite and _check_if_previously_aggregated(metrics_bucket, target_date):
         s3_key = f"{METRICS_AGG_DDB_DAILY_S3_PREFIX}={target_date}/stats.json"
         logger.info(f"Stats for {target_date} already exist, skipping daily aggregation")
-        s3 = AWSClientFactory.get_s3_client()
-        existing_stats = json.loads(
-            s3.get_object(Bucket=metrics_bucket, Key=s3_key)["Body"].read().decode()
-        )
+        existing_stats = get_json_object(metrics_bucket, s3_key)
         daily_result = {
             "statusCode": 200,
             "date": target_date,

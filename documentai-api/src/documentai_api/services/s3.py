@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import IO, TYPE_CHECKING, Any
+from typing import IO, TYPE_CHECKING, Any, cast
 
 from botocore.config import Config
 
@@ -63,10 +63,32 @@ def put_object(bucket: str, key: str, body: bytes, content_type: str | None = No
         s3_client.put_object(Bucket=bucket, Key=key, Body=body)
 
 
+def put_object_if_not_exists(bucket: str, key: str) -> None:
+    """Write an empty object with IfNoneMatch='*', raising if it already exists."""
+    s3_client = AWSClientFactory.get_s3_client()
+    s3_client.put_object(Bucket=bucket, Key=key, Body=b"", IfNoneMatch="*")
+
+
 def delete_object(bucket: str, key: str) -> None:
     """Delete file from S3."""
     s3_client = AWSClientFactory.get_s3_client()
     s3_client.delete_object(Bucket=bucket, Key=key)
+
+
+def list_objects(
+    bucket: str, prefix: str, suffix_filter: str | None = None
+) -> list[dict[str, Any]]:
+    """List all objects under a prefix, optionally filtered by suffix."""
+    s3_client = AWSClientFactory.get_s3_client()
+    objects: list[dict[str, Any]] = []
+    paginator = s3_client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+        objects.extend(
+            cast(dict[str, Any], obj)
+            for obj in page.get("Contents", [])
+            if suffix_filter is None or obj["Key"].endswith(suffix_filter)
+        )
+    return objects
 
 
 def delete_prefix(bucket: str, prefix: str) -> int:

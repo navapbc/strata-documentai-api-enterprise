@@ -22,7 +22,6 @@ from documentai_api.generated.constants_preclassification_category_generated imp
 from documentai_api.generated.env_var_names_generated import EnvVarNames
 from documentai_api.jobs.document_processor.main import (
     _invoke_bda,
-    _persist_optimization_metrics,
     _should_invoke_bda,
     invoke_bda,
     main,
@@ -30,6 +29,7 @@ from documentai_api.jobs.document_processor.main import (
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.utils import bda_invoker as bda_invoker_module
 from documentai_api.utils.blur_detection import BlurResult
+from documentai_api.utils.ddb import stamp_optimization_metrics
 
 _MAIN_MODULE = "documentai_api.jobs.document_processor.main"
 _LIFECYCLE_MODULE = "documentai_api.pipeline.document_lifecycle"
@@ -884,7 +884,7 @@ def test_persist_optimization_metrics_writes_timing_fields(ddb_doc_metadata_tabl
         crop_block_duration_seconds=Decimal("0.456"),
         write_duration_seconds=Decimal("0.078"),
     )
-    _persist_optimization_metrics(ddb_key, opt.crop_result, False, None, opt_result=opt)
+    stamp_optimization_metrics(ddb_key, opt.crop_result, False, None, opt_result=opt)
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": ddb_key})["Item"]
     assert item[DocumentMetadata.IMAGE_OPT_CROP_BLOCK_DURATION_SECONDS] == Decimal("0.456")
@@ -896,7 +896,7 @@ def test_persist_optimization_metrics_no_timing_when_opt_result_none(ddb_doc_met
     ddb_key = "no-timing-test.png"
     ddb_doc_metadata_table.put_item(Item={"fileName": ddb_key})
 
-    _persist_optimization_metrics(ddb_key, CropResult(), False, None, opt_result=None)
+    stamp_optimization_metrics(ddb_key, CropResult(), False, None, opt_result=None)
 
     item = ddb_doc_metadata_table.get_item(Key={"fileName": ddb_key})["Item"]
     assert DocumentMetadata.IMAGE_OPT_CROP_BLOCK_DURATION_SECONDS not in item
@@ -1077,7 +1077,7 @@ def test_main_invokes_ocr_mapping_when_flag_on_and_blueprint_matched(
         "documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[]
     )
     mock_put = mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
-    mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mock_send = mocker.patch("documentai_api.utils.sqs.sqs_service.send_message")
 
     main(input_pdf.key, input_pdf.bucket_name)
 
@@ -1098,7 +1098,7 @@ def test_main_tracks_layout_ocr_cost(
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
     mocker.patch("documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[])
     mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
-    mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mocker.patch("documentai_api.utils.sqs.sqs_service.send_message")
     mock_track = mocker.patch("documentai_api.utils.textract_invoker.track_textract_cost")
 
     main(input_pdf.key, input_pdf.bucket_name)
@@ -1129,7 +1129,7 @@ def test_main_skips_ocr_mapping_when_flag_off(
 ):
     """When OCR mapping flag is off, nothing is enqueued even if a blueprint type is matched."""
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=False)
-    mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mock_send = mocker.patch("documentai_api.utils.sqs.sqs_service.send_message")
 
     main(input_pdf.key, input_pdf.bucket_name)
 
@@ -1144,7 +1144,7 @@ def test_main_skips_ocr_mapping_when_queue_url_not_configured(
     mocker.patch(f"{_MAIN_MODULE}.is_ocr_mapping_enabled", return_value=True)
     mocker.patch("documentai_api.utils.textract_invoker.get_layout_ocr_blocks", return_value=[])
     mocker.patch(f"{_MAIN_MODULE}.s3_service.put_object")
-    mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mock_send = mocker.patch("documentai_api.utils.sqs.sqs_service.send_message")
 
     # OCR_MAPPING_QUEUE_URL intentionally not set
     main(input_pdf.key, input_pdf.bucket_name)
@@ -1171,7 +1171,7 @@ def test_main_skips_ocr_mapping_when_no_blueprint_type(input_pdf, mocker, mock_i
             crop_result=CropResult(), grayscale_applied=False, file_size_bytes=100, too_large=False
         ),
     )
-    mock_send = mocker.patch(f"{_MAIN_MODULE}.sqs_service.send_message")
+    mock_send = mocker.patch("documentai_api.utils.sqs.sqs_service.send_message")
 
     main(input_pdf.key, input_pdf.bucket_name)
 

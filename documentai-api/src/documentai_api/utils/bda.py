@@ -8,6 +8,10 @@ from documentai_api.constants.patterns import UUID_PATTERN
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import ddb as ddb_service
+from documentai_api.services import s3 as s3_service
+from documentai_api.services.bda import get_bda_job_response
+from documentai_api.utils.json_parsing import parse_json_object
+from documentai_api.utils.s3 import parse_s3_uri
 
 logger = get_logger(__name__)
 
@@ -23,6 +27,14 @@ class BdaFieldProcessingResult:
 class MatchedBlueprintInfo:
     name: str
     confidence: float | None
+
+
+def get_bda_job_status(bda_invocation_arn: str) -> str | None:
+    """Get the current status string of a BDA job by invocation ARN."""
+    response = get_bda_job_response(bda_invocation_arn)
+    if response is None:
+        return None
+    return response.get("status", "")
 
 
 def calculate_average_non_empty_confidence(
@@ -126,11 +138,6 @@ def get_ddb_key_from_bda_output(output_bucket_name: str, output_object_key: str)
 
 def get_bda_result_json(bda_result_uri: str) -> dict[str, Any] | None:
     """Read and return BDA result JSON from S3."""
-    from documentai_api.config.env import get_env_config
-    from documentai_api.services import s3 as s3_service
-    from documentai_api.utils.json_parsing import parse_json_object
-    from documentai_api.utils.s3 import parse_s3_uri
-
     if not bda_result_uri:
         return None
 
@@ -162,9 +169,6 @@ def extract_bda_output_s3_uri(
     bda_output_bucket_name: str, bda_output_object_key: str
 ) -> str | None:
     """Read and parse BDA job metadata from S3."""
-    from documentai_api.services import s3 as s3_service
-    from documentai_api.utils.json_parsing import parse_json_object
-
     metadata_response = s3_service.get_object(bda_output_bucket_name, bda_output_object_key)
     job_metadata = parse_json_object(metadata_response["Body"].read(), context="BDA job metadata")
     if job_metadata is None:

@@ -14,7 +14,7 @@ from documentai_api.constants.metrics import METRICS_RAW_DDB_DATA_S3_PREFIX
 from documentai_api.logging import get_logger
 from documentai_api.schemas.document_metadata import DocumentMetadata
 from documentai_api.services import s3 as s3_service
-from documentai_api.services import sqs as sqs_service
+from documentai_api.utils.metrics import delete_metrics_message, receive_metrics_messages
 from documentai_api.utils.strings import camel_to_snake
 
 logger = get_logger(__name__)
@@ -55,7 +55,7 @@ def process_batch(
     max_messages: int,
 ) -> int:
     """Process one batch of messages."""
-    messages = sqs_service.receive_messages(queue_url, max_messages)
+    messages = receive_metrics_messages(queue_url, max_messages)
 
     if not messages:
         logger.info("No messages in queue")
@@ -68,7 +68,7 @@ def process_batch(
         try:
             body = json.loads(message["Body"])
             write_to_s3(bucket_name, body)
-            sqs_service.delete_message(queue_url, message["ReceiptHandle"])
+            delete_metrics_message(queue_url, message["ReceiptHandle"])
             processed += 1
         except Exception as e:
             logger.error(f"Failed to process message: {e}", exc_info=True)

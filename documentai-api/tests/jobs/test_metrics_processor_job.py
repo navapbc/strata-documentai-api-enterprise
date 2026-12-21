@@ -68,9 +68,7 @@ def test_write_to_s3_default_timestamp(s3_client, s3_bucket):
 
 def test_process_batch_empty_queue():
     """Test processing when queue is empty."""
-    with patch(
-        "documentai_api.jobs.metrics_processor.main.sqs_service.receive_messages"
-    ) as mock_receive:
+    with patch("documentai_api.utils.metrics.sqs_service.receive_messages") as mock_receive:
         mock_receive.return_value = []
 
         result = process_batch("queue-url", "bucket-name", 10)
@@ -104,12 +102,8 @@ def test_process_batch_success(s3_client, s3_bucket):
     ]
 
     with (
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.receive_messages"
-        ) as mock_receive,
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.delete_message"
-        ) as mock_delete,
+        patch("documentai_api.utils.metrics.sqs_service.receive_messages") as mock_receive,
+        patch("documentai_api.utils.metrics.sqs_service.delete_message") as mock_delete,
     ):
         mock_receive.return_value = messages
 
@@ -134,12 +128,8 @@ def test_process_batch_partial_failure(s3_client, s3_bucket):
     ]
 
     with (
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.receive_messages"
-        ) as mock_receive,
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.delete_message"
-        ) as mock_delete,
+        patch("documentai_api.utils.metrics.sqs_service.receive_messages") as mock_receive,
+        patch("documentai_api.utils.metrics.sqs_service.delete_message") as mock_delete,
     ):
         mock_receive.return_value = messages
 
@@ -166,10 +156,8 @@ def test_main_processes_multiple_batches(s3_client, s3_bucket):
     ]
 
     with (
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.receive_messages"
-        ) as mock_receive,
-        patch("documentai_api.jobs.metrics_processor.main.sqs_service.delete_message"),
+        patch("documentai_api.utils.metrics.sqs_service.receive_messages") as mock_receive,
+        patch("documentai_api.utils.metrics.sqs_service.delete_message"),
     ):
         # return messages for first two batches, then empty
         mock_receive.side_effect = [batch_1, batch_2, []]
@@ -190,10 +178,8 @@ def test_main_respects_max_batches(s3_client, s3_bucket):
     ]
 
     with (
-        patch(
-            "documentai_api.jobs.metrics_processor.main.sqs_service.receive_messages"
-        ) as mock_receive,
-        patch("documentai_api.jobs.metrics_processor.main.sqs_service.delete_message"),
+        patch("documentai_api.utils.metrics.sqs_service.receive_messages") as mock_receive,
+        patch("documentai_api.utils.metrics.sqs_service.delete_message"),
     ):
         # always return messages (queue never empty)
         mock_receive.return_value = messages
