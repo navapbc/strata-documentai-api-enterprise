@@ -1,6 +1,12 @@
 """Tests for utils/s3.py."""
 
+import json
+from datetime import UTC, datetime
+from unittest.mock import MagicMock
+
 import pytest
+from botocore.exceptions import ClientError
+from pytest_mock import MockerFixture
 
 from documentai_api.config.env import get_env_config
 from documentai_api.generated.env_var_names_generated import EnvVarNames
@@ -346,3 +352,104 @@ def test_object_exists_reraises_non_404_client_error(mocker):
     )
     with pytest.raises(ClientError):
         s3_util.object_exists("test-bucket", "input/file.pdf")
+
+
+def test_object_exists_returns_false_on_notfound_code(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.head_object",
+        side_effect=_client_error("NotFound", "HeadObject"),
+    )
+    assert s3_util.object_exists("test-bucket", "input/file.pdf") is False
+
+
+# =============================================================================
+# get_last_modified_at_or_none
+# =============================================================================
+
+REPORT_WRITTEN_AT = datetime(2026, 12, 2, 6, 0, tzinfo=UTC)
+
+
+def test_get_last_modified_at_or_none_returns_timestamp(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_last_modified_at",
+        return_value=REPORT_WRITTEN_AT,
+    )
+    assert s3_util.get_last_modified_at_or_none("test-bucket", "report.json") == REPORT_WRITTEN_AT
+
+
+def test_get_last_modified_at_or_none_returns_none_when_missing(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_last_modified_at",
+        side_effect=_client_error("404", "HeadObject"),
+    )
+    assert s3_util.get_last_modified_at_or_none("test-bucket", "report.json") is None
+
+
+def test_get_last_modified_at_or_none_reraises_other_errors(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_last_modified_at",
+        side_effect=_client_error("AccessDenied", "HeadObject"),
+    )
+    with pytest.raises(ClientError):
+        s3_util.get_last_modified_at_or_none("test-bucket", "report.json")
+
+
+# =============================================================================
+# get_json_object / get_json_object_or_none
+# =============================================================================
+
+
+def test_get_json_object_decodes_body(mocker):
+    _mock_get_object(mocker, b'{"total_records": 3}')
+    assert s3_util.get_json_object("test-bucket", "stats.json") == {"total_records": 3}
+
+
+def test_get_json_object_or_none_returns_none_when_missing(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_object",
+        side_effect=_client_error("NoSuchKey", "GetObject"),
+    )
+    assert s3_util.get_json_object_or_none("test-bucket", "stats.json") is None
+
+
+def test_get_json_object_or_none_reraises_other_errors(mocker):
+    mocker.patch(
+        "documentai_api.utils.s3.s3_service.get_object",
+        side_effect=_client_error("AccessDenied", "GetObject"),
+    )
+    with pytest.raises(ClientError):
+        s3_util.get_json_object_or_none("test-bucket", "stats.json")
+
+
+def test_read_json_from_s3_reads_by_uri(mocker):
+    mock_get = _mock_get_object(mocker, b"[1, 2]")
+    assert s3_util.read_json_from_s3("s3://test-bucket/ocr/blocks.json") == [1, 2]
+    mock_get.assert_called_once_with("test-bucket", "ocr/blocks.json")
+
+
+# =============================================================================
+# put_json_object
+# =============================================================================
+
+
+def test_put_json_object_encodes_data_as_json(mocker):
+    mock_put = mocker.patch("documentai_api.utils.s3.s3_service.put_object")
+
+    s3_util.put_json_object("test-bucket", "stats.json", {"written_at": REPORT_WRITTEN_AT})
+
+    mock_put.assert_called_once_with(
+        "test-bucket",
+        "stats.json",
+        json.dumps({"written_at": str(REPORT_WRITTEN_AT)}).encode(),
+        "application/json",
+    )
+
+
+def _client_error(code: str, operation: str) -> ClientError:
+    return ClientError({"Error": {"Code": code, "Message": ""}}, operation)
+
+
+def _mock_get_object(mocker: MockerFixture, body: bytes) -> MagicMock:
+    response = {"Body": mocker.MagicMock()}
+    response["Body"].read.return_value = body
+    return mocker.patch("documentai_api.utils.s3.s3_service.get_object", return_value=response)

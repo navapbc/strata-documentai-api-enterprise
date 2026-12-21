@@ -11,6 +11,10 @@ from documentai_api.constants.processing import ExtractMethod
 from documentai_api.services import s3 as s3_service
 from documentai_api.utils.cache import get_cache
 
+# Error codes S3 returns for a missing object: "404"/"NotFound" from HeadObject,
+# "NoSuchKey" from GetObject.
+_NOT_FOUND_CODES = ("404", "NoSuchKey", "NotFound")
+
 # Disallowed by Bedrock Data Automation's S3 URI validation regex, except
 # backslash and backtick (92, 96), which are banned defensively, not by BDA.
 _BANNED_ORDINALS = frozenset(
@@ -183,8 +187,7 @@ def get_truncated_object_key(object_key: str) -> str:
 def read_json_from_s3(s3_uri: str) -> Any:
     """Fetch and JSON-decode an S3 object by URI."""
     bucket, key = parse_s3_uri(s3_uri)
-    body = s3_service.get_object(bucket, key)["Body"].read()
-    return json.loads(body)
+    return get_json_object(bucket, key)
 
 
 def get_lifecycle_expiration_days(bucket: str, key: str) -> int | None:
@@ -243,9 +246,57 @@ def _lifecycle_prefix(rule: dict[str, Any]) -> str | None:
     return str(rule.get("Prefix", ""))
 
 
+def _is_not_found(error: ClientError) -> bool:
+    """True if a ClientError means the object does not exist."""
+    return error.response.get("Error", {}).get("Code", "") in _NOT_FOUND_CODES
+
+
 def get_last_modified_at(bucket: str, key: str) -> datetime:
     """Return the LastModified timestamp of an S3 object."""
     return s3_service.get_last_modified_at(bucket, key)
+
+
+def get_last_modified_at_or_none(bucket: str, key: str) -> datetime | None:
+    """Return the LastModified timestamp of an S3 object, or None if it does not exist."""
+    try:
+        return s3_service.get_last_modified_at(bucket, key)
+    except ClientError as e:
+        if _is_not_found(e):
+            return None
+        raise
+
+
+def get_json_object(bucket: str, key: str) -> Any:
+    """Fetch and JSON-decode an S3 object."""
+    return json.loads(s3_service.get_object(bucket, key)["Body"].read())
+
+
+def get_json_object_or_none(bucket: str, key: str) -> Any:
+    """Fetch and JSON-decode an S3 object, or return None if it does not exist."""
+    try:
+        return get_json_object(bucket, key)
+    except ClientError as e:
+        if _is_not_found(e):
+            return None
+        raise
+
+
+def put_json_object(bucket: str, key: str, data: Any) -> None:
+    """JSON-encode data and write it to S3. Non-JSON values (e.g. datetimes) are written as str."""
+    body = json.dumps(data, default=str).encode()
+    s3_service.put_object(bucket, key, body, "application/json")
+
+
+def delete_object(bucket: str, key: str) -> None:
+    """Delete an S3 object."""
+    s3_service.delete_object(bucket, key)
+
+
+def list_objects(
+    bucket: str, prefix: str, suffix_filter: str | None = None
+) -> list[dict[str, Any]]:
+    """List all objects under a prefix, optionally filtered by suffix. Returns object metadata dicts."""
+    return s3_service.list_objects(bucket, prefix, suffix_filter)
 
 
 def object_exists(bucket: str, key: str) -> bool:
@@ -258,8 +309,18 @@ def object_exists(bucket: str, key: str) -> bool:
         s3_service.head_object(bucket, key)
         return True
     except ClientError as e:
-        code = e.response.get("Error", {}).get("Code", "")
-        if code in ("404", "NoSuchKey"):
+        if _is_not_found(e):
+            return False
+        raise
+
+
+def put_object_if_absent(bucket: str, key: str) -> bool:
+    """Write an empty marker object with IfNoneMatch='*'. Returns False if it already exists."""
+    try:
+        s3_service.put_object_if_not_exists(bucket, key)
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("PreconditionFailed", "ConditionalRequestConflict"):
             return False
         raise
 

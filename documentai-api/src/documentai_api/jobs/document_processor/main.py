@@ -11,7 +11,6 @@ from typing import Any
 from urllib.parse import unquote
 
 import typer
-from opentelemetry.propagate import inject
 from tenacity import (
     RetryError,
     Retrying,
@@ -36,9 +35,6 @@ from documentai_api.constants.processing import (
 )
 from documentai_api.dtos.classification import ClassificationData
 from documentai_api.dtos.processing import (
-    CropResult,
-    OcrMappingMessage,
-    OptimizationResult,
     PreExtractionResult,
 )
 from documentai_api.forms.spec.registry import get_form_definition
@@ -49,20 +45,22 @@ from documentai_api.pipeline.document_lifecycle import (
 )
 from documentai_api.pipeline.textract import run_textract_pipeline
 from documentai_api.schemas.document_metadata import DocumentMetadata
-from documentai_api.services import ddb as ddb_service
 from documentai_api.services import s3 as s3_service
-from documentai_api.services import sqs as sqs_service
-from documentai_api.services.exceptions import is_retryable
 from documentai_api.utils.bda_invoker import (
     invoke_bedrock_data_automation,
     resolve_project_arn,
     skip_bda_if_unclassified,
 )
 from documentai_api.utils.dates import strip_time
-from documentai_api.utils.ddb import get_ddb_record
+from documentai_api.utils.ddb import (
+    get_ddb_record,
+    stamp_optimization_metrics,
+)
 from documentai_api.utils.documents import truncate_to_pages
+from documentai_api.utils.exceptions import is_retryable
 from documentai_api.utils.image_optimization import optimize_s3_image
 from documentai_api.utils.s3 import parse_s3_uri
+from documentai_api.utils.sqs import enqueue_ocr_mapping_message
 from documentai_api.utils.ssm import is_ocr_mapping_enabled
 from documentai_api.utils.textract_invoker import invoke_layout_ocr_and_track
 from documentai_api.utils.uploads import validate_s3_object_is_bda_native
@@ -175,46 +173,6 @@ def _should_invoke_bda(preclassification_category: str | None) -> bool:
         return True
 
     return not skip_bda_if_unclassified()
-
-
-def _persist_optimization_metrics(
-    ddb_key: str,
-    crop_result: CropResult,
-    grayscale_applied: bool,
-    processed_file_size_bytes: int | None,
-    opt_result: OptimizationResult | None = None,
-) -> None:
-    """Write image optimization metrics to the DDB record."""
-    field_map = {
-        DocumentMetadata.CROP_BOUNDING_BOX: str(list(crop_result.bounding_box))
-        if crop_result.bounding_box
-        else None,
-        DocumentMetadata.CROP_RETAINED_PERCENTAGE: crop_result.retained_percentage,
-        DocumentMetadata.CROP_DURATION_SECONDS: crop_result.duration_seconds,
-        DocumentMetadata.CROP_MODEL_ID: crop_result.model_id,
-        DocumentMetadata.GRAYSCALE_CONVERSION: grayscale_applied,
-        DocumentMetadata.PROCESSED_FILE_SIZE_BYTES: processed_file_size_bytes,
-        DocumentMetadata.IMAGE_OPT_CROP_BLOCK_DURATION_SECONDS: opt_result.crop_block_duration_seconds
-        if opt_result
-        else None,
-        DocumentMetadata.IMAGE_OPT_WRITE_DURATION_SECONDS: opt_result.write_duration_seconds
-        if opt_result
-        else None,
-    }
-
-    updates = []
-    values = {}
-    for field, value in field_map.items():
-        if value is not None:
-            param = f":{field[0].lower()}{field[1:]}"
-            updates.append(f"{field} = {param}")
-            values[param] = value
-
-    if updates:
-        table_name = get_env_config().document_metadata_table_name
-        ddb_service.update_item(
-            table_name, {"fileName": ddb_key}, "SET " + ", ".join(updates), values
-        )
 
 
 def _invoke_standard_form_if_matched(
@@ -400,27 +358,15 @@ def _invoke_ocr_mapping_path(
         )
         ocr_blocks_uri = f"s3://{output_bucket}/{ocr_key}"
 
-        queue_url = get_env_config().ocr_mapping_queue_url
-        if not queue_url:
-            logger.warning("OCR_MAPPING_QUEUE_URL not set, skipping OCR mapping extraction")
-            return
-
-        carrier: dict[str, str] = {}
-        inject(carrier)
-        message_attributes = {
-            k: {"DataType": "String", "StringValue": v} for k, v in carrier.items()
-        } or None
-        payload = json.dumps(
-            OcrMappingMessage(
-                ddb_key=ddb_key,
-                document_type=document_type,
-                ocr_blocks_uri=ocr_blocks_uri,
-                tenant_id=tenant_id,
-                batch_id=batch_id,
-            ).to_dict()
+        enqueued = enqueue_ocr_mapping_message(
+            ddb_key=ddb_key,
+            document_type=document_type,
+            ocr_blocks_uri=ocr_blocks_uri,
+            tenant_id=tenant_id,
+            batch_id=batch_id,
         )
-        sqs_service.send_message(queue_url, payload, message_attributes)
-        logger.info(f"Enqueued OCR mapping extraction for {ddb_key}")
+        if enqueued:
+            logger.info(f"Enqueued OCR mapping extraction for {ddb_key}")
     except Exception as e:
         logger.error(f"Failed to enqueue OCR mapping extraction for {ddb_key}: {e}")
 
@@ -458,7 +404,7 @@ def _invoke_bda_path(
         # It's possible, though unlikely, that an image is too large after optimization.
         # If so, we persist the optimization metrics for future reference and
         # classify the document as not implemented
-        _persist_optimization_metrics(ddb_key, opt.crop_result, False, None, opt_result=opt)
+        stamp_optimization_metrics(ddb_key, opt.crop_result, False, None, opt_result=opt)
         classify_as_not_implemented(
             object_key=ddb_key,
             data=ClassificationData(
@@ -470,7 +416,7 @@ def _invoke_bda_path(
         )
         return
 
-    _persist_optimization_metrics(
+    stamp_optimization_metrics(
         ddb_key, opt.crop_result, opt.grayscale_applied, opt.file_size_bytes, opt_result=opt
     )
 

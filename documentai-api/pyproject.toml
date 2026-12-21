@@ -206,21 +206,24 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Extractors must not import services.s3 directly"
+name = "Extractors must not import services directly"
 type = "forbidden"
 source_modules = ["documentai_api.extractors"]
-forbidden_modules = ["documentai_api.services.s3"]
+forbidden_modules = ["documentai_api.services"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Jobs must not write to S3 directly"
+name = "Jobs must not import services directly"
 type = "forbidden"
 source_modules = ["documentai_api.jobs"]
-forbidden_modules = ["documentai_api.services.s3"]
+forbidden_modules = ["documentai_api.services"]
 allow_indirect_imports = true
 
-# main.py uses services.s3.get_object directly for the initial document fetch (read-only).
-# All S3 writes go through utils.s3. TODO: wrap get_object in utils.s3 to fully enforce.
+# main.py uses services.s3.get_object directly for the initial document fetch (read-only),
+# and services.s3.put_object for two write paths not yet wrapped in utils.s3:
+#   document_processor/main.py: OCR blocks write
+#   metrics_processor/main.py: raw DDB record write
+# TODO: wrap these in utils.s3 to remove all three exceptions.
 ignore_imports = [
     "documentai_api.jobs.document_processor.main -> documentai_api.services.s3",
     "documentai_api.jobs.form_result_processor.main -> documentai_api.services.s3",

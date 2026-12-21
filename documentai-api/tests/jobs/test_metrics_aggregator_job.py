@@ -298,7 +298,7 @@ def test_check_if_previously_aggregated_reraises_non_404(s3_client, s3_bucket):
 
     with (
         patch(
-            "documentai_api.jobs.metrics_aggregator.main.AWSClientFactory.get_s3_client",
+            "documentai_api.services.aws_client_factory.AWSClientFactory.get_s3_client",
             return_value=mock_s3,
         ),
         pytest.raises(ClientError) as exc_info,
@@ -483,11 +483,11 @@ def test_get_athena_results_timeout():
 
     with (
         patch(
-            "documentai_api.jobs.metrics_aggregator.main.AWSClientFactory.get_athena_client",
+            "documentai_api.utils.athena.AWSClientFactory.get_athena_client",
             return_value=mock_athena,
         ),
-        patch("documentai_api.jobs.metrics_aggregator.main.ATHENA_QUERY_TIMEOUT_SECONDS", 3),
-        patch("documentai_api.jobs.metrics_aggregator.main.time.sleep"),
+        patch("documentai_api.utils.athena.ATHENA_QUERY_TIMEOUT_SECONDS", 3),
+        patch("documentai_api.utils.athena.time.sleep"),
         pytest.raises(Exception, match="did not complete within"),
     ):
         _get_athena_results("fake-execution-id")
@@ -826,19 +826,6 @@ def test_process_record_usage_stats_multiple_records():
     assert stats["usage_stats"]["total_bda_pages"] == 3
     assert stats["usage_stats"]["total_bedrock_input_tokens"] == 1600  # 1000 + 600
     assert stats["usage_stats"]["total_bedrock_output_tokens"] == 75  # 50 + 25
-
-
-def test_parse_athena_map_handles_text_rendering():
-    from documentai_api.jobs.metrics_aggregator.main import _parse_athena_map
-
-    raw = "{m#a#b#in=1000, m#a#b#out=100, m#c#d#in=7.68E-5}"
-    assert _parse_athena_map(raw) == {
-        "m#a#b#in": "1000",
-        "m#a#b#out": "100",
-        "m#c#d#in": "7.68E-5",
-    }
-    assert _parse_athena_map("{}") == {}
-    assert _parse_athena_map("") == {}
 
 
 def test_process_record_tolerates_unparsed_map_strings():

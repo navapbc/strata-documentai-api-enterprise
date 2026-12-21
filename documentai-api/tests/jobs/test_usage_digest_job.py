@@ -17,8 +17,9 @@ from documentai_api.constants.metrics import (
 )
 from documentai_api.jobs.usage_digest.cli import app
 from documentai_api.jobs.usage_digest.handler import handler
-from documentai_api.jobs.usage_digest.main import _format_cost, main
+from documentai_api.jobs.usage_digest.main import main
 from documentai_api.models.settings import UsageDigestSchedule
+from documentai_api.utils.usage_digest import _format_cost
 
 BUCKET = "test-bucket"
 YESTERDAY = "2026-12-15"
@@ -96,7 +97,7 @@ def recipients(mocker):
 
 @pytest.fixture
 def send(mocker):
-    return mocker.patch(f"{_MAIN}.ses_service.send_email")
+    return mocker.patch("documentai_api.utils.usage_digest.ses_service.send_email")
 
 
 def _has_table_row(html: str, *cells: str) -> bool:
@@ -369,7 +370,10 @@ def test_force_total_failure_leaves_existing_marker(s3, send):
 @freeze_time(DIGEST_SEND_TIME)
 def test_render_failure_deletes_marker_and_raises(s3, send, mocker):
     _write_daily_report(s3)
-    mocker.patch(f"{_MAIN}._render_digest", side_effect=RuntimeError("bad template"))
+    mocker.patch(
+        "documentai_api.jobs.usage_digest.main.send_usage_digest_email",
+        side_effect=RuntimeError("bad template"),
+    )
     with pytest.raises(RuntimeError):
         _run_digest()
     assert not _digest_marker_exists(s3)
