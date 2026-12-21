@@ -160,15 +160,15 @@ When an unfamiliar case teaches something reusable, add that learning back to th
 
 ## Regression testing across document types
 
-`make test-regression` (see `documentai-api/Makefile`) re-runs the pipeline against a representative document for each category in `infra/document-types/`, without needing a deployed AWS environment or a live BDA job. It works by seeding mocked S3/DynamoDB (via `moto`) with canned BDA output at the same S3 JSON boundary the real pipeline reads from, then asserting on the same DynamoDB record the API itself relies on - including the final response code, matched document class, and missing-required-field list.
+`make test-regression` (see `documentai-api/Makefile`) re-runs the pipeline against a representative document for each leaf folder in `infra/document-types/`, without needing a deployed AWS environment or a live BDA job. It works by seeding mocked S3/DynamoDB (via `moto`) with canned BDA output at the same S3 JSON boundary the real pipeline reads from, then asserting on the same DynamoDB record the API itself relies on - including the final response code, matched document class, and missing-required-field list.
 
 The suite lives in `documentai-api/tests/regression/`:
 
-- `document_type_manifest.json` - one blueprint/document type per category, with expected fields, required/optional fields, and expected outcome
+- `document_type_manifest.json` - one blueprint/document type per leaf folder, with its parent `category` (the BDA project), `subcategory` (the leaf folder under `income` or `supporting_records`), expected fields, required/optional fields, and expected outcome
 - `conftest.py` - seeds mocked S3/DynamoDB per case and writes a triage report on session finish
 - `test_document_type_regression.py` - the parametrized test cases plus an edge case for an unmatched blueprint
 
-After a run, check `documentai-api/tests/regression/.regression_report.json` for a structured summary of every case's pass/fail status and observed values - useful for triaging unexpected results without re-running the suite.
+CI runs the suite on every pull request that touches `documentai-api/` or `infra/document-types/`. After a run, check `documentai-api/tests/regression/.regression_report.json` for a structured summary of every case's pass/fail status and observed values - useful for triaging unexpected results without re-running the suite.
 
 **Workflow for re-testing after a change:**
 

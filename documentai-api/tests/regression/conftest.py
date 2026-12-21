@@ -15,7 +15,10 @@ from typing import Any
 
 import pytest
 
+from documentai_api.dtos.ddb import InitialDdbRecord
 from documentai_api.generated.env_var_names_generated import EnvVarNames
+from documentai_api.schemas.document_metadata import DocumentMetadata
+from documentai_api.utils.ddb import upsert_ddb
 
 MANIFEST_PATH = Path(__file__).parent / "document_type_manifest.json"
 # tests/regression/conftest.py -> tests -> documentai-api -> repo root
@@ -33,15 +36,24 @@ REPORT_PATH = Path(__file__).parent / ".regression_report.json"
 
 @dataclass
 class RegressionCase:
+    # Parent category: the BDA project, matching DocumentSchema.category
     category: str
     blueprint: str
     document_class: str
     fields: dict[str, dict[str, Any]]
+    # Leaf document-type folder under the parent (income, supporting_records);
+    # None for parents that hold their blueprints directly (identity, expenses, assets)
+    subcategory: str | None = None
     required_fields: list[str] = field(default_factory=list)
     optional_fields: list[str] = field(default_factory=list)
     expected_missing_required_fields: list[str] = field(default_factory=list)
     expected_response_code: str = "000"
     notes: list[str] | None = None
+
+    @property
+    def label(self) -> str:
+        """category[/subcategory]/blueprint, for test IDs and the triage report."""
+        return "/".join(p for p in (self.category, self.subcategory, self.blueprint) if p)
 
 
 def load_regression_cases() -> list[RegressionCase]:
@@ -49,6 +61,7 @@ def load_regression_cases() -> list[RegressionCase]:
     return [
         RegressionCase(
             category=case["category"],
+            subcategory=case.get("subcategory"),
             blueprint=case["blueprint"],
             document_class=case["document_class"],
             fields=case["fields"],
@@ -125,8 +138,13 @@ def flatten_expected_field_types(fields: dict[str, Any], prefix: str = "") -> di
     return flat
 
 
-def get_registered_blueprint_names(category: str) -> set[str]:
-    """Blueprint names registered under infra/document-types/<category>/.
+def blueprint_folder(category: str, subcategory: str | None) -> str:
+    """Path of a case's blueprint folder relative to infra/document-types/."""
+    return f"{category}/{subcategory}" if subcategory else category
+
+
+def get_registered_blueprint_names(category: str, subcategory: str | None = None) -> set[str]:
+    """Blueprint names registered under infra/document-types/<category>[/<subcategory>]/.
 
     This is the configuration production actually deploys against (see
     infra/document-types/README.md), independent of blueprint_schemas.json -
@@ -137,10 +155,11 @@ def get_registered_blueprint_names(category: str) -> set[str]:
 
     Managed blueprint names come from managed_blueprints.json's "name" field
     (the identifier used to request the blueprint); custom blueprint names
-    are inferred from each category's custom-<blueprint-name>.json files.
+    are inferred from each folder's custom-<blueprint-name>.json files.
     """
-    category_dir = INFRA_DOCUMENT_TYPES_DIR / category
-    assert category_dir.is_dir(), f"no infra/document-types/{category} directory"
+    folder = blueprint_folder(category, subcategory)
+    category_dir = INFRA_DOCUMENT_TYPES_DIR / folder
+    assert category_dir.is_dir(), f"no infra/document-types/{folder} directory"
 
     names: set[str] = set()
     managed_file = category_dir / "managed_blueprints.json"
@@ -215,12 +234,18 @@ def seed_bda_case(regression_env):
         }
         bucket.put_object(Key=job_metadata_key, Body=json.dumps(job_metadata_json).encode())
 
-        regression_env["metadata_table"].put_item(
-            Item={
-                "fileName": file_name,
-                "tenantId": tenant_id,
-                "bdaInvocationId": invocation_id,
-            }
+        # Create the record the way production does, so it carries the per-method
+        # and cost maps that terminal writes nest into
+        upsert_ddb(
+            InitialDdbRecord(object_key=file_name, original_file_name=f"{case.blueprint}.pdf")
+        )
+        regression_env["metadata_table"].update_item(
+            Key={DocumentMetadata.FILE_NAME: file_name},
+            UpdateExpression=(
+                f"SET {DocumentMetadata.TENANT_ID} = :tenantId, "
+                f"{DocumentMetadata.BDA_INVOCATION_ID} = :invocationId"
+            ),
+            ExpressionAttributeValues={":tenantId": tenant_id, ":invocationId": invocation_id},
         )
 
         return bucket.name, job_metadata_key, file_name
@@ -236,6 +261,8 @@ def regression_report():
         _report_results.append(
             {
                 "category": case.category,
+                "subcategory": case.subcategory,
+                "label": case.label,
                 "blueprint": case.blueprint,
                 "document_class": case.document_class,
                 "passed": passed,
@@ -261,4 +288,4 @@ def pytest_sessionfinish(session, exitstatus):
     print(f"\nregression report written to {REPORT_PATH}")
     print(f"{len(_report_results)} case(s), {len(failed)} unexpected result(s)")
     for r in failed:
-        print(f"  UNEXPECTED: {r['category']}/{r['blueprint']} - {r['details']}")
+        print(f"  UNEXPECTED: {r['label']} - {r['details']}")

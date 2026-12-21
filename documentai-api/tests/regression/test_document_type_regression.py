@@ -24,6 +24,7 @@ from documentai_api.utils.schemas import get_document_schema
 
 from .conftest import (
     RegressionCase,
+    blueprint_folder,
     flatten_expected_field_types,
     flatten_expected_fields,
     get_registered_blueprint_names,
@@ -63,9 +64,7 @@ def _extracted_fields(record: dict[str, Any]) -> dict[str, float]:
     return {name: confidence for entry in raw for name, confidence in entry.items()}
 
 
-@pytest.mark.parametrize(
-    "case", load_regression_cases(), ids=lambda c: f"{c.category}/{c.blueprint}"
-)
+@pytest.mark.parametrize("case", load_regression_cases(), ids=lambda c: c.label)
 def test_manifest_field_types_match_blueprint_schema(
     case: RegressionCase, regression_report: Any
 ) -> None:
@@ -88,7 +87,7 @@ def test_manifest_field_types_match_blueprint_schema(
     fields.
 
     Also validates that `case.blueprint` is actually registered under
-    infra/document-types/<category>/ (a managed_blueprints.json entry or a
+    infra/document-types/<category>[/<subcategory>]/ (a managed_blueprints.json entry or a
     custom-<blueprint>.json file). `seed_bda_case` manufactures its canned
     BDA result directly from `case.blueprint`/`case.document_class` and
     production never consults infra/document-types/ for the mocked result,
@@ -127,10 +126,11 @@ def test_manifest_field_types_match_blueprint_schema(
                 "(required_fields/optional_fields) is not a field in the blueprint schema"
             )
 
-        registered_blueprints = get_registered_blueprint_names(case.category)
+        registered_blueprints = get_registered_blueprint_names(case.category, case.subcategory)
+        folder = blueprint_folder(case.category, case.subcategory)
         assert case.blueprint in registered_blueprints, (
-            f"{case.category}/{case.blueprint}: not registered under "
-            f"infra/document-types/{case.category}/ (found: {sorted(registered_blueprints)})"
+            f"{case.label}: not registered under "
+            f"infra/document-types/{folder}/ (found: {sorted(registered_blueprints)})"
         )
     except AssertionError as e:
         regression_report(case, passed=False, details={**details, "error": str(e)})
@@ -142,9 +142,7 @@ def test_manifest_field_types_match_blueprint_schema(
         regression_report(case, passed=True, details=details)
 
 
-@pytest.mark.parametrize(
-    "case", load_regression_cases(), ids=lambda c: f"{c.category}/{c.blueprint}"
-)
+@pytest.mark.parametrize("case", load_regression_cases(), ids=lambda c: c.label)
 def test_document_type_regression(
     case: RegressionCase, seed_bda_case: Any, regression_report: Any, regression_env: Any
 ) -> None:
