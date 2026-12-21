@@ -1,8 +1,11 @@
 {
     "//": [
         "Manifest driving the document-type regression suite (tests/regression/).",
-        "One representative blueprint per infra/document-types/ category today.",
-        "Known coverage gaps: only one blueprint per category is tested (not the",
+        "One representative blueprint per infra/document-types/ leaf folder today.",
+        "'category' is the parent category (the BDA project, matching the schema's",
+        "category); 'subcategory' is the leaf folder under it, set only for parents",
+        "that group leaf folders (income, supporting_records).",
+        "Known coverage gaps: only one blueprint per leaf folder is tested (not the",
         "full blueprint matrix), and there are no negative/adversarial documents.",
         "",
         "Each case simulates a canned Bedrock Data Automation (BDA) result for the",
@@ -29,7 +32,8 @@
     ],
     "cases": [
         {
-            "category": "account_statements",
+            "category": "supporting_records",
+            "subcategory": "account_statements",
             "blueprint": "bank-statement",
             "document_class": "Bank-Statement",
             "fields": {
@@ -58,7 +62,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "dependent_income",
+            "category": "income",
+            "subcategory": "dependent_income",
             "blueprint": "alimony-decree",
             "document_class": "Alimony-Decree",
             "fields": {
@@ -92,7 +97,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "education",
+            "category": "supporting_records",
+            "subcategory": "education",
             "blueprint": "school-financial-aid-award",
             "document_class": "Financial-Aid-Award",
             "fields": {
@@ -126,7 +132,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "employer_income",
+            "category": "income",
+            "subcategory": "employer_income",
             "blueprint": "w2-form",
             "document_class": "W2",
             "notes": [
@@ -167,7 +174,8 @@
             "expected_response_code": "101"
         },
         {
-            "category": "employment_records",
+            "category": "income",
+            "subcategory": "employment_records",
             "blueprint": "employment-verification-letter",
             "document_class": "Employment-Verification-Letter",
             "fields": {
@@ -193,7 +201,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "government_benefit_income",
+            "category": "income",
+            "subcategory": "government_benefit_income",
             "blueprint": "unemployment-insurance-claim",
             "document_class": "Unemployment-Insurance-Claim-Form",
             "fields": {
@@ -255,7 +264,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "insurance",
+            "category": "supporting_records",
+            "subcategory": "insurance",
             "blueprint": "insurance-company-letter",
             "document_class": "Insurance-Company-Letter",
             "fields": {
@@ -288,7 +298,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "investment_and_royalty_income",
+            "category": "income",
+            "subcategory": "investment_and_royalty_income",
             "blueprint": "ira-account-document",
             "document_class": "IRA-Account-Document",
             "fields": {
@@ -314,7 +325,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "invoices",
+            "category": "supporting_records",
+            "subcategory": "invoices",
             "blueprint": "invoice",
             "document_class": "Invoices",
             "fields": {
@@ -355,7 +367,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "receipts",
+            "category": "supporting_records",
+            "subcategory": "receipts",
             "blueprint": "receipt",
             "document_class": "Receipts",
             "fields": {
@@ -386,7 +399,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "retirement_income",
+            "category": "income",
+            "subcategory": "retirement_income",
             "blueprint": "annuity-statement",
             "document_class": "Annuity-Statement",
             "fields": {
@@ -420,7 +434,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "self_employment_income",
+            "category": "income",
+            "subcategory": "self_employment_income",
             "blueprint": "1099-consolidated-summary",
             "document_class": "1099-Consolidated-Summary-Statement",
             "fields": {
@@ -446,7 +461,8 @@
             "expected_missing_required_fields": []
         },
         {
-            "category": "shelter",
+            "category": "supporting_records",
+            "subcategory": "shelter",
             "blueprint": "rent-lease-statement",
             "document_class": "Rent-Lease-Statement",
             "notes": [
