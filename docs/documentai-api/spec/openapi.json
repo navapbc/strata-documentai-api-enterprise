@@ -6653,6 +6653,15 @@
         ],
         "title": "DictionarySchemaListResponse"
       },
+      "DigestFrequency": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly",
+          "monthly"
+        ],
+        "title": "DigestFrequency"
+      },
       "DocumentCategoryItem": {
         "properties": {
           "tenantId": {
@@ -7159,6 +7168,21 @@
             "type": "boolean",
             "title": "Sendusagereportnotifications",
             "default": true
+          },
+          "digestFrequency": {
+            "$ref": "#/components/schemas/DigestFrequency",
+            "default": "daily"
+          },
+          "digestDay": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digestday"
           }
         },
         "type": "object",
@@ -7186,6 +7210,21 @@
             "type": "boolean",
             "title": "Sendusagereportnotifications",
             "default": false
+          },
+          "digestFrequency": {
+            "$ref": "#/components/schemas/DigestFrequency",
+            "default": "daily"
+          },
+          "digestDay": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digestday"
           }
         },
         "type": "object",
