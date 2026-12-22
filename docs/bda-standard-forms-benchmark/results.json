@@ -1,0 +1,1190 @@
+{
+  "summary": {
+    "run_id": "20261222T152211Z",
+    "revision": "6/2020",
+    "fixtures": 9,
+    "pages": 36,
+    "textract": {
+      "overall": {
+        "fields": 228,
+        "exact_pct": 99.6,
+        "match_pct": 100.0,
+        "extras": 1
+      },
+      "text": {
+        "fields": 135,
+        "exact_pct": 99.3,
+        "match_pct": 100.0
+      },
+      "checkbox": {
+        "fields": 19,
+        "exact_pct": 100.0,
+        "match_pct": 100.0
+      },
+      "radio": {
+        "fields": 74,
+        "exact_pct": 100.0,
+        "match_pct": 100.0
+      },
+      "handwritten": {
+        "fields": 34,
+        "exact_pct": 97.1,
+        "match_pct": 100.0,
+        "extras": 1
+      },
+      "printed": {
+        "fields": 194,
+        "exact_pct": 100.0,
+        "match_pct": 100.0,
+        "extras": 0
+      },
+      "cost_usd": 1.8
+    },
+    "bda": {
+      "overall": {
+        "fields": 228,
+        "exact_pct": 97.4,
+        "match_pct": 98.7,
+        "extras": 2
+      },
+      "text": {
+        "fields": 135,
+        "exact_pct": 96.3,
+        "match_pct": 98.5
+      },
+      "checkbox": {
+        "fields": 19,
+        "exact_pct": 100.0,
+        "match_pct": 100.0
+      },
+      "radio": {
+        "fields": 74,
+        "exact_pct": 98.6,
+        "match_pct": 98.6
+      },
+      "handwritten": {
+        "fields": 34,
+        "exact_pct": 85.3,
+        "match_pct": 94.1,
+        "extras": 0
+      },
+      "printed": {
+        "fields": 194,
+        "exact_pct": 99.5,
+        "match_pct": 99.5,
+        "extras": 2
+      },
+      "cost_usd": 1.44,
+      "avg_latency_s": 43.9
+    }
+  },
+  "cases": [
+    {
+      "fixture": "wh-380-e-6-2020-full-flat",
+      "form": "wh-380-e",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 57,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 39,
+              "exact": 39,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 6,
+              "exact": 6,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employer_name": "Placeholder Logistics LLC",
+          "section_i_employer.job_title": "Warehouse Associate",
+          "section_i_employer.regular_work_schedule": "Mon-Fri 7am-3:30pm",
+          "section_i_employer.essential_job_functions": "Lifting up to 50 lbs, operating a forklift",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_i_employer.date_certification_requested": "2026-03-01",
+          "section_i_employer.certification_return_by": "2026-03-18",
+          "section_i_employer.job_description_attached": "attached",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "section_ii_provider.provider_business_address": "100 Example Way, Scranton PA 18503",
+          "section_ii_provider.practice_or_specialty": "Orthopedics",
+          "section_ii_provider.telephone": "5550100142",
+          "section_ii_provider.fax": "5550100143",
+          "section_ii_provider.email": "office@example.test",
+          "part_a_medical_information.condition_duration": "About six weeks",
+          "part_a_medical_information.inpatient_care_dates": "02/20/2026 to 02/22/2026",
+          "part_a_medical_information.pregnancy": "true",
+          "part_a_medical_information.chronic_condition": "true",
+          "part_a_medical_information.permanent_or_long_term_condition": "true",
+          "part_a_medical_information.multiple_treatments": "true",
+          "part_a_medical_information.other_medical_facts": "Post-surgical physical therapy",
+          "part_a_medical_information.condition_start_date": "2026-02-20",
+          "part_a_medical_information.incapacity_from_date": "2026-02-20",
+          "part_a_medical_information.incapacity_to_date": "2026-03-05",
+          "part_a_medical_information.seen_dates_line_1": "02/27/2026",
+          "part_a_medical_information.seen_dates_line_2": "03/12/2026",
+          "part_a_medical_information.expected_delivery_date": "2026-09-15",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_a_medical_information.inpatient_care": "true",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_b_amount_of_leave.referral_nature": "Physical therapy",
+          "part_b_amount_of_leave.referral_duration": "2 sessions/week for 6 weeks",
+          "part_b_amount_of_leave.reduced_schedule_hours": "5 hours/day, up to 25 hours a week",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "03/06/2026",
+          "part_b_amount_of_leave.planned_treatment_dates_line_2": "03/20/2026",
+          "part_b_amount_of_leave.referral_start_date": "2026-03-06",
+          "part_b_amount_of_leave.referral_end_date": "2026-04-17",
+          "part_b_amount_of_leave.reduced_schedule_from_date": "2026-04-18",
+          "part_b_amount_of_leave.reduced_schedule_to_date": "2026-05-31",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-02-20",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-03-05",
+          "part_b_amount_of_leave.episodes_frequency": "2",
+          "part_b_amount_of_leave.episode_duration": "2",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "is",
+          "part_b_amount_of_leave.episodes_frequency_unit": "week",
+          "part_b_amount_of_leave.episode_duration_unit": "days",
+          "part_c_essential_job_functions.essential_function_not_performed": "Lifting over 10 lbs",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "part_c_essential_job_functions.unable_to_perform_tense": "is_not_able"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "section_i_employer.employer_name": "Placeholder Logistics LLC",
+          "section_i_employer.date_certification_requested": "2026-03-01",
+          "section_i_employer.certification_return_by": "2026-03-18",
+          "section_i_employer.job_title": "Warehouse Associate",
+          "section_i_employer.job_description_attached": "attached",
+          "section_i_employer.regular_work_schedule": "Mon-Fri 7am-3:30pm",
+          "section_i_employer.essential_job_functions": "Lifting up to 50 lbs, operating a forklift",
+          "section_ii_provider.provider_business_address": "100 Example Way, Scranton PA 18503",
+          "section_ii_provider.practice_or_specialty": "Orthopedics",
+          "section_ii_provider.telephone": "5550100142",
+          "section_ii_provider.fax": "5550100143",
+          "section_ii_provider.email": "office@example.test",
+          "part_a_medical_information.condition_start_date": "2026-02-20",
+          "part_a_medical_information.condition_duration": "About six weeks",
+          "part_a_medical_information.inpatient_care": "true",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.inpatient_care_dates": "02/20/2026 to 02/22/2026",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.incapacity_from_date": "2026-02-20",
+          "part_a_medical_information.incapacity_to_date": "2026-03-05",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.seen_dates_line_1": "02/27/2026",
+          "part_a_medical_information.seen_dates_line_2": "03/12/2026",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_a_medical_information.pregnancy": "true",
+          "part_a_medical_information.expected_delivery_date": "2026-09-15",
+          "part_a_medical_information.chronic_condition": "true",
+          "part_a_medical_information.permanent_or_long_term_condition": "true",
+          "part_a_medical_information.multiple_treatments": "true",
+          "part_a_medical_information.other_medical_facts": "Post-surgical physical therapy",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "03/06/2026",
+          "part_b_amount_of_leave.planned_treatment_dates_line_2": "03/20/2026",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.referral_nature": "Physical therapy",
+          "part_b_amount_of_leave.referral_start_date": "2026-03-06",
+          "part_b_amount_of_leave.referral_end_date": "2026-04-17",
+          "part_b_amount_of_leave.referral_duration": "2 sessions/week for 6 weeks",
+          "part_b_amount_of_leave.reduced_schedule_from_date": "2026-04-18",
+          "part_b_amount_of_leave.reduced_schedule_to_date": "2026-05-31",
+          "part_b_amount_of_leave.reduced_schedule_hours": "5 hours/day, up to 25 hours a week",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-02-20",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-03-05",
+          "part_b_amount_of_leave.intermittent_absence_tense": "is",
+          "part_b_amount_of_leave.episodes_frequency": "2",
+          "part_b_amount_of_leave.episodes_frequency_unit": "week",
+          "part_b_amount_of_leave.episode_duration": "2",
+          "part_b_amount_of_leave.episode_duration_unit": "days",
+          "part_c_essential_job_functions.unable_to_perform_tense": "is_not_able",
+          "part_c_essential_job_functions.essential_function_not_performed": "Lifting over 10 lbs"
+        },
+        "status": "Success",
+        "latency_s": 44.9,
+        "job_duration_s": 41,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-e-a5b2c1b0",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 39,
+              "exact": 39,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 6,
+              "exact": 6,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-e-6-2020-first-options-flat",
+      "form": "wh-380-e",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 17,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_i_employer.job_description_attached": "attached",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_a_medical_information.pregnancy": "false",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "part_c_essential_job_functions.unable_to_perform_tense": "was_not_able",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "was",
+          "part_b_amount_of_leave.episodes_frequency_unit": "day",
+          "part_b_amount_of_leave.episode_duration_unit": "hours"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "section_i_employer.job_description_attached": "attached",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "was",
+          "part_b_amount_of_leave.episodes_frequency_unit": "day",
+          "part_b_amount_of_leave.episode_duration_unit": "hours",
+          "part_c_essential_job_functions.unable_to_perform_tense": "was_not_able",
+          "part_a_medical_information.incapacity_plus_treatment": "true"
+        },
+        "status": "Success",
+        "latency_s": 41.5,
+        "job_duration_s": 38,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-e-a5b2c1b0",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": [
+            {
+              "path": "part_a_medical_information.incapacity_plus_treatment",
+              "actual": "true"
+            }
+          ]
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-e-6-2020-last-options-flat",
+      "form": "wh-380-e",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 18,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 1,
+              "exact": 1,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_i_employer.job_description_attached": "not_attached",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "true",
+          "part_a_medical_information.inpatient_care_tense": "is_expected_to_be",
+          "part_a_medical_information.incapacity_tense": "is_expected_to_be",
+          "part_a_medical_information.seen_tense": "will_be",
+          "part_a_medical_information.continuing_treatment": "has_not",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_a_medical_information.pregnancy": "false",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "part_c_essential_job_functions.unable_to_perform_tense": "will_not_be_able",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_b_amount_of_leave.intermittent_absence_tense": "will_be",
+          "part_b_amount_of_leave.episodes_frequency_unit": "month",
+          "part_b_amount_of_leave.episode_duration_unit": "days"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_c_essential_job_functions.signature_date": "2026-04-02",
+          "section_i_employer.job_description_attached": "not_attached",
+          "part_a_medical_information.inpatient_care_tense": "is_expected_to_be",
+          "part_a_medical_information.incapacity_tense": "is_expected_to_be",
+          "part_a_medical_information.seen_tense": "will_be",
+          "part_a_medical_information.continuing_treatment": "has_not",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_b_amount_of_leave.intermittent_absence_tense": "will_be",
+          "part_b_amount_of_leave.episodes_frequency_unit": "month",
+          "part_b_amount_of_leave.episode_duration_unit": "days",
+          "part_c_essential_job_functions.unable_to_perform_tense": "will_not_be_able",
+          "part_a_medical_information.none_of_the_above": "true"
+        },
+        "status": "Success",
+        "latency_s": 38.5,
+        "job_duration_s": 36,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-e-a5b2c1b0",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "radio": {
+              "total": 12,
+              "exact": 12,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 1,
+              "exact": 1,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-e-6-2020-sparse-flat",
+      "form": "wh-380-e",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 5,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_a_medical_information.pregnancy": "false",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_c_essential_job_functions.signature_date": "2026-04-02"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_provider.provider_name": "Sam Example MD",
+          "part_c_essential_job_functions.signature_date": "2026-04-02"
+        },
+        "status": "Success",
+        "latency_s": 38.2,
+        "job_duration_s": 36,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-e-a5b2c1b0",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-e-6-2020-handwritten-flat",
+      "form": "wh-380-e",
+      "handwritten": true,
+      "pages": 4,
+      "expected_fields": 34,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 28,
+              "exact": 27,
+              "approx": 1
+            },
+            "radio": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 1,
+              "exact": 1,
+              "approx": 0
+            }
+          },
+          "misses": [
+            {
+              "path": "section_ii_provider.provider_business_address",
+              "expected": "Massachusetts General Hospital, 55 FRUIT ST. BOSTON, MA 02114",
+              "actual": "Massachuset General Hospital, 55 FRUIT ST. BOSTON, 02114 MA",
+              "grade": "\ud83d\udfe1"
+            }
+          ],
+          "extras": [
+            {
+              "path": "part_a_medical_information.seen_dates_line_2",
+              "actual": "has not) also resulted in a course of continuing treatment under the supervision of a"
+            }
+          ]
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Clotilde",
+          "section_i_employer.employer_name": "Hats Inc.",
+          "section_i_employer.job_title": "Haberdasher",
+          "section_i_employer.regular_work_schedule": "MONDAY - FRIDAY 9AM - 12PM",
+          "section_i_employer.essential_job_functions": "hat maker",
+          "section_i_employer.employee_last_name": "Von",
+          "section_i_employer.date_certification_requested": "2026-08-04",
+          "section_i_employer.certification_return_by": "2026-09-01",
+          "section_i_employer.job_description_attached": "not_attached",
+          "section_ii_provider.provider_name": "Jason Harris",
+          "section_ii_provider.provider_business_address": "Massachuset General Hospital, 55 FRUIT ST. BOSTON, 02114 MA",
+          "section_ii_provider.practice_or_specialty": "PHYSICIAN",
+          "section_ii_provider.telephone": "6176437251",
+          "section_ii_provider.fax": "N/A",
+          "section_ii_provider.email": "N/A",
+          "part_a_medical_information.condition_duration": "2 weeks",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.other_medical_facts": "N/A",
+          "part_a_medical_information.condition_start_date": "2026-09-02",
+          "part_a_medical_information.incapacity_from_date": "2026-09-02",
+          "part_a_medical_information.incapacity_to_date": "2026-09-26",
+          "part_a_medical_information.seen_dates_line_1": "9/15/2026",
+          "part_a_medical_information.seen_dates_line_2": "has not) also resulted in a course of continuing treatment under the supervision of a",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.pregnancy": "false",
+          "part_b_amount_of_leave.referral_nature": "Cardiologist",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "9/15/2026",
+          "part_b_amount_of_leave.referral_start_date": "2026-09-02",
+          "part_b_amount_of_leave.referral_end_date": "2026-10-30",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-09-02",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-09-26",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_c_essential_job_functions.essential_function_not_performed": "tasks",
+          "part_c_essential_job_functions.provider_signature": "m",
+          "part_c_essential_job_functions.signature_date": "2026-08-02",
+          "part_c_essential_job_functions.unable_to_perform_tense": "will_not_be_able"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Clotilde",
+          "section_i_employer.employee_last_name": "Von",
+          "section_i_employer.employer_name": "Hats Inc.",
+          "section_i_employer.date_certification_requested": "2026-08-04",
+          "section_i_employer.certification_return_by": "2026-09-01",
+          "section_i_employer.job_title": "Haber dasher",
+          "section_i_employer.job_description_attached": "not_attached",
+          "section_i_employer.regular_work_schedule": "MONDAY-FRIDAY 9AM- 12PM",
+          "section_i_employer.essential_job_functions": "hat maker",
+          "section_ii_provider.provider_name": "Jason Harris",
+          "section_ii_provider.provider_business_address": "Massachuse General Hospital, 55 FRUIT ST. 02114 TON, MA",
+          "section_ii_provider.practice_or_specialty": "PHYSICIAN",
+          "section_ii_provider.telephone": "6176437251",
+          "section_ii_provider.fax": "",
+          "section_ii_provider.email": "",
+          "part_a_medical_information.condition_start_date": "2026-09-02",
+          "part_a_medical_information.condition_duration": "2 weeks",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.incapacity_from_date": "2026-09-02",
+          "part_a_medical_information.incapacity_to_date": "2026-09-26",
+          "part_a_medical_information.seen_dates_line_1": "9/15/2026",
+          "part_a_medical_information.other_medical_facts": "N/A",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "9/15/2026",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.referral_nature": "Cardiologist",
+          "part_b_amount_of_leave.referral_start_date": "2026-09-02",
+          "part_b_amount_of_leave.referral_end_date": "2026-10-30",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-09-02",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-09-26",
+          "part_c_essential_job_functions.unable_to_perform_tense": "will_not_be_able",
+          "part_c_essential_job_functions.essential_function_not_performed": "tasks",
+          "part_c_essential_job_functions.signature_date": "2026-08-02",
+          "part_c_essential_job_functions.provider_signature": "SIGNATURE"
+        },
+        "status": "Success",
+        "latency_s": 44.8,
+        "job_duration_s": 41,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-e-a5b2c1b0",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 28,
+              "exact": 23,
+              "approx": 3
+            },
+            "radio": {
+              "total": 5,
+              "exact": 5,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 1,
+              "exact": 1,
+              "approx": 0
+            }
+          },
+          "misses": [
+            {
+              "path": "section_i_employer.job_title",
+              "expected": "Haberdasher",
+              "actual": "Haber dasher",
+              "grade": "\ud83d\udfe1"
+            },
+            {
+              "path": "section_i_employer.regular_work_schedule",
+              "expected": "MONDAY - FRIDAY 9AM - 12PM",
+              "actual": "MONDAY-FRIDAY 9AM- 12PM",
+              "grade": "\ud83d\udfe1"
+            },
+            {
+              "path": "section_ii_provider.provider_business_address",
+              "expected": "Massachusetts General Hospital, 55 FRUIT ST. BOSTON, MA 02114",
+              "actual": "Massachuse General Hospital, 55 FRUIT ST. 02114 TON, MA",
+              "grade": "\ud83d\udfe1"
+            },
+            {
+              "path": "section_ii_provider.fax",
+              "expected": "N/A",
+              "actual": "",
+              "grade": "\u274c"
+            },
+            {
+              "path": "section_ii_provider.email",
+              "expected": "N/A",
+              "actual": "",
+              "grade": "\u274c"
+            }
+          ],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-f-6-2020-full-flat",
+      "form": "wh-380-f",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 63,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 41,
+              "exact": 41,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employer_name": "Placeholder Logistics LLC",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_i_employer.date_certification_requested": "2026-03-01",
+          "section_i_employer.certification_return_by": "2026-03-18",
+          "section_ii_employee.family_member_name": "Jordan Placeholder",
+          "section_ii_employee.care_basic_medical": "true",
+          "section_ii_employee.care_transportation": "true",
+          "section_ii_employee.care_physical": "true",
+          "section_ii_employee.care_psychological": "true",
+          "section_ii_employee.care_other_checkbox": "true",
+          "section_ii_employee.leave_amount_estimate": "About 6 weeks",
+          "section_ii_employee.care_other_description": "Driving to appointments",
+          "section_ii_employee.reduced_schedule_from_date": "2026-04-18",
+          "section_ii_employee.reduced_schedule_to_date": "2026-05-31",
+          "section_ii_employee.reduced_schedule_hours_per_day": "5",
+          "section_ii_employee.reduced_schedule_days_per_week": "4",
+          "section_ii_employee.family_member_relationship": "parent",
+          "section_iii_provider.provider_name": "Sam Example MD",
+          "section_iii_provider.provider_business_address": "100 Example Way, Scranton PA 18503",
+          "section_iii_provider.practice_or_specialty": "Pediatrics",
+          "section_iii_provider.telephone": "5550100142",
+          "section_iii_provider.fax": "5550100143",
+          "section_iii_provider.email": "office@example.test",
+          "part_a_medical_information.patient_name": "Jordan Placeholder",
+          "part_a_medical_information.condition_duration": "About six weeks",
+          "part_a_medical_information.care_type": "Assistance with transportation and physical care",
+          "part_a_medical_information.chronic_condition": "true",
+          "part_a_medical_information.permanent_or_long_term_condition": "true",
+          "part_a_medical_information.multiple_treatments": "true",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.other_medical_facts": "Post-surgical physical therapy",
+          "part_a_medical_information.condition_start_date": "2026-02-20",
+          "part_a_medical_information.inpatient_care_dates": "02/20/2026 to 02/22/2026",
+          "part_a_medical_information.incapacity_from_date": "2026-02-20",
+          "part_a_medical_information.incapacity_to_date": "2026-03-05",
+          "part_a_medical_information.seen_dates_line_1": "02/27/2026",
+          "part_a_medical_information.seen_dates_line_2": "03/12/2026",
+          "part_a_medical_information.expected_delivery_date": "2026-09-15",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_a_medical_information.inpatient_care": "true",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.pregnancy": "true",
+          "part_b_amount_of_leave.referral_nature": "Physical therapy",
+          "part_b_amount_of_leave.referral_duration": "2 sessions/week for 6 weeks",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "03/06/2026",
+          "part_b_amount_of_leave.planned_treatment_dates_line_2": "03/20/2026",
+          "part_b_amount_of_leave.referral_start_date": "2026-03-06",
+          "part_b_amount_of_leave.referral_end_date": "2026-04-17",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-02-20",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-03-05",
+          "part_b_amount_of_leave.episodes_frequency": "2",
+          "part_b_amount_of_leave.episode_duration": "2",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "is",
+          "part_b_amount_of_leave.episodes_frequency_unit": "week",
+          "part_b_amount_of_leave.episode_duration_unit": "days"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "section_i_employer.employer_name": "Placeholder Logistics LLC",
+          "section_i_employer.date_certification_requested": "2026-03-01",
+          "section_i_employer.certification_return_by": "2026-03-18",
+          "section_ii_employee.family_member_name": "Jordan Placeholder",
+          "section_ii_employee.care_other_description": "Driving to appointments",
+          "section_ii_employee.leave_amount_estimate": "About 6 weeks",
+          "section_ii_employee.reduced_schedule_from_date": "2026-04-18",
+          "section_ii_employee.reduced_schedule_to_date": "2026-05-31",
+          "section_ii_employee.reduced_schedule_hours_per_day": "5",
+          "section_ii_employee.reduced_schedule_days_per_week": "4",
+          "section_iii_provider.provider_name": "Sam Example MD",
+          "section_iii_provider.provider_business_address": "100 Example Way, Scranton PA 18503",
+          "section_iii_provider.practice_or_specialty": "Pediatrics",
+          "section_iii_provider.telephone": "5550100142",
+          "section_iii_provider.fax": "5550100143",
+          "section_iii_provider.email": "office@example.test",
+          "part_a_medical_information.patient_name": "Jordan Placeholder",
+          "part_a_medical_information.condition_start_date": "2026-02-20",
+          "part_a_medical_information.condition_duration": "About six weeks",
+          "part_a_medical_information.care_type": "Assistance with transportation and physical care",
+          "part_a_medical_information.inpatient_care_dates": "02/20/2026 to 02/22/2026",
+          "part_a_medical_information.incapacity_from_date": "2026-02-20",
+          "part_a_medical_information.incapacity_to_date": "2026-03-05",
+          "part_a_medical_information.seen_dates_line_1": "02/27/2026",
+          "part_a_medical_information.seen_dates_line_2": "03/12/2026",
+          "part_a_medical_information.expected_delivery_date": "2026-09-15",
+          "part_a_medical_information.other_medical_facts": "Post-surgical physical therapy",
+          "part_b_amount_of_leave.planned_treatment_dates_line_1": "03/06/2026",
+          "part_b_amount_of_leave.planned_treatment_dates_line_2": "03/20/2026",
+          "part_b_amount_of_leave.referral_nature": "Physical therapy",
+          "part_b_amount_of_leave.referral_start_date": "2026-03-06",
+          "part_b_amount_of_leave.referral_end_date": "2026-04-17",
+          "part_b_amount_of_leave.referral_duration": "2 sessions/week for 6 weeks",
+          "part_b_amount_of_leave.continuous_incapacity_start_date": "2026-02-20",
+          "part_b_amount_of_leave.continuous_incapacity_end_date": "2026-03-05",
+          "part_b_amount_of_leave.episodes_frequency": "2",
+          "part_b_amount_of_leave.episode_duration": "2",
+          "section_ii_employee.care_basic_medical": "true",
+          "section_ii_employee.care_transportation": "true",
+          "section_ii_employee.care_physical": "true",
+          "section_ii_employee.care_psychological": "true",
+          "section_ii_employee.care_other_checkbox": "true",
+          "part_a_medical_information.inpatient_care": "true",
+          "part_a_medical_information.incapacity_plus_treatment": "true",
+          "part_a_medical_information.pregnancy": "true",
+          "part_a_medical_information.chronic_condition": "true",
+          "part_a_medical_information.permanent_or_long_term_condition": "true",
+          "part_a_medical_information.multiple_treatments": "true",
+          "section_ii_employee.family_member_relationship": "parent",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "is",
+          "part_b_amount_of_leave.episodes_frequency_unit": "week",
+          "part_b_amount_of_leave.episode_duration_unit": "days",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been"
+        },
+        "status": "Success",
+        "latency_s": 47.5,
+        "job_duration_s": 44,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-f-fb229363",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 41,
+              "exact": 41,
+              "approx": 0
+            },
+            "checkbox": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-f-6-2020-first-options-flat",
+      "form": "wh-380-f",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 15,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_employee.care_basic_medical": "false",
+          "section_ii_employee.care_transportation": "false",
+          "section_ii_employee.care_physical": "false",
+          "section_ii_employee.care_psychological": "false",
+          "section_ii_employee.care_other_checkbox": "false",
+          "section_ii_employee.family_member_relationship": "spouse",
+          "part_a_medical_information.pregnancy": "false",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.inpatient_care_tense": "has_been",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "was",
+          "part_b_amount_of_leave.episodes_frequency_unit": "day",
+          "part_b_amount_of_leave.episode_duration_unit": "hours"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "section_ii_employee.family_member_relationship": "spouse",
+          "part_a_medical_information.seen_tense": "was",
+          "part_a_medical_information.continuing_treatment": "has",
+          "part_b_amount_of_leave.planned_treatment_tense": "had",
+          "part_b_amount_of_leave.referral_tense": "was",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "was",
+          "part_b_amount_of_leave.intermittent_absence_tense": "was",
+          "part_b_amount_of_leave.episodes_frequency_unit": "day",
+          "part_b_amount_of_leave.episode_duration_unit": "hours",
+          "part_a_medical_information.inpatient_care_tense": "",
+          "part_a_medical_information.incapacity_tense": "has_been",
+          "part_a_medical_information.incapacity_plus_treatment": "true"
+        },
+        "status": "Success",
+        "latency_s": 44.5,
+        "job_duration_s": 42,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-f-fb229363",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 10,
+              "approx": 0
+            }
+          },
+          "misses": [
+            {
+              "path": "part_a_medical_information.inpatient_care_tense",
+              "expected": "has_been",
+              "actual": "",
+              "grade": "\u274c"
+            }
+          ],
+          "extras": [
+            {
+              "path": "part_a_medical_information.incapacity_plus_treatment",
+              "actual": "true"
+            }
+          ]
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-f-6-2020-last-options-flat",
+      "form": "wh-380-f",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 15,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_employee.care_basic_medical": "false",
+          "section_ii_employee.care_transportation": "false",
+          "section_ii_employee.care_physical": "false",
+          "section_ii_employee.care_psychological": "false",
+          "section_ii_employee.care_other_checkbox": "false",
+          "section_ii_employee.family_member_relationship": "child_18_plus",
+          "part_a_medical_information.pregnancy": "false",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.inpatient_care_tense": "is_expected_to_be",
+          "part_a_medical_information.incapacity_tense": "is_expected_to_be",
+          "part_a_medical_information.seen_tense": "will_be",
+          "part_a_medical_information.continuing_treatment": "has_not",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_b_amount_of_leave.intermittent_absence_tense": "will_be",
+          "part_b_amount_of_leave.episodes_frequency_unit": "month",
+          "part_b_amount_of_leave.episode_duration_unit": "days"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "part_b_amount_of_leave.signature_date": "2026-04-02",
+          "section_ii_employee.family_member_relationship": "child_18_plus",
+          "part_a_medical_information.seen_tense": "will_be",
+          "part_a_medical_information.continuing_treatment": "has_not",
+          "part_b_amount_of_leave.planned_treatment_tense": "will_have",
+          "part_b_amount_of_leave.referral_tense": "will_be",
+          "part_b_amount_of_leave.continuous_incapacity_tense": "will_be",
+          "part_b_amount_of_leave.intermittent_absence_tense": "will_be",
+          "part_b_amount_of_leave.episodes_frequency_unit": "month",
+          "part_b_amount_of_leave.episode_duration_unit": "days",
+          "part_a_medical_information.inpatient_care_tense": "is_expected_to_be",
+          "part_a_medical_information.incapacity_tense": "is_expected_to_be"
+        },
+        "status": "Success",
+        "latency_s": 53.8,
+        "job_duration_s": 50,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-f-fb229363",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            },
+            "radio": {
+              "total": 11,
+              "exact": 11,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    },
+    {
+      "fixture": "wh-380-f-6-2020-sparse-flat",
+      "form": "wh-380-f",
+      "handwritten": false,
+      "pages": 4,
+      "expected_fields": 4,
+      "textract": {
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.2,
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "section_ii_employee.care_basic_medical": "false",
+          "section_ii_employee.care_transportation": "false",
+          "section_ii_employee.care_physical": "false",
+          "section_ii_employee.care_psychological": "false",
+          "section_ii_employee.care_other_checkbox": "false",
+          "part_a_medical_information.pregnancy": "false",
+          "part_a_medical_information.chronic_condition": "false",
+          "part_a_medical_information.permanent_or_long_term_condition": "false",
+          "part_a_medical_information.multiple_treatments": "false",
+          "part_a_medical_information.none_of_the_above": "false",
+          "part_a_medical_information.inpatient_care": "false",
+          "part_a_medical_information.incapacity_plus_treatment": "false",
+          "part_b_amount_of_leave.signature_date": "2026-04-02"
+        }
+      },
+      "bda": {
+        "values": {
+          "section_i_employer.employee_first_name": "Taylor",
+          "section_i_employer.employee_middle_name": "Q",
+          "section_i_employer.employee_last_name": "Placeholder",
+          "part_b_amount_of_leave.signature_date": "2026-04-02"
+        },
+        "status": "Success",
+        "latency_s": 41.4,
+        "job_duration_s": 39,
+        "matched_blueprint": {
+          "name": "benchmark-wh-380-f-fb229363",
+          "confidence": 1
+        },
+        "score": {
+          "by_kind": {
+            "text": {
+              "total": 4,
+              "exact": 4,
+              "approx": 0
+            }
+          },
+          "misses": [],
+          "extras": []
+        },
+        "cost_usd": 0.16
+      }
+    }
+  ]
+}

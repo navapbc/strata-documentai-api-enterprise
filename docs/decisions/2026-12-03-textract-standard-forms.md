@@ -13,6 +13,8 @@ The platform uses Bedrock Data Automation (BDA) for document extraction across a
 - BDA is a general-purpose document intelligence service aimed at extracting fields from variable-layout documents where field positions are not known ahead of time.
 - Fixed-layout government forms include checkboxes and radio groups. Per `forms/README.md`, Textract's selection elements mostly miss numbered radios and sometimes report the wrong status; radio detection requires pixel analysis of the rendered page.
 - Fillable PDF versions of the same form exist alongside scanned/flat versions; both must produce the same output schema.
+- Fillable copies already hold their values in AcroForm fields, so reading them needs no extraction service at all.
+- Extraction latency: results should be available as soon as possible after upload. BDA took about 44s per 4-page WH-380 in the benchmark (see Evidence), against 10-14s for the async Textract job.
 
 ## Considered Options
 
@@ -27,6 +29,8 @@ Fixed-layout forms are identified by preclassification: the classifier's bluepri
 
 ### Positive Consequences
 
+- Flat copies are extracted in 10-14s by the async Textract job, about a third of the ~44s BDA took on the same 4-page forms.
+- Fillable copies make no extraction service call: their AcroForm fields are read inline, where a BDA route would send each one through a ~45s job.
 - Textract with a spec-driven mapper is better suited to fixed-layout forms: the mapper knows exactly which label corresponds to which field, on which page, in which position. BDA's general-purpose model has to infer this from the document itself.
 - Radio groups are read by pixel analysis of the rendered page, because Textract selection elements mostly miss numbered radios and sometimes report the wrong status (per `forms/README.md`). Checkboxes use Textract selection elements or AcroForm widget states.
 - Fillable and flat copies of the same form produce identical output schemas by construction, since both map to the same `spec.yaml`.
@@ -58,8 +62,30 @@ Fixed-layout forms are identified by preclassification: the classifier's bluepri
 
 - Good, because it reuses the existing extraction pipeline with no new Lambda or trigger.
 - Good, because blueprint definitions are already the standard pattern for other document types.
+- Good, because custom output is about 20% cheaper per page than Textract FORMS ($0.04 vs $0.05), and on printed copies its accuracy was within half a point of the mapper's (99.5% vs 100%).
+- Bad, because a 4-page WH-380 took 38-54s (43.9s average), against 10-14s for the async Textract job.
+- Bad, because every fillable copy would go through a BDA job to read values the PDF already holds in its AcroForm fields.
 - Bad, because fillable and flat copies would likely need separate blueprints or normalization logic to produce the same schema.
-- Bad, because BDA is a general-purpose model, whereas Textract with a spec-driven mapper is better suited to fixed-layout forms where field positions are known in advance.
+- Bad, because it was weaker on the handwritten scan (94.1% vs 100% counting near matches, 85.3% vs 97.1% exact), leaving two fields written "N/A" blank, and returned an unmarked checkbox as checked on two fixtures, where the mapper made no checkbox errors.
+
+## Evidence
+
+A benchmark runs BDA with a custom blueprint built from the same `spec.yaml` the Textract mapper uses, on the nine WH-380-E and WH-380-F flat fixtures, and scores both paths against the fixtures' `expected.json` ground truth. It reports accuracy by field kind (text, checkbox, radio), printed vs handwritten, values returned for blank fields, and cost per page for both paths, and latency for BDA. Textract is replayed from recorded snapshots, and the golden tests hold it to these same files, so its score shows the mapper reads them correctly rather than being a blind measurement.
+
+Results from the 2026-12-22 run (36 pages, 228 expected fields; BDA matched the right blueprint every time):
+
+| | Textract path | BDA |
+|---|---|---|
+| Latency per flat document | 10-14s (e2e) | 43.9s avg, 38-54s |
+| Fillable copies | read inline, no service call | a BDA job like any other |
+| Accuracy, printed (194 fields) | 100% | 99.5% |
+| Accuracy, handwritten (34 fields): exact + near / exact | 100% / 97.1% | 94.1% / 85.3% |
+| Checkbox / radio | 100% / 100% | 100% / 98.6% |
+| Cost per page | $0.05 | $0.04 |
+
+Latency and the fillable path decide it: on printed copies the two are close on accuracy, and BDA is cheaper per page, but it is about three to four times slower and would add a service call to fillable copies that need none.
+
+- Script, method, per-document table and results: [bda-standard-forms-benchmark/](../bda-standard-forms-benchmark/README.md)
 
 ## Links
 
