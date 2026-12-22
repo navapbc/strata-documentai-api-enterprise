@@ -85,7 +85,7 @@ Results from the 2026-12-22 run (36 pages, 228 expected fields; BDA matched the 
 
 Latency and the fillable path decide it: on printed copies the two are close on accuracy, and BDA is cheaper per page, but it is about three to four times slower and would add a service call to fillable copies that need none.
 
-- Script, method, per-document table and results: [bda-standard-forms-benchmark/](../bda-standard-forms-benchmark/README.md)
+- Script, method, per-document table and results: [bda-standard-forms-benchmark/](../documentai-api/bda-standard-forms-benchmark/README.md)
 
 ## Links
 

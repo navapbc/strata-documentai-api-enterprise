@@ -8,14 +8,14 @@ pixel density as in production. BDA runs live with one blueprint per form built 
 
 Usage (from documentai-api/):
 
-    uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --skip-bda
+    uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --skip-bda
 
-    uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py \
+    uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py \
         --bucket <input bucket> \
         --profile-arn arn:aws:bedrock:us-east-1:<account>:data-automation-profile/us.data-automation-v1 \
         --aws-profile <profile>
 
-Writes docs/bda-standard-forms-benchmark/results.json.
+Writes docs/documentai-api/bda-standard-forms-benchmark/results.json.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ from documentai_api.utils.normalizers import normalize_value
 # Fixtures
 ##############################################################################
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = REPO_ROOT / "documentai-api/tests/helpers/fixtures/test-documents/standard-forms"
 RESULTS_FILE = Path(__file__).resolve().parent / "results.json"
 

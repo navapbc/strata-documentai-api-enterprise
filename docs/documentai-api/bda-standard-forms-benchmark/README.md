@@ -2,7 +2,7 @@
 
 Compares Bedrock Data Automation (BDA), using a custom blueprint, with the Textract spec-driven
 mapper on the WH-380-E and WH-380-F flat fixtures. The results support
-[ADR-2026-12-03](../decisions/2026-12-03-textract-standard-forms.md).
+[ADR-2026-12-03](../../decisions/2026-12-03-textract-standard-forms.md).
 
 ## Results
 
@@ -96,24 +96,24 @@ a drawn signature.
 From `documentai-api/`, score Textract only, with no AWS calls:
 
 ```bash
-uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --skip-bda
+uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --skip-bda
 ```
 
 Run BDA live:
 
 ```bash
-uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --bucket <input bucket> --profile-arn <BDA_PROFILE_ARN> --aws-profile <profile>
+uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --bucket <input bucket> --profile-arn <BDA_PROFILE_ARN> --aws-profile <profile>
 ```
 
 Reprint the tables from `results.json`, or re-score it from its stored values after a scoring
 change:
 
 ```bash
-uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --table
+uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --table
 ```
 
 ```bash
-uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --regrade
+uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --regrade
 ```
 
 A live run writes inputs and outputs under `s3://<bucket>/benchmark/bda/<run id>/`, a prefix no
@@ -124,7 +124,7 @@ Bedrock Data Automation blueprint, project and invocation permissions, plus `s3:
 ### Cleanup
 
 ```bash
-uv run ../docs/bda-standard-forms-benchmark/run_benchmark.py --cleanup --bucket <input bucket> --aws-profile <profile>
+uv run ../docs/documentai-api/bda-standard-forms-benchmark/run_benchmark.py --cleanup --bucket <input bucket> --aws-profile <profile>
 ```
 
 Lists every object under `s3://<bucket>/benchmark/bda/` (uploads and BDA output) and every
