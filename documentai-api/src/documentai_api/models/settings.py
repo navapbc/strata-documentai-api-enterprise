@@ -1,8 +1,10 @@
 import re
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
+from documentai_api.constants.email import DigestFrequency
 from documentai_api.constants.patterns import EMAIL_PATTERN
 from documentai_api.constants.slack import WEBHOOK_URL_PREFIX
 from documentai_api.models.base import BaseApiResponse, CamelCaseResponse
@@ -16,6 +18,8 @@ class EmailNotificationRecipientResponse(BaseApiResponse):
     email: str
     send_access_request_notifications: bool = False
     send_usage_report_notifications: bool = False
+    digest_frequency: DigestFrequency = DigestFrequency.DAILY
+    digest_day: int | None = None
 
 
 class EmailNotificationRecipientRequest(CamelCaseResponse):
@@ -23,6 +27,23 @@ class EmailNotificationRecipientRequest(CamelCaseResponse):
     # New recipients receive both notification types unless the caller says otherwise.
     send_access_request_notifications: bool = True
     send_usage_report_notifications: bool = True
+    digest_frequency: DigestFrequency = DigestFrequency.DAILY
+    # validate_default so a weekly request with no day gets the Monday default below
+    digest_day: int | None = Field(default=None, validate_default=True)
+
+    @field_validator("digest_day", mode="after")
+    @classmethod
+    def validate_digest_day(cls, v: int | None, info: Any) -> int | None:
+        frequency = info.data.get("digest_frequency")
+        if frequency == DigestFrequency.WEEKLY:
+            if v is None:
+                return 0  # default to Monday
+            if not 0 <= v <= 6:
+                raise ValueError("digest_day must be 0-6 (Monday-Sunday) for weekly frequency")
+        else:
+            if v is not None:
+                raise ValueError("digest_day is only valid for weekly frequency")
+        return v
 
     @field_validator(NotificationRecipientRecord.EMAIL, mode="before")
     @classmethod

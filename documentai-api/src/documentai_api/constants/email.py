@@ -3,6 +3,12 @@ from enum import StrEnum
 SENDER_DISPLAY_NAME = "DocumentAI"
 
 
+class DigestFrequency(StrEnum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+
+
 class EmailTemplate:
     USER_APPROVAL = "approval.html"
     ACCESS_REQUEST_CONFIRMATION = "access_request.html"
@@ -29,6 +35,7 @@ class DigestStatus(StrEnum):
 
     SENT = "sent"
     SKIPPED_NOT_CONFIGURED = "skipped_not_configured"
+    SKIPPED_NONE_DUE = "skipped_none_due"
     SKIPPED_NOT_DUE = "skipped_not_due"
     SKIPPED_ALREADY_SENT = "skipped_already_sent"
     SKIPPED_REPORT_PENDING = "skipped_report_pending"

@@ -275,7 +275,7 @@ make usage-report-lambda
 
 The `usage-digest` Lambda runs hourly and sends yesterday's digest once the send time set on
 the Settings page has passed (see
-[email-notifications.md](../docs/documentai-api/email-notifications.md#daily-usage-digest)).
+[email-notifications.md](../docs/documentai-api/email-notifications.md#usage-digest)).
 To send it on demand against a deployed environment (needs `AWS_PROFILE`, no exported variables):
 
 ```bash
@@ -292,7 +292,20 @@ make usage-digest-lambda DATE=2026-12-15
 Both email the environment's real digest recipient list. "Yesterday" is the previous UTC day,
 and its report isn't written until 06:00 UTC, so in the US evening a run can report
 `skipped_report_pending`; use `DATE=` for the day before. Add `RESPECT_SCHEDULE=1` (without
-`DATE`) to apply the send time and the once-per-day marker like the hourly run does. The result
+`DATE`) to apply the send time and the once-per-day marker like the hourly run does. Weekly and monthly recipients are included only when their frequency is due today.
+
+To preview a weekly or monthly digest without emailing the recipient list, test-send it to one
+address. It ignores the recipient list, the send time and the sent markers (so it never blocks
+the real send):
+
+```bash
+make usage-digest TO=you@example.com FREQUENCY=weekly   # the 7 days ending yesterday
+make usage-digest TO=you@example.com FREQUENCY=monthly DATE=2026-11-30   # all of November
+```
+
+`make usage-digest-lambda` accepts the same `TO`, `FREQUENCY` and `DATE`, and runs the deployed
+code with the Lambda's own role. There `TO` must already be on the recipients list, so a Lambda
+invoker can't send usage data to an arbitrary address. The result
 shows `digest_status`, for example `sent`, `skipped_not_due` or `skipped_already_sent`.
 
 ## Extraction Compare

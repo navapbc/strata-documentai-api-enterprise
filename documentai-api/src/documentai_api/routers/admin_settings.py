@@ -5,10 +5,12 @@ digest send time) and the notification_recipients DynamoDB table (email notifica
 preferences).
 """
 
+from typing import Any
+
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from documentai_api.annotations import SuperAdminClaims
+from documentai_api.annotations import IsHideSensitiveData, SuperAdminClaims
 from documentai_api.constants.api import ApiVisualizationTag
 from documentai_api.constants.slack import WEBHOOK_URL_PREFIX
 from documentai_api.logging import get_logger
@@ -32,6 +34,7 @@ from documentai_api.utils.email import (
     send_recipient_removed_email,
     send_test_notification,
 )
+from documentai_api.utils.sensitive_data_mask import mask_email
 from documentai_api.utils.slack import send_slack_message
 
 logger = get_logger(__name__)
@@ -69,20 +72,31 @@ def _webhook_hint(webhook_url: str) -> str | None:
 ##############################################################################
 
 
+def _recipient_response(
+    item: dict[str, Any], is_hide_sensitive_data: bool
+) -> EmailNotificationRecipientResponse:
+    """Build a recipient response, swapping in a stable fake address when data is hidden."""
+    if is_hide_sensitive_data:
+        item = {**item, "email": mask_email(item["email"])}
+    return EmailNotificationRecipientResponse(**item)
+
+
 @router.get("/notification-recipients")
 async def list_notification_recipients(
     claims: SuperAdminClaims,
+    is_hide_sensitive_data: IsHideSensitiveData,
 ) -> list[EmailNotificationRecipientResponse]:
     """Return all notification recipients and their preferences."""
     # A table scan has no stable order, so sort by email for a deterministic response.
     items = sorted(_recipients_table.list_all(), key=lambda item: item["email"])
-    return [EmailNotificationRecipientResponse(**item) for item in items]
+    return [_recipient_response(item, is_hide_sensitive_data) for item in items]
 
 
 @router.post("/notification-recipients", status_code=status.HTTP_201_CREATED)
 async def create_notification_recipient(
     body: EmailNotificationRecipientRequest,
     claims: SuperAdminClaims,
+    is_hide_sensitive_data: IsHideSensitiveData,
 ) -> EmailNotificationRecipientResponse:
     """Add a new notification recipient."""
     try:
@@ -90,6 +104,8 @@ async def create_notification_recipient(
             email=body.email,
             send_access_request_notifications=body.send_access_request_notifications,
             send_usage_report_notifications=body.send_usage_report_notifications,
+            digest_frequency=body.digest_frequency,
+            digest_day=body.digest_day,
         )
     except ValueError as err:
         raise HTTPException(
@@ -97,7 +113,7 @@ async def create_notification_recipient(
             detail="A recipient with that email address already exists.",
         ) from err
     send_recipient_added_email(body.email)
-    return EmailNotificationRecipientResponse(**item)
+    return _recipient_response(item, is_hide_sensitive_data)
 
 
 @router.put("/notification-recipients/{recipient_id}")
@@ -105,6 +121,7 @@ async def update_notification_recipient(
     recipient_id: str,
     body: EmailNotificationRecipientRequest,
     claims: SuperAdminClaims,
+    is_hide_sensitive_data: IsHideSensitiveData,
 ) -> EmailNotificationRecipientResponse:
     """Update a recipient's notification preferences."""
     existing = _recipients_table.get(recipient_id)
@@ -114,8 +131,10 @@ async def update_notification_recipient(
         recipient_id,
         sendAccessRequestNotifications=body.send_access_request_notifications,
         sendUsageReportNotifications=body.send_usage_report_notifications,
+        digestFrequency=body.digest_frequency,
+        digestDay=body.digest_day,
     )
-    return EmailNotificationRecipientResponse(**item)
+    return _recipient_response(item, is_hide_sensitive_data)
 
 
 @router.delete("/notification-recipients/{recipient_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -135,13 +154,15 @@ async def delete_notification_recipient(
 async def test_notification_recipient(
     recipient_id: str,
     claims: SuperAdminClaims,
+    is_hide_sensitive_data: IsHideSensitiveData,
 ) -> dict[str, str]:
     """Send a test email to a configured recipient."""
     existing = _recipients_table.get(recipient_id)
     if not existing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
     send_test_notification(existing["email"])
-    return {"status": "sent", "recipient": existing["email"]}
+    recipient = mask_email(existing["email"]) if is_hide_sensitive_data else existing["email"]
+    return {"status": "sent", "recipient": recipient}
 
 
 ##############################################################################

@@ -1152,7 +1152,8 @@ td {
 .toast {
   position: fixed;
   top: 1.5rem;
-  left: calc(var(--sidebar-width) + (100% - var(--sidebar-width)) / 2);
+  /* --sidebar-width is scoped to .layout and the toast lives on body, so it can't be used here. */
+  left: 50%;
   transform: translateX(-50%) translateY(-10px);
   background: #16a34a;
   color: white;
@@ -1166,7 +1167,7 @@ td {
   transition:
     opacity 0.3s,
     transform 0.3s;
-  z-index: 200;
+  z-index: 1100; /* above .info-banner (1000) */
 }
 
 .toast--error {
@@ -4213,7 +4214,6 @@ tr.saved {
 
   /* Toast: above bottom nav */
   .toast {
-    left: 50%;
     top: auto;
     bottom: calc(var(--content-header-height) + 0.75rem);
     transform: translateX(-50%) translateY(10px);
@@ -4572,6 +4572,11 @@ tr.saved {
   border-radius: 8px;
 }
 
+.settings-card.settings-card-wide {
+  grid-column: 1 / -1;
+  max-width: 760px;
+}
+
 .settings-card-header {
   display: flex;
   align-items: flex-start;
@@ -4678,8 +4683,20 @@ tr.saved {
   width: 100%;
 }
 
-.recipients-table .col-checkbox {
-  text-align: center;
+.recipients-table .col-checkbox,
+.recipients-table .col-digest {
+  text-align: left;
+}
+
+.digest-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.digest-cell select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .recipients-table .col-actions {
