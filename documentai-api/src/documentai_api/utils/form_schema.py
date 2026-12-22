@@ -15,7 +15,11 @@ if TYPE_CHECKING:
     from documentai_api.forms.spec.types import RevisionDefinition, SpecField
 
 # Appended to a field's instruction so the model returns what the normalizers emit.
-_FORMAT_HINTS = {"date": "YYYY-MM-DD format.", "sex": "M or F."}
+_FORMAT_HINTS = {
+    "date": "YYYY-MM-DD format.",
+    "phone": "Digits only, no spaces or punctuation.",
+    "sex": "M or F.",
+}
 
 
 class Values(StrEnum):
@@ -98,13 +102,25 @@ def sample_response_by_page(
     return pages, flats, skipped
 
 
+def _choice_hint(mapping: SpecField) -> str | None:
+    """Tell the model the tokens a checkbox or radio field holds, as the extractors emit them."""
+    if mapping.type == "checkbox":
+        return '"true" if the box is checked, "false" if not.'
+    if mapping.type == "radio" and mapping.options:
+        choices = ", ".join(f'"{o.value}" ({o.label})' for o in mapping.options)
+        return f"The marked option, one of: {choices}. Empty if none is marked."
+    return None
+
+
 def _leaf(mapping: SpecField) -> dict[str, Any]:
     instruction = mapping.label or mapping.path.rsplit(".", 1)[-1]
-    hint = _FORMAT_HINTS.get(mapping.format or "")
+    hints = [h for h in (_FORMAT_HINTS.get(mapping.format or ""), _choice_hint(mapping)) if h]
+    if hints and not instruction.endswith((".", "?", ":")):
+        instruction += "."
     return {
         "type": "string",
         "inferenceType": "explicit",
-        "instruction": f"{instruction} {hint}" if hint else instruction,
+        "instruction": " ".join([instruction, *hints]),
     }
 
 
