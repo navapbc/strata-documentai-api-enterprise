@@ -21,27 +21,27 @@ Both are handled by the `cognito_post_confirmation` Lambda job. A failure sendin
 
 ### Recipient Added / Removed
 
-Recipients live in the `email_notification_recipients` DynamoDB table and are managed from the Settings page (`/v1/admin/settings/notification-recipients`). Each recipient has an email address and two independent preferences, **User signup** (access-request notifications) and **Daily digest** (usage digest). The API emails the affected address when:
+Recipients live in the `email_notification_recipients` DynamoDB table and are managed from the Settings page (`/v1/admin/settings/notification-recipients`). Each recipient has an email address and two independent preferences, **User signup** (access-request notifications) and **Usage digest**, plus a digest **Frequency** (daily, weekly on a chosen day, or monthly on the 1st) that applies when Usage digest is on. The API emails the affected address when:
 
-- **Added** (`POST`) - rendered from `notification_recipient_added.html`, tells the person they were added and may receive access-request notifications and the daily usage digest, depending on their preferences. New recipients default to both turned on.
+- **Added** (`POST`) - rendered from `notification_recipient_added.html`, tells the person they were added and may receive access-request notifications and the usage digest, depending on their preferences. New recipients default to both turned on.
 - **Removed** (`DELETE`) - rendered from `notification_recipient_removed.html`, tells the person they will no longer receive them.
 
 Changing a recipient's preferences (`PUT`) sends no notice. Addresses are stored lowercased and must be unique (a duplicate add returns `409`). Notices are sent only after the change is saved and are best-effort like every other email. Changes made directly in DynamoDB (not through the API) send no notice.
 
 The Settings page can also send a test email to one recipient (`POST /v1/admin/settings/notification-recipients/{id}/test`), after a confirmation step in the UI.
 
-### Daily Usage Digest
+### Usage Digest
 
-The `usage-digest` Lambda runs hourly (`cron(5 * * * ? *)`) and emails a digest for the previous UTC day to every recipient with **Daily digest** turned on in the `email_notification_recipients` table (managed on the Settings page). It reads the files the `usage-report` Lambda writes at 06:00 UTC, so it needs no Athena access. The email is rendered from `usage_digest.html` and shows:
+The `usage-digest` Lambda runs hourly (`cron(5 * * * ? *)`) and emails a digest for the previous UTC day to every recipient with **Usage digest** turned on whose frequency is due that day (daily every day; weekly on their chosen weekday, Monday if none is stored; monthly on the 1st, local to the configured time zone). Recipients are stored in the `email_notification_recipients` table (managed on the Settings page); a recipient with no stored frequency counts as daily. Each frequency is sent as its own email: **daily** covers the previous UTC day, **weekly** the 7 UTC days ending then (a rolling week, not Monday to Sunday), and **monthly** the month so far, which on the 1st is the whole previous month. It reads the files the `usage-report` Lambda writes at 06:00 UTC, so it needs no Athena access. The email is rendered from `usage_digest.html` and shows:
 
-- A heading with yesterday's date, marked "(UTC)" since the report is built on UTC days
-- A summary table with documents, pages and estimated cost for yesterday ("Dec 15") and for the month to date ("Month to date (Dec 1-15)", summed from the daily totals). On the 1st, when the two would match, only the day row is shown
-- The top five tenants for yesterday in a table with the same columns. When there are more, the table is headed "Top 5 tenants" and followed by "Plus N additional tenants."; otherwise it is headed "Tenant usage". On a day with no activity the table is replaced by "No documents were processed on <date>."
+- A heading with the period ("Daily usage for Tuesday, December 15, 2026", "Weekly usage for Dec 9-15, 2026" or "Monthly usage for November 2026"), marked "(UTC)" since the report is built on UTC days
+- A summary table with documents, pages and estimated cost for the period ("Dec 15", "Week (Dec 9-15)" or "November 2026") and for the month to date ("Month to date (Dec 1-15)", summed from the daily totals). When the period already runs from the 1st (a daily digest on the 1st, a week that starts on the 1st, or a monthly digest), only the period row is shown
+- The top five tenants for the period (each tenant's usage summed across the days) in a table with the same columns. When there are more, the table is headed "Top 5 tenants" and followed by "Plus N additional tenants."; otherwise it is headed "Tenant usage". With no activity the table is replaced by "No documents were processed ..." for that period.
 - A link to the admin console's usage page, with the URL shown
 
 #### Send time
 
-The send time is a local hour and an IANA time zone, set on the Settings page (**Daily digest send time**, `GET`/`PUT /v1/admin/settings/usage-digest-schedule`, super-admin only). It is stored as JSON (`{"hour": 8, "timezone": "America/New_York"}`) in the SSM parameter `{SSM_PREFIX}/usage-digest/schedule`, so changing it needs no deploy. Until one is saved the default is 8 AM Eastern (`UsageDigestDefaults` in `constants/email.py`). A missing or unreadable parameter falls back to the default.
+The send time is a local hour and an IANA time zone, set on the Settings page (**Digest send time**, `GET`/`PUT /v1/admin/settings/usage-digest-schedule`, super-admin only). It is stored as JSON (`{"hour": 8, "timezone": "America/New_York"}`) in the SSM parameter `{SSM_PREFIX}/usage-digest/schedule`, so changing it needs no deploy. Until one is saved the default is 8 AM Eastern (`UsageDigestDefaults` in `constants/email.py`). A missing or unreadable parameter falls back to the default.
 
 Each hourly run converts the current time to that zone and sends once the local hour has reached the configured hour. Daylight saving time is handled by the zone, so 8 AM Eastern stays 8 AM in summer and winter.
 
@@ -49,11 +49,11 @@ Sending rules:
 
 - **After the report.** If yesterday's report isn't written yet (`skipped_report_pending`), the next hourly run tries again. For send times earlier than 06:05 UTC (for example 1 AM Eastern) the digest goes out on the first run after the report.
 - **Every day, even with no activity.** A quiet day sends zeros, so a missing email always means something is wrong. `usage-report` writes no daily files for a day with no documents, so the digest treats a missing `usage-report/utc/date=<YYYY-MM-DD>/stats.json` as a zero day once the month's `usage-report/month=<YYYY-MM>/report.json` has been rewritten after that day ended; before that it is `skipped_report_pending`.
-- **Once per day.** Before sending, an S3 marker (`usage-report/utc/date=<YYYY-MM-DD>/digest-sent`) is checked and then written with a conditional put. Later runs that day skip with `skipped_already_sent`. If nothing could be delivered, the marker is removed and the next hourly run retries. After a partial delivery it is kept, to avoid duplicates.
+- **Once per day, per frequency.** Before sending, an S3 marker (`usage-report/utc/date=<YYYY-MM-DD>/digest-sent`, or `digest-sent-weekly` / `digest-sent-monthly`) is checked and then written with a conditional put. Later runs that day skip that frequency with `skipped_already_sent`. A weekly or monthly digest only waits on the last day of its period; an earlier day with no files counts as a zero day, so a period reaching back before the report existed still sends. If nothing could be delivered, the marker is removed and the next hourly run retries. After a partial delivery it is kept, to avoid duplicates.
 - **Changing the time.** A new send time applies from the next send. Moving it earlier after today's digest was sent does not send it again. Moving it earlier before today's send sends on the next hourly run.
 - **Per-recipient.** One recipient failing does not stop the others.
 
-The Lambda's result reports `digest_status`: `sent`, `skipped_not_due`, `skipped_report_pending`, `skipped_already_sent`, `skipped_not_configured` (SES disabled or no recipients), or `failed`. Unexpected errors (for example SSM or S3 access) fail the invocation so they show up in Lambda error metrics.
+The Lambda's result reports `digest_status`: `sent`, `skipped_not_due`, `skipped_report_pending`, `skipped_already_sent`, `skipped_not_configured` (SES disabled, or no recipient has Usage digest turned on), `skipped_none_due` (recipients exist but none is due today, for example only weekly recipients on a non-matching day), or `failed`. When a run sends several frequencies the status is the most significant one: `failed`, then `sent`, `skipped_report_pending`, `skipped_already_sent`. Unexpected errors (for example SSM or S3 access) fail the invocation so they show up in Lambda error metrics.
 
 To send the digest manually, see [Manually sending the daily digest email](../../documentai-api/README.md#manually-sending-the-daily-digest-email).
 
@@ -96,7 +96,7 @@ The Terraform operator IAM principal needs `ssm:GetParameter` on the SSM path. T
 
 #### Configure notification recipients
 
-**Add at least one recipient with User signup turned on, otherwise admins will NOT receive access-request emails.** With no recipient that has Daily digest turned on, no digest is sent.
+**Add at least one recipient with User signup turned on, otherwise admins will NOT receive access-request emails.** With no recipient that has Usage digest turned on, no digest is sent.
 
 Recipients are stored in the `email_notification_recipients` DynamoDB table, created by Terraform, and are managed from the Settings page in the admin UI. The table is empty after the first deploy. Each item has `id` (a UUID), `email` (lowercase), `sendAccessRequestNotifications` and `sendUsageReportNotifications` (booleans). The `EmailIndex` global secondary index is on `email`.
 
@@ -134,7 +134,7 @@ Three Lambda roles need grants for sending email, all managed in Terraform.
 - `dynamodb:Scan`, `Query`, `GetItem` and `DescribeTable` on the `email_notification_recipients` table and its indexes, plus `kms:Decrypt` and `DescribeKey` on the table's key
 - `ssm:GetParameter` on `{SSM_PREFIX}/usage-digest/*` (the send time)
 - `s3:GetObject` on `usage-report/*` in the metrics bucket, and `s3:ListBucket` on the bucket (to list yesterday's tenant files, and so a missing marker returns 404 rather than 403)
-- `s3:PutObject` and `s3:DeleteObject` on the `usage-report/utc/date=*/digest-sent` markers only
+- `s3:PutObject` and `s3:DeleteObject` on the `usage-report/utc/date=*/digest-sent*` markers only (the daily, weekly and monthly markers)
 
 ## Adding a New Email Template
 

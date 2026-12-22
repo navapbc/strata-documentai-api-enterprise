@@ -6,12 +6,16 @@ const RECIPIENT_A = {
   email: "a@example.com",
   sendAccessRequestNotifications: false,
   sendUsageReportNotifications: false,
+  digestFrequency: "daily",
+  digestDay: null,
 };
 const RECIPIENT_B = {
   id: "bbbb-2222",
   email: "b@example.com",
   sendAccessRequestNotifications: true,
   sendUsageReportNotifications: true,
+  digestFrequency: "weekly",
+  digestDay: 4, // Friday
 };
 
 let SettingsView;
@@ -141,6 +145,8 @@ describe("settings view", () => {
       email: RECIPIENT_A.email,
       sendAccessRequestNotifications: true,
       sendUsageReportNotifications: false,
+      digestFrequency: "daily",
+      digestDay: null,
     });
   });
 
@@ -191,7 +197,190 @@ describe("settings view", () => {
       email: RECIPIENT_B.email,
       sendAccessRequestNotifications: true,
       sendUsageReportNotifications: false,
+      digestFrequency: "weekly",
+      digestDay: 4,
     });
+  });
+
+  it("frequency select calls updateRecipient with the new frequency", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_B, digestFrequency: "monthly", digestDay: null });
+    SettingsView.mount(root);
+    await flush();
+
+    const sel = root.querySelector(
+      `select[aria-label="Digest frequency for ${RECIPIENT_B.email}"]`,
+    );
+    expect(sel.value).toBe("weekly");
+    sel.value = "monthly";
+    sel.dispatchEvent(new Event("change"));
+    await flush();
+
+    expect(mockUpdate).toHaveBeenCalledWith(RECIPIENT_B.id, {
+      email: RECIPIENT_B.email,
+      sendAccessRequestNotifications: true,
+      sendUsageReportNotifications: true,
+      digestFrequency: "monthly",
+      digestDay: null,
+    });
+    expect(mockToast.show).toHaveBeenCalledWith("Digest frequency saved");
+  });
+
+  it("frequency select reverts on failure and shows error toast", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    mockUpdate.mockRejectedValue(new Error("network"));
+    SettingsView.mount(root);
+    await flush();
+
+    const sel = root.querySelector(
+      `select[aria-label="Digest frequency for ${RECIPIENT_B.email}"]`,
+    );
+    sel.value = "monthly";
+    sel.dispatchEvent(new Event("change"));
+    await flush();
+
+    expect(sel.value).toBe("weekly");
+    expect(mockToast.show).toHaveBeenCalledWith("Failed to update recipient", "error");
+  });
+
+  it("frequency select defaults to daily for recipients without the field", async () => {
+    const legacy = {
+      id: "cccc-3333",
+      email: "c@example.com",
+      sendAccessRequestNotifications: false,
+      sendUsageReportNotifications: false,
+    };
+    mockList.mockResolvedValue([legacy]);
+    SettingsView.mount(root);
+    await flush();
+
+    const sel = root.querySelector(`select[aria-label="Digest frequency for ${legacy.email}"]`);
+    expect(sel.value).toBe("daily");
+  });
+
+  it("is read-only when hide sensitive data is on", async () => {
+    sessionStorage.setItem("hide_sensitive_data", "true");
+    try {
+      mockList.mockResolvedValue([RECIPIENT_B]);
+      SettingsView.mount(root);
+      await flush();
+
+      expect(root.querySelector("#add-recipient-form").classList.contains("hidden")).toBe(true);
+      expect(root.querySelector(`[aria-label="Remove ${RECIPIENT_B.email}"]`)).toBeNull();
+      expect(
+        root.querySelector(`[aria-label="Send test email to ${RECIPIENT_B.email}"]`),
+      ).toBeNull();
+      for (const el of root.querySelectorAll("#recipients-tbody input, #recipients-tbody select")) {
+        expect(el.disabled).toBe(true);
+      }
+    } finally {
+      sessionStorage.removeItem("hide_sensitive_data");
+    }
+  });
+
+  it("frequency select is disabled until digest is on", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A, RECIPIENT_B]);
+    SettingsView.mount(root);
+    await flush();
+
+    const sel = (r) => root.querySelector(`select[aria-label="Digest frequency for ${r.email}"]`);
+    expect(sel(RECIPIENT_A).disabled).toBe(true);
+    expect(sel(RECIPIENT_B).disabled).toBe(false);
+
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_A, sendUsageReportNotifications: true });
+    const cb = root.querySelector(`#digest-${RECIPIENT_A.id}`);
+    cb.checked = true;
+    cb.dispatchEvent(new Event("change"));
+    await flush();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(sel(RECIPIENT_A).disabled).toBe(false);
+  });
+
+  it("day select is hidden for non-weekly recipients", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    SettingsView.mount(root);
+    await flush();
+
+    const daySel = root.querySelector(`select[aria-label="Digest day for ${RECIPIENT_A.email}"]`);
+    expect(daySel.classList.contains("hidden")).toBe(true);
+  });
+
+  it("day select is visible and reflects digestDay for weekly recipients", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    SettingsView.mount(root);
+    await flush();
+
+    const daySel = root.querySelector(`select[aria-label="Digest day for ${RECIPIENT_B.email}"]`);
+    expect(daySel.classList.contains("hidden")).toBe(false);
+    expect(daySel.value).toBe("4"); // Friday
+  });
+
+  it("switching to weekly shows the day select", async () => {
+    mockList.mockResolvedValue([RECIPIENT_A]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_A, digestFrequency: "weekly", digestDay: 0 });
+    SettingsView.mount(root);
+    await flush();
+
+    const freqSel = root.querySelector(
+      `select[aria-label="Digest frequency for ${RECIPIENT_A.email}"]`,
+    );
+    const daySel = root.querySelector(`select[aria-label="Digest day for ${RECIPIENT_A.email}"]`);
+    freqSel.value = "weekly";
+    freqSel.dispatchEvent(new Event("change"));
+
+    expect(daySel.classList.contains("hidden")).toBe(false);
+    await flush();
+    expect(mockUpdate).toHaveBeenCalledWith(
+      RECIPIENT_A.id,
+      expect.objectContaining({
+        digestFrequency: "weekly",
+        digestDay: 0,
+      }),
+    );
+  });
+
+  it("switching away from weekly hides the day select", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_B, digestFrequency: "daily", digestDay: null });
+    SettingsView.mount(root);
+    await flush();
+
+    const freqSel = root.querySelector(
+      `select[aria-label="Digest frequency for ${RECIPIENT_B.email}"]`,
+    );
+    const daySel = root.querySelector(`select[aria-label="Digest day for ${RECIPIENT_B.email}"]`);
+    freqSel.value = "daily";
+    freqSel.dispatchEvent(new Event("change"));
+
+    expect(daySel.classList.contains("hidden")).toBe(true);
+    await flush();
+    expect(mockUpdate).toHaveBeenCalledWith(
+      RECIPIENT_B.id,
+      expect.objectContaining({
+        digestFrequency: "daily",
+        digestDay: null,
+      }),
+    );
+  });
+
+  it("changing the day select saves with the new day", async () => {
+    mockList.mockResolvedValue([RECIPIENT_B]);
+    mockUpdate.mockResolvedValue({ ...RECIPIENT_B, digestDay: 2 });
+    SettingsView.mount(root);
+    await flush();
+
+    const daySel = root.querySelector(`select[aria-label="Digest day for ${RECIPIENT_B.email}"]`);
+    daySel.value = "2";
+    daySel.dispatchEvent(new Event("change"));
+    await flush();
+
+    expect(mockUpdate).toHaveBeenCalledWith(
+      RECIPIENT_B.id,
+      expect.objectContaining({
+        digestFrequency: "weekly",
+        digestDay: 2,
+      }),
+    );
   });
 
   it("failed checkbox update reverts the checkbox and shows error toast", async () => {

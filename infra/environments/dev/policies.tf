@@ -687,10 +687,11 @@ data "aws_iam_policy_document" "usage_digest" {
     resources = ["${module.metrics_bucket.bucket_arn}/usage-report/*"]
   }
 
-  # Marker only: written with If-None-Match before sending, deleted if nothing was delivered
+  # Markers only (digest-sent, digest-sent-weekly, digest-sent-monthly): written with
+  # If-None-Match before sending, deleted if nothing was delivered
   statement {
     actions   = ["s3:PutObject", "s3:DeleteObject"]
-    resources = ["${module.metrics_bucket.bucket_arn}/usage-report/utc/date=*/digest-sent"]
+    resources = ["${module.metrics_bucket.bucket_arn}/usage-report/utc/date=*/digest-sent*"]
   }
 
   statement {

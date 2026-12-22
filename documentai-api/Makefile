@@ -455,17 +455,20 @@ usage-report-lambda: _require-jq ## Invoke the deployed usage-report Lambda (MON
 	jq . "$$OUT"; rm -f "$$OUT"; \
 	test "$$ERR" = "None" || (echo "Lambda returned an error ($$ERR)" && exit 1)
 
-usage-digest: _require-jq ## Send yesterday's usage digest locally now, even if already sent ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due); config is read from the deployed Lambda
-# Emails the deployed environment's real digest recipient list.
+usage-digest: _require-jq ## Send yesterday's usage digest locally now, even if already sent ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due, [TO=you@example.com [FREQUENCY=daily|weekly|monthly]] to test-send to one address); config is read from the deployed Lambda
+# Emails the deployed environment's real digest recipient list, unless TO is set.
 	@$(call find_lambda,usage-digest); \
 	set -a; eval "$$($(dump_lambda_env))"; set +a; \
-	$(AWS_RUN_CMD) usage_digest $(if $(RESPECT_SCHEDULE),--respect-schedule,) $(if $(DATE),--date "$(DATE)",)
+	$(AWS_RUN_CMD) usage_digest $(if $(RESPECT_SCHEDULE),--respect-schedule,) $(if $(DATE),--date "$(DATE)",) $(if $(FREQUENCY),--frequency "$(FREQUENCY)",) $(if $(TO),--to "$(TO)",)
 
-usage-digest-lambda: _require-jq ## Invoke the deployed usage-digest Lambda; sends yesterday now ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due)
+usage-digest-lambda: _require-jq ## Invoke the deployed usage-digest Lambda; sends yesterday now ([DATE=YYYY-MM-DD] for another UTC day, [RESPECT_SCHEDULE=1] to send only if due, [TO=existing-recipient@example.com [FREQUENCY=daily|weekly|monthly]] to test-send to one recipient)
 	@$(call find_lambda,usage-digest); \
 	OUT=$$(mktemp); \
 	PAYLOAD=$$(jq -cn --arg force "$(if $(RESPECT_SCHEDULE),false,true)" --arg date "$(DATE)" \
-	  '{force: $$force} + (if $$date == "" then {} else {date: $$date} end)'); \
+	  --arg frequency "$(FREQUENCY)" --arg to "$(TO)" \
+	  '{force: $$force} + (if $$date == "" then {} else {date: $$date} end) \
+	    + (if $$frequency == "" then {} else {frequency: $$frequency} end) \
+	    + (if $$to == "" then {} else {to: $$to} end)'); \
 	echo "Invoking $$FN with $$PAYLOAD ..."; \
 	ERR=$$(aws lambda invoke $(AWS_PROFILE_ARG) --function-name "$$FN" \
 	  --payload "$$PAYLOAD" --cli-binary-format raw-in-base64-out \

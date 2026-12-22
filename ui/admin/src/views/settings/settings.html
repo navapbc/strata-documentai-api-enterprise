@@ -1,13 +1,13 @@
 <h2 class="settings-group-label">Notifications</h2>
 
 <div class="settings-cards">
-  <section class="settings-card" aria-labelledby="recipients-card-title">
+  <section class="settings-card settings-card-wide" aria-labelledby="recipients-card-title">
     <div class="settings-card-header">
       <div>
         <h3 id="recipients-card-title">Notification recipients</h3>
         <p class="field-hint">
           Manage the addresses that receive system notifications. Use the toggles to control which
-          notifications each address receives.
+          notifications each address receives, and choose how often the usage digest is sent.
         </p>
       </div>
       <span id="recipients-status" class="badge badge-muted" role="status">Loading…</span>
@@ -32,7 +32,7 @@
         <tr>
           <th>Email</th>
           <th class="col-checkbox">User signup</th>
-          <th class="col-checkbox">Daily digest</th>
+          <th class="col-digest">Usage digest</th>
           <th class="col-actions"><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
@@ -43,10 +43,10 @@
   <section class="settings-card" aria-labelledby="digest-schedule-card-title">
     <div class="settings-card-header">
       <div>
-        <h3 id="digest-schedule-card-title">Daily digest send time</h3>
+        <h3 id="digest-schedule-card-title">Digest send time</h3>
         <p class="field-hint">
-          The daily usage email covers the previous day (UTC) and goes out at this local time, once
-          that day's usage report is ready. Changes apply from the next send.
+          Usage digest emails cover the previous day (UTC) and go out at this local time, once that
+          day's usage report is ready. Changes apply from the next send.
         </p>
       </div>
       <span id="digest-schedule-status" class="badge badge-muted" role="status">Loading…</span>

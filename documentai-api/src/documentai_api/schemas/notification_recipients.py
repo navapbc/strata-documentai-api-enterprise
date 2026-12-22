@@ -15,6 +15,8 @@ class NotificationRecipientRecord:
     EMAIL = "email"
     SEND_ACCESS_REQUEST_NOTIFICATIONS = "sendAccessRequestNotifications"
     SEND_USAGE_REPORT_NOTIFICATIONS = "sendUsageReportNotifications"
+    DIGEST_FREQUENCY = "digestFrequency"
+    DIGEST_DAY = "digestDay"
     CREATED_AT = "createdAt"
     UPDATED_AT = "updatedAt"
 
@@ -31,19 +33,22 @@ class NotificationRecipientsTable(BaseCrudTable):
         email: str,
         send_access_request_notifications: bool,
         send_usage_report_notifications: bool,
+        digest_frequency: str = "daily",
+        digest_day: int | None = None,
     ) -> dict[str, Any]:
         """Create a new recipient, raising ValueError if the email already exists."""
         if self.get_by_email(email):
             raise ValueError(f"Recipient already exists: {email}")
-        return self.create(
-            {
-                NotificationRecipientRecord.ID: str(uuid.uuid4()),
-                NotificationRecipientRecord.EMAIL: email,
-                NotificationRecipientRecord.SEND_ACCESS_REQUEST_NOTIFICATIONS: send_access_request_notifications,
-                NotificationRecipientRecord.SEND_USAGE_REPORT_NOTIFICATIONS: send_usage_report_notifications,
-            },
-            check_exists=False,
-        )
+        item: dict[str, Any] = {
+            NotificationRecipientRecord.ID: str(uuid.uuid4()),
+            NotificationRecipientRecord.EMAIL: email,
+            NotificationRecipientRecord.SEND_ACCESS_REQUEST_NOTIFICATIONS: send_access_request_notifications,
+            NotificationRecipientRecord.SEND_USAGE_REPORT_NOTIFICATIONS: send_usage_report_notifications,
+            NotificationRecipientRecord.DIGEST_FREQUENCY: digest_frequency,
+        }
+        if digest_day is not None:
+            item[NotificationRecipientRecord.DIGEST_DAY] = digest_day
+        return self.create(item, check_exists=False)
 
     def get_by_email(self, email: str) -> dict[str, Any] | None:
         """Look up a recipient by email address via the EmailIndex GSI."""

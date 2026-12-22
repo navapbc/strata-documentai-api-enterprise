@@ -142,6 +142,49 @@ def test_create_returns_201_with_recipient(api_client, mocker):
     assert data["email"] == "ops@example.com"
 
 
+def test_create_passes_digest_frequency_and_day(api_client, mocker):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    create = mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.create_recipient",
+        return_value=_STORED_RECIPIENT,
+    )
+
+    api_client.post(
+        RECIPIENTS_URL,
+        json={"email": "ops@example.com", "digestFrequency": "weekly", "digestDay": 4},
+    )
+
+    assert create.call_args.kwargs["digest_frequency"] == "weekly"
+    assert create.call_args.kwargs["digest_day"] == 4
+
+
+def test_create_weekly_without_day_defaults_to_monday(api_client, mocker):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    create = mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.create_recipient",
+        return_value=_STORED_RECIPIENT,
+    )
+
+    api_client.post(RECIPIENTS_URL, json={"email": "ops@example.com", "digestFrequency": "weekly"})
+
+    assert create.call_args.kwargs["digest_day"] == 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"digestFrequency": "weekly", "digestDay": 7},
+        {"digestFrequency": "daily", "digestDay": 1},
+        {"digestFrequency": "monthly", "digestDay": 1},
+        {"digestFrequency": "yearly"},
+    ],
+)
+def test_create_rejects_invalid_digest_settings(api_client, payload):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    response = api_client.post(RECIPIENTS_URL, json={"email": "ops@example.com", **payload})
+    assert response.status_code == 422
+
+
 def test_create_sends_added_email(api_client, mocker, mock_added_email):
     override_jwt(SUPER_ADMIN_CLAIMS)
     mocker.patch(
@@ -310,6 +353,66 @@ def test_test_returns_404_when_not_found(api_client, mocker):
     mocker.patch("documentai_api.routers.admin_settings._recipients_table.get", return_value=None)
 
     assert api_client.post(f"{RECIPIENT_URL}/test").status_code == 404
+
+
+##############################################################################
+# Hide sensitive data
+##############################################################################
+
+HIDE_HEADERS = {"X-Hide-Sensitive-Data": "true"}
+
+
+def test_list_masks_email_when_hide_sensitive_data(api_client, mocker):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.list_all",
+        return_value=[_STORED_RECIPIENT],
+    )
+
+    masked = api_client.get(RECIPIENTS_URL, headers=HIDE_HEADERS).json()[0]
+    unmasked = api_client.get(RECIPIENTS_URL).json()[0]
+
+    assert masked["email"] != "ops@example.com"
+    assert (
+        masked["email"] == api_client.get(RECIPIENTS_URL, headers=HIDE_HEADERS).json()[0]["email"]
+    )
+    assert masked["id"] == RECIPIENT_ID
+    assert unmasked["email"] == "ops@example.com"
+
+
+def test_update_masks_email_and_keeps_stored_address(api_client, mocker):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.get",
+        return_value=_STORED_RECIPIENT,
+    )
+    update = mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.update",
+        return_value=_STORED_RECIPIENT,
+    )
+
+    response = api_client.put(
+        RECIPIENT_URL,
+        json={"email": "fake@demo.gov", "sendUsageReportNotifications": True},
+        headers=HIDE_HEADERS,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email"] != "ops@example.com"
+    assert "email" not in update.call_args.kwargs
+
+
+def test_test_masks_recipient_when_hide_sensitive_data(api_client, mocker, mock_test_notification):
+    override_jwt(SUPER_ADMIN_CLAIMS)
+    mocker.patch(
+        "documentai_api.routers.admin_settings._recipients_table.get",
+        return_value=_STORED_RECIPIENT,
+    )
+
+    response = api_client.post(f"{RECIPIENT_URL}/test", headers=HIDE_HEADERS)
+
+    assert response.json()["recipient"] != "ops@example.com"
+    mock_test_notification.assert_called_once_with("ops@example.com")
 
 
 ##############################################################################

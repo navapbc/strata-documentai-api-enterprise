@@ -2,6 +2,7 @@ import { closeModal, openModal, setModalBusy } from "../../components/modal.js";
 import * as Toast from "../../components/toast.js";
 import * as Icons from "../../icons/icons.js";
 import { h } from "../../utils/dom.js";
+import { isHideSensitiveData } from "../../../../shared/utils/hide-sensitive-data.js";
 
 function setBadge(el, text, variant) {
   el.textContent = text;
@@ -12,10 +13,30 @@ function setBadge(el, text, variant) {
 
 const MIN_SPINNER_MS = 500;
 
+// Hide-sensitive-data mode (demos, screenshots): the API returns stable fake addresses, so the
+// section is read-only. Adding, removing and test emails would act on real recipients.
+const _readOnly = () => isHideSensitiveData();
 const NotificationFields = {
   ACCESS_REQUEST: "sendAccessRequestNotifications",
   USAGE_REPORT: "sendUsageReportNotifications",
+  DIGEST_FREQUENCY: "digestFrequency",
 };
+
+const DIGEST_FREQUENCIES = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
+
+const DAYS_OF_WEEK = [
+  { value: 0, label: "Monday" },
+  { value: 1, label: "Tuesday" },
+  { value: 2, label: "Wednesday" },
+  { value: 3, label: "Thursday" },
+  { value: 4, label: "Friday" },
+  { value: 5, label: "Saturday" },
+  { value: 6, label: "Sunday" },
+];
 
 function _toggle(id, label, checked, onChange) {
   const cb = h("input", { type: "checkbox", id });
@@ -77,7 +98,7 @@ export function createRecipientsSection({
 
   // One preference toggle. While the update runs the switch is swapped for the spinner (same
   // pattern as the blueprints toggles); on success the row flashes, on failure it reverts.
-  function _prefToggle(recipient, inputId, label, field) {
+  function _prefToggle(recipient, inputId, label, field, onSaved) {
     const { id, email } = recipient;
     const toggle = _toggle(inputId, label, recipient[field], async (checked) => {
       const input = toggle.querySelector("input");
@@ -92,11 +113,14 @@ export function createRecipientsSection({
             email,
             sendAccessRequestNotifications: current.sendAccessRequestNotifications ?? false,
             sendUsageReportNotifications: current.sendUsageReportNotifications ?? false,
+            digestFrequency: current.digestFrequency ?? "daily",
+            digestDay: current.digestDay ?? null,
             [field]: checked,
           }),
           new Promise((r) => setTimeout(r, MIN_SPINNER_MS)),
         ]);
         _recipients = _recipients.map((r) => (r.id === id ? updated : r));
+        onSaved?.(updated);
         if (row) {
           row.classList.remove("saved");
           void row.offsetWidth;
@@ -109,7 +133,86 @@ export function createRecipientsSection({
         cell?.replaceChildren(toggle);
       }
     });
+    if (_readOnly()) {
+      toggle.querySelector("input").disabled = true;
+    }
     return toggle;
+  }
+
+  function _frequencySelect(recipient) {
+    const { id, email } = recipient;
+    const digestOn = Boolean(recipient[NotificationFields.USAGE_REPORT]) && !_readOnly();
+
+    const freqSel = h("select", {
+      className: "frequency-select",
+      "aria-label": `Digest frequency for ${email}`,
+    });
+    for (const { value, label } of DIGEST_FREQUENCIES) {
+      const opt = h("option", { value }, label);
+      if (value === (recipient.digestFrequency ?? "daily")) {
+        opt.selected = true;
+      }
+      freqSel.appendChild(opt);
+    }
+
+    const daySel = h("select", {
+      className: "frequency-day-select",
+      "aria-label": `Digest day for ${email}`,
+    });
+    for (const { value, label } of DAYS_OF_WEEK) {
+      const opt = h("option", { value: String(value) }, label);
+      if (value === (recipient.digestDay ?? 0)) {
+        opt.selected = true;
+      }
+      daySel.appendChild(opt);
+    }
+    daySel.classList.toggle("hidden", (recipient.digestFrequency ?? "daily") !== "weekly");
+    freqSel.disabled = !digestOn;
+    daySel.disabled = !digestOn;
+
+    async function _save() {
+      const newFrequency = freqSel.value;
+      const newDay = newFrequency === "weekly" ? Number(daySel.value) : null;
+      const current = _recipients.find((r) => r.id === id) ?? recipient;
+      const prevFrequency = current.digestFrequency ?? "daily";
+      const prevDay = current.digestDay ?? null;
+      try {
+        const updated = await updateRecipient(id, {
+          email,
+          sendAccessRequestNotifications: current.sendAccessRequestNotifications ?? false,
+          sendUsageReportNotifications: current.sendUsageReportNotifications ?? false,
+          digestFrequency: newFrequency,
+          digestDay: newDay,
+        });
+        _recipients = _recipients.map((r) => (r.id === id ? updated : r));
+        const row = freqSel.closest("tr");
+        if (row) {
+          row.classList.remove("saved");
+          void row.offsetWidth;
+          row.classList.add("saved");
+        }
+        Toast.show("Digest frequency saved");
+      } catch (_e) {
+        freqSel.value = prevFrequency;
+        if (prevDay !== null) {
+          daySel.value = String(prevDay);
+        }
+        daySel.classList.toggle("hidden", prevFrequency !== "weekly");
+        Toast.show("Failed to update recipient", "error");
+      }
+    }
+
+    freqSel.addEventListener("change", () => {
+      daySel.classList.toggle("hidden", freqSel.value !== "weekly");
+      _save();
+    });
+    daySel.addEventListener("change", _save);
+
+    const setEnabled = (enabled) => {
+      freqSel.disabled = !enabled || _readOnly();
+      daySel.disabled = !enabled || _readOnly();
+    };
+    return { selects: [freqSel, daySel], setEnabled };
   }
 
   function _renderRow(recipient) {
@@ -121,11 +224,13 @@ export function createRecipientsSection({
       "User signup",
       NotificationFields.ACCESS_REQUEST,
     );
+    const freq = _frequencySelect(recipient);
     const digestCb = _prefToggle(
       recipient,
       `digest-${id}`,
-      "Daily digest",
+      "Usage digest",
       NotificationFields.USAGE_REPORT,
+      (updated) => freq.setEnabled(Boolean(updated[NotificationFields.USAGE_REPORT])),
     );
 
     const testBtn = h("button", {
@@ -153,8 +258,17 @@ export function createRecipientsSection({
       { dataset: { id } },
       h("td", null, email),
       h("td", { className: "col-checkbox" }, accessCb),
-      h("td", { className: "col-checkbox" }, digestCb),
-      h("td", { className: "col-actions" }, testBtn, removeBtn),
+      h(
+        "td",
+        { className: "col-digest" },
+        h(
+          "div",
+          { className: "digest-cell" },
+          h("div", { className: "digest-toggle" }, digestCb),
+          ...freq.selects,
+        ),
+      ),
+      h("td", { className: "col-actions" }, ...(_readOnly() ? [] : [testBtn, removeBtn])),
     );
   }
 
@@ -294,6 +408,7 @@ export function createRecipientsSection({
       _removeCancel.addEventListener("click", _closeRemoveModal);
       _removeConfirm.addEventListener("click", _handleRemove);
 
+      _addForm.classList.toggle("hidden", _readOnly());
       _addForm.addEventListener("submit", _handleAdd);
       _addInput.addEventListener("input", () => _addError.classList.add("hidden"));
 
